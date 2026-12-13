@@ -2,21 +2,39 @@ import tkinter as tk
 from tkinter import ttk
 import subprocess
 import threading
+import os
+from commands import execute
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
-root.geometry('720x480')
+root.geometry('720x600')
 root.configure(bg='#071522')
-status=tk.StringVar(value='Sistem hazır')
-tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=40)
-tk.Label(root,textvariable=status,fg='white',bg='#071522').pack(pady=20)
-def speak():
-    status.set('Sesli yanıt deneniyor')
-    def worker():
-        try:
-            subprocess.run(['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak('Merhaba, sistem hazır.')"],check=True,creationflags=0x08000000)
-        except Exception:
-            pass
-    threading.Thread(target=worker,daemon=True).start()
-ttk.Button(root,text='Ses testi',command=speak).pack(pady=10)
+tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=20)
+log=tk.Text(root,bg='#10283a',fg='white',height=16,wrap='word',state='disabled')
+log.pack(fill='both',expand=True,padx=24)
+entry=ttk.Entry(root)
+entry.pack(fill='x',padx=24,pady=12)
+def append(text):
+    log.configure(state='normal')
+    log.insert('end',text+'\n')
+    log.see('end')
+    log.configure(state='disabled')
+def speech(text):
+    env=dict(os.environ,JARVIS_TEXT=text)
+    try:
+        subprocess.run(['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v=$s.GetInstalledVoices() | Where-Object {$_.VoiceInfo.Culture.Name -eq 'tr-TR'} | Select-Object -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}; $s.Speak($env:JARVIS_TEXT)"],env=env,check=True,creationflags=0x08000000,timeout=30)
+    except Exception:
+        pass
+def submit(event=None):
+    text=entry.get().strip()
+    if not text:return
+    entry.delete(0,'end')
+    append('Siz: '+text)
+    try: answer=execute(text)
+    except Exception: answer='Komut gerçekleştirilemedi.'
+    append('JARVIS: '+answer)
+    threading.Thread(target=speech,args=(answer,),daemon=True).start()
+entry.bind('<Return>',submit)
+ttk.Button(root,text='Komutu çalıştır',command=submit).pack(pady=8)
+append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
 root.mainloop()
