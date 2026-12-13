@@ -8,8 +8,8 @@ import java.security.MessageDigest;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class Embedded {
-    private static final String HASH="9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031";
-    private static final long SIZE=639446688L;
+    private static final String HASH="b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897";
+    private static final long SIZE=1107409472L;
     private static final AtomicInteger epoch=new AtomicInteger();
     private static volatile boolean loaded;
     private static native byte[] infer(String file,byte[] prompt);
@@ -19,7 +19,7 @@ final class Embedded {
     static void stop(){epoch.incrementAndGet();if(loaded)cancel();}
     private static File weights(Context c){return new File(c.getNoBackupFilesDir(),"qwen-"+HASH.substring(0,12)+".gguf");}
     static String status(Context c){
-        return "Qwen3 0.6B  •  Q8_0  •  610 MiB\nApache 2.0  •  Türkçe desteği sınırlı\n"+
+        return "Qwen3 1.7B  •  Q4_K_M  •  1056 MiB\nApache 2.0  •  Türkçe desteği sınırlı\n"+
           (weights(c).length()==SIZE?"Yerel kopya hazır.":"İlk sohbette doğrulanıp kurulacak.")+
           "\nSHA-256  "+HASH;
     }
@@ -36,14 +36,20 @@ final class Embedded {
         File part=new File(c.getNoBackupFilesDir(),"model.part");
         MessageDigest sum=MessageDigest.getInstance("SHA-256");
         try{
-            try(InputStream source=c.getAssets().open("qwen.gguf");
-                FileOutputStream dest=new FileOutputStream(part)){
+            try(FileOutputStream dest=new FileOutputStream(part)){
                 byte[] buf=new byte[262144];
-                int count;
-                while((count=source.read(buf))!=-1){
-                    if(id!=ticket())throw new InterruptedIOException();
-                    sum.update(buf,0,count);
-                    dest.write(buf,0,count);
+                String[] names=c.getAssets().list("model");
+                if(names==null)throw new IOException("missing");
+                java.util.Arrays.sort(names);
+                for(String name:names){
+                    try(InputStream source=c.getAssets().open("model/"+name)){
+                        int count;
+                        while((count=source.read(buf))!=-1){
+                            if(id!=ticket())throw new InterruptedIOException();
+                            sum.update(buf,0,count);
+                            dest.write(buf,0,count);
+                        }
+                    }
                 }
                 dest.getFD().sync();
             }
@@ -59,19 +65,19 @@ final class Embedded {
         if(question.length()>800)return "Soruyu 800 karaktere kadar kısaltın.";
         ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
         c.getSystemService(ActivityManager.class).getMemoryInfo(info);
-        if(info.lowMemory||info.availMem<850_000_000L)return "Bellek yetersiz. Yerel komutlar kullanılabilir. Bilgisayarım menüsünden PC modelini de seçebilirsiniz.";
+        if(info.lowMemory||info.availMem<1_450_000_000L)return "Bellek yetersiz. Yerel komutlar kullanılabilir. Bilgisayarım menüsünden PC modelini de seçebilirsiniz.";
         try{
             File file=prepare(c,id);
             if(!loaded){System.loadLibrary("jarvis");loaded=true;}
             if(id!=ticket())return "";
-            String prompt="<|im_start|>system\nTürkçe, kısa ve doğru cevap ver. Emin değilsen bilmiyorum de. Cihazda işlem yaptığını söyleme.<|im_end|>\n"+
+            String prompt="<|im_start|>system\nYou are a helpful multilingual assistant. Answer briefly in Turkish.<|im_end|>\n"+
                 "<|im_start|>user\n"+question.replace("<|","").replace("\u0000","")+
                 " /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
             byte[] answer=infer(file.getAbsolutePath(),prompt.getBytes(StandardCharsets.UTF_8));
             if(answer!=null&&answer.length>0)return new String(answer,StandardCharsets.UTF_8).trim();
             return "Model yanıt oluşturamadı. Daha kısa bir soru deneyin.";
         }catch(IOException e){
-            return "storage".equals(e.getMessage())?"Model için en az 660 MiB boş alan gerekli.":"Model dosyası kurulamadı veya doğrulanamadı.";
+            return "storage".equals(e.getMessage())?"Model için en az 1106 MiB boş alan gerekli.":"Model dosyası kurulamadı veya doğrulanamadı.";
         }catch(Exception|LinkageError e){return "Yerel model bu cihazda başlatılamadı. Cihaz komutları kullanılabilir.";}
     }
 }

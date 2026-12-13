@@ -11,10 +11,10 @@ if not vendor.exists():
                     'https://github.com/ggml-org/llama.cpp.git',str(vendor)], check=True)
 if subprocess.check_output(['git','rev-parse','HEAD'],cwd=vendor,text=True).strip()!=commit:
     raise RuntimeError('llama.cpp revision mismatch')
-target = root/'android/app/src/main/assets/qwen.gguf'
-url = ('https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/'
-       '23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf')
-digest = '9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031'
+target = root/'native/qwen.gguf'
+url = ('https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/'
+       'd7f544eead698dbd1f15126ef60b45a1e1933222/Qwen3-1.7B-Q4_K_M.gguf')
+digest = 'b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897'
 
 def valid(path):
     if not path.exists():
@@ -28,3 +28,16 @@ if not valid(target):
     if not valid(tmp):
         raise RuntimeError('GGUF digest mismatch')
     tmp.replace(target)
+
+# Keep individual assets within the Gradle compressor's memory budget.
+folder=root/'android/app/src/main/assets/model'
+folder.mkdir(exist_ok=True)
+with target.open('rb') as stream:
+    for part in range(128):
+        chunk=stream.read(32*1024*1024)
+        if not chunk:
+            break
+        (folder/f'{part:03d}.gguf').write_bytes(chunk)
+for old in folder.glob('*.gguf'):
+    if int(old.stem)>=part:
+        old.unlink()

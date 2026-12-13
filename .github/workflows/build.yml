@@ -20,8 +20,8 @@ jobs:
       - run: pip install -r windows/requirements.txt
       - uses: actions/cache@v4
         with:
-          path: android/app/src/main/assets/qwen.gguf
-          key: qwen3-9465e63a
+          path: native/qwen.gguf
+          key: qwen3-b139949c
       - run: python native/prepare.py
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;3.22.1" "ndk;27.2.12479018"
       - run: gradle -p android testDebugUnitTest assembleDebug --max-workers=2
