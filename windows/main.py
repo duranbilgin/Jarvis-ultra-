@@ -29,22 +29,48 @@ if sys.argv[1:] == ['--self-test']:
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
-root.geometry(f'1060x{min(760,root.winfo_screenheight()-80)}')
-root.configure(bg='#071522')
-tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=20)
+root.geometry(f'{min(1150,root.winfo_screenwidth()-40)}x{min(820,root.winfo_screenheight()-72)}')
+root.minsize(740,540)
+root.configure(bg='#06111f')
+style=ttk.Style(root)
+style.theme_use('clam')
+style.configure('.',font=('Segoe UI',10),background='#06111f',foreground='#c8edfa')
+style.configure('TButton',background='#0c2232',bordercolor='#16647e',lightcolor='#0c2232',
+                darkcolor='#0c2232',padding=(8,3))
+style.map('TButton',background=[('active','#14546a'),('pressed','#13577b')])
+style.configure('Stop.TButton',background='#49232d',foreground='#ffc4c7',bordercolor='#924958')
+style.configure('TEntry',fieldbackground='#0a2030',foreground='white',insertcolor='white',padding=7)
+style.map('TEntry',fieldbackground=[('readonly','#0a2030')])
+style.map('TCheckbutton',background=[('active','#133448')])
+header=ttk.Frame(root)
+header.pack(fill='x',padx=22,pady=(10,6))
+tk.Label(header,text='J.A.R.V.I.S.',fg='#60e5ff',bg='#06111f',font=('Segoe UI',21,'bold')).pack(side='left')
 panel=Panel(root)
-dashboard = tk.Frame(root, bg='#071522')
-dashboard.pack(fill='x', padx=24, pady=8)
-modules = tk.Frame(dashboard, bg='#071522')
-modules.pack(side='left')
-status = tk.Label(dashboard,bg='#10283a',fg='#82deff',justify='left',padx=16,pady=18)
-status.pack(side='right')
+ttk.Button(header,text='Telefonum',command=panel.show).pack(side='right')
+ttk.Label(header,textvariable=panel.summary).pack(side='right',padx=14)
+controls=ttk.Frame(root)
+controls.pack(side='bottom',fill='x',padx=22,pady=(4,16))
+entry=ttk.Entry(root)
+entry.pack(side='bottom',fill='x',padx=22,pady=6)
+dashboard=ttk.Frame(root)
+dashboard.pack(fill='both',expand=True,padx=22,pady=4)
+modules=ttk.Frame(dashboard)
+modules.pack(side='left',fill='y')
+right=tk.Frame(dashboard,bg='#0c2232',highlightthickness=1,highlightbackground='#16647e')
+right.pack(side='right',fill='y')
+tk.Label(right,text='SİSTEM DURUMU',bg='#0c2232',fg='#61e1f7',font=('Segoe UI',11,'bold')).pack(anchor='w',padx=15,pady=10)
+status=tk.Label(right,bg='#0c2232',fg='#cbeaf6',justify='left',anchor='nw',padx=15,width=22)
+status.pack(fill='both',expand=True)
 def refresh():
     import shutil
     from pathlib import Path
     model = os.environ.get('JARVIS_MODEL','Qwen3 1.7B' if embedded.ready() else 'qwen2.5:3b')
     space = shutil.disk_usage(Path.home()).free / 1024**3
-    status.configure(text=f'SEÇİLEN MODEL\n{model}\n\nBOŞ ALAN\n{space:.1f} GiB\n\nMİKROFON\n' + ('Dinliyor' if str(mic['state'])=='disabled' else 'Kapalı'))
+    import psutil
+    memory=psutil.virtual_memory()
+    microphone_state='Dinliyor' if str(mic['state'])=='disabled' else 'Kapalı'
+    count=sum(flag.get() for flag in panel.flags.values())
+    status.configure(text=f'Model\n{model}\n\nİşlemci   %{psutil.cpu_percent():.0f}\nRAM   %{memory.percent:.0f}\nDisk   {space:.1f} GiB boş\n\nMikrofon   {microphone_state}\nPC izinleri   {count} açık')
     if space < 5 and not getattr(refresh,'warned',False):
         refresh.warned=True
         append('Düşük disk alanı. Büyük model indirmeden önce depolamayı kontrol edin.')
@@ -54,14 +80,22 @@ def choose(command):
     entry.insert(0,command)
     entry.focus_set()
     entry.icursor('end')
-for label, command in [('Sohbet','sohbet '),('Word','word oluştur '),('Excel','excel oluştur '),('Arıza takibi','arızaları listele'),('Sistem analizi','sistem analizi yap'),('Kendini analiz et','kendini analiz et')]:
-    ttk.Button(modules,text=label,width=20,command=lambda c=command: choose(c)).pack(fill='x',pady=2)
+def prepare(command):
+    choose(command)
+    if not command.endswith(' '):
+        submit()
+for label,command in [('Sohbet','sohbet '),('Dosyalar','dosyaları aç'),('Word','word oluştur '),
+                      ('Excel','excel oluştur '),('Arıza takibi','arızaları listele'),
+                      ('Otomasyon','rutinleri listele'),('Yapay zekâ','modelleri listele'),
+                      ('Sistem analizi','sistem analizi yap'),('Kendini analiz et','kendini analiz et')]:
+    ttk.Button(modules,text=label,width=18,command=lambda c=command:prepare(c)).pack(fill='both',expand=True,pady=2)
 core=Core(dashboard)
 core.pack(fill='both',expand=True,padx=12)
-log=tk.Text(root,bg='#10283a',fg='white',height=5,wrap='word',state='disabled')
-log.pack(fill='both',expand=True,padx=24)
-entry=ttk.Entry(root)
-entry.pack(fill='x',padx=24,pady=12)
+chat_head=ttk.Label(root,text='SOHBET VE KOMUT',foreground='#65e5ff',font=('Segoe UI',11,'bold'))
+chat_head.pack(anchor='w',padx=24,pady=4)
+log=tk.Text(root,bg='#0c2232',fg='#d8f4ff',height=5,wrap='word',state='disabled',padx=12,pady=8,
+            highlightthickness=1,highlightbackground='#16647e',relief='flat',font=('Segoe UI',11))
+log.pack(fill='both',expand=True,padx=22)
 def append(text):
     log.configure(state='normal')
     log.insert('end',text+'\n')
@@ -317,10 +351,9 @@ def listen():
     threading.Thread(target=worker,daemon=True).start()
 root.bind('<Escape>',stop)
 root.protocol('WM_DELETE_WINDOW',lambda: (stop(),root.destroy()))
-ttk.Button(root,text='ACİL DURDUR  •  Esc',command=stop).pack(side='bottom',fill='x',padx=24)
+ttk.Button(controls,text='ACİL DURDUR  •  Esc',command=stop,style='Stop.TButton').pack(side='right')
 entry.bind('<Return>',submit)
-controls=ttk.Frame(root)
-controls.pack(pady=6)
+
 mic=ttk.Button(controls,text='Türkçe sesli komut',command=listen)
 mic.pack(side='left')
 wake_button=ttk.Button(controls,text='Uyandırmayı dinle',command=wake)
@@ -328,4 +361,15 @@ wake_button.pack(side='left')
 ttk.Button(controls,text='Komutu çalıştır',command=submit).pack(side='left')
 append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
 refresh()
-root.mainloop()
+if sys.argv[1:] == ['--ui-test']:
+    for size in ('1060x720','740x540'):
+        root.geometry(size)
+        root.update()
+        if any(not w.winfo_ismapped() or w.winfo_height()<20 for w in (mic,entry,log,core)):
+            sys.exit(1)
+    panel.show()
+    root.update()
+    panel.window.withdraw()
+    root.destroy()
+else:
+    root.mainloop()

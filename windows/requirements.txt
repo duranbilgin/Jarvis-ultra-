@@ -5,3 +5,4 @@ python-pptx>=1.0
 reportlab>=4.2
 pywin32>=308; sys_platform=="win32"
 Pillow>=11
+psutil>=6.1

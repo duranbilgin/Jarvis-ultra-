@@ -7,15 +7,22 @@ class Panel:
     def __init__(self, root):
         self.root = root
         self.session = None
-        row = ttk.Frame(root)
-        row.pack(fill='x', padx=24)
+        self.summary=tk.StringVar(value='Bağlantı kapalı')
+        self.window=tk.Toplevel(root)
+        self.window.withdraw()
+        self.window.title('Telefonum • yerel oturum')
+        self.window.geometry('820x150')
+        self.window.configure(bg='#06111f')
+        self.window.protocol('WM_DELETE_WINDOW',self.window.withdraw)
+        row = ttk.Frame(self.window)
+        row.pack(fill='x', padx=18, pady=18)
         self.code = tk.StringVar(value='Bağlantı kapalı')
-        ttk.Button(row, text='Telefonum', command=self.start).pack(side='left')
+        ttk.Button(row, text='Eşleştir', command=self.start).pack(side='left')
         ttk.Entry(row, textvariable=self.code, state='readonly').pack(side='left', fill='x', expand=True)
         ttk.Button(row, text='Telefonda ayarları iste', command=self.request).pack(side='left')
         ttk.Button(row, text='Bağlantıyı kes', command=self.stop).pack(side='left')
 
-        permissions = ttk.Frame(root)
+        permissions = ttk.Frame(self.window)
         permissions.pack(fill='x', padx=24)
         self.flags = {}
         for op, label in [('frame','Ana ekranı telefonla paylaş'), ('chat','PC modeli'), ('pad','Ortak notu oku/yaz')]:
@@ -26,6 +33,20 @@ class Panel:
         ttk.Button(permissions, text='Ortak not', command=self.edit_pad).pack(side='left')
         self.indicator = tk.Label(permissions, fg='white', bg='#922c28')
         self.indicator.pack(side='right')
+
+    def show(self):
+        self.window.deiconify()
+        self.window.lift()
+
+    def refresh_summary(self):
+        if self.session is None:
+            self.summary.set('Bağlantı kapalı')
+        elif self.flags['frame'].get():
+            self.summary.set('● EKRAN PAYLAŞIMI AÇIK')
+        elif self.session.paired:
+            self.summary.set('Telefon eşleşti')
+        else:
+            self.summary.set('Eşleşme bekleniyor')
 
     def edit_pad(self):
         from pad import exchange
@@ -60,6 +81,7 @@ class Panel:
         if not self.session or not self.session.grant(op, flag.get()):
             flag.set(False)
             messagebox.showwarning('İzin', 'Önce telefonu eşleştirin.')
+        self.refresh_summary()
         self.indicator.config(text=' EKRAN PAYLAŞIMI AÇIK ' if self.flags['frame'].get() else '')
 
     def start(self):
@@ -72,6 +94,7 @@ class Panel:
         def update(text):
             if self.session is session:
                 self.code.set(text)
+                self.refresh_summary()
                 if text == 'Kapalı':
                     self.stop()
         try:
@@ -80,6 +103,7 @@ class Panel:
             messagebox.showerror('Bağlantı', 'Yerel IPv4 adresini ve 47821 portunu kontrol edin.')
             return
         self.session = session
+        self.refresh_summary()
         self.code.set(ip.strip() + '/' + bridge.encode(session.key))
 
     def request(self):
@@ -96,3 +120,4 @@ class Panel:
             flag.set(False)
         self.indicator.config(text='')
         self.code.set('Bağlantı kapalı')
+        self.refresh_summary()

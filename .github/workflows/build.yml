@@ -86,6 +86,8 @@ jobs:
         run: |
           $process = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "EXE self-test failed" }
+          $ui = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--ui-test" -Wait -PassThru
+          if ($ui.ExitCode -ne 0) { throw "Windows UI layout test failed" }
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:

@@ -4,15 +4,21 @@ Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümü
 
 ## Kurulum
 
-GitHub Actions → Jarvis build → başarılı çalışmanın Artifacts alanından ZIP indirip açın. Jarvis-Android test anahtarıyla imzalı debug APK'dır. Farklı derlemelerin test anahtarları değişebilir. Uygulamayı kaldırmak yerel verileri siler. Jarvis-Windows taşınabilir EXE, Jarvis-Installer kullanıcı hesabına kurulan MSI hedefidir. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
+Normal push işlemleri test içindir. Paket yüklemeleri yalnızca elle başlatılan Jarvis build çalışmasında etkinleşir. Jarvis-Android test anahtarıyla imzalı debug APK'dır. Farklı derlemelerin test anahtarları değişebilir. Uygulamayı kaldırmak yerel verileri siler. Jarvis-Windows taşınabilir EXE, Jarvis-Installer kullanıcı hesabına kurulan MSI hedefidir. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
 
-* Android 8 ve üzeri. Mikrofon iznini yalnızca ses kullanacaksanız verin. Cihazda Türkçe çevrimdışı tanıma ve Android 12+ varsa YAMAÇ JARVIS dinleme kullanılabilir. Arka plan dinlemesi için bildirimleri etkinleştirin. HyperOS arka plan çalışmasını kesebilir. Erişilebilirlik ve bildirim okuma ayrı ve isteğe bağlıdır.
+* Android 8 ve üzeri, arm64-v8a veya x86_64. Mikrofon iznini yalnızca ses kullanacaksanız verin. Cihazda Türkçe çevrimdışı tanıma ve Android 12+ varsa YAMAÇ JARVIS dinleme kullanılabilir. Arka plan dinlemesi için bildirimleri etkinleştirin. HyperOS arka plan çalışmasını kesebilir. Erişilebilirlik ve bildirim okuma ayrı ve isteğe bağlıdır.
 * Windows 10/11 x64. Türkçe ses tanıma ve seslendirme sistemde kurulu motorlara bağlıdır. Esc ses işlemlerini ve PC oturumunu durdurur, bekleyen sohbet sonuçlarını gizler. Önceden açılan uygulamaları kapatmaz. Yerel model hesaplaması sürebilir.
-* Geliştirme için Windows'ta Python 3.12 ile `pip install -r windows/requirements.txt`, `python -m unittest discover -s windows`, `python windows/main.py`. Android SDK 35, JDK 17 ve Gradle 8.9 ile `gradle -p android assembleDebug`. Paketleme komutları .github/workflows/build.yml içinde.
+* Geliştirme için Windows'ta Python 3.12 ile `pip install -r windows/requirements.txt`, `python -m unittest discover -s windows`, `python windows/main.py`. Önce depo kökünde Python 3.12, curl ve Git ile `python native/prepare.py` çalıştırın. Android SDK 35, JDK 17, NDK 27.2.12479018, CMake 3.22.1 ve Gradle 8.9 ile `gradle -p android assembleDebug`. Paketleme komutları .github/workflows/build.yml içinde.
 
 ## Yerel model
 
-Windows'ta [Ollama](https://ollama.com/download/windows) kurup `ollama pull qwen2.5:3b` ve `ollama run qwen2.5:3b` çalıştırın. Uygulamada “sohbet Bugün için plan yap” yazın. JARVIS_MODEL ortam değişkeni Windows model adını değiştirir. Android telefondaki 127.0.0.1:11434 adresinde aynı modelle çalışan uyumlu sunucu gerektirir. Sunucu ve model pakete dahil değildir. Bağlantı yokken hazır yerel komutlar çalışır. Çevrimiçi sağlayıcı yalnızca Android’de kullanıcı tarafından yapılandırılabilir. İlk indirme için internet gerekir. [Qwen2.5 3B lisansı](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE) dağıtımdan önce incelenmelidir. Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
+Metin sohbeti için [Qwen3 1.7B Q4_K_M](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222) ve [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/4762ad7316dcdec20016ab5985fb46a27902204d) kullanılır. Model Apache 2.0, motor MIT lisanslıdır. Tam SHA-256 değeri `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`. Derleyici dosyayı indirip doğrular. Son kullanıcı cihazında sohbet için bir sunucu kurulması gerekmez. Küçük dil modelleri yanlış yanıtlar üretebilir. Modelin çıktısı işletim sistemi komutu olarak çalıştırılmaz.
+
+Android'de ilk sohbette paket içindeki yaklaşık 1,1 GB model doğrulanıp uygulama alanına kopyalanır. Kurulum sonrasında kopya için yaklaşık 1,16 GB ek boş alan gerekir. İlk yanıt yavaş olabilir. 1,45 GB altında kullanılabilir RAM varsa cihaz komutları çalışmaya devam eder, metin üretimi başlatılmaz. Yapay zekâ kartında model bilgisi ve çalışma kopyasını kaldırma seçeneği bulunur. APK içindeki ağırlıklar kaldırılmaz. “watsap aç” gibi uygulama komutları modeli başlatmaz. Menü üzerinden dinleme ayarlarına erişilir.
+
+Windows taşınabilir sürümünde EXE ve qwen.gguf aynı klasörde kalmalıdır. MSI ikisini birlikte kurar. Windows'ta başka bir yerel model kullanmak için isteğe bağlı olarak [Ollama](https://ollama.com/download/windows) kurulabilir. JARVIS_MODEL değişkeni seçilirse Ollama'ya yönelir. Görsel yorumlama için hâlâ ayrıca görsel model ve uyumlu sunucu gerekir. Çevrimiçi sağlayıcı yalnızca Android’de kullanıcı tarafından yapılandırılabilir.
+
+Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
 
 ## Kullanım
 
@@ -44,7 +50,7 @@ PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri y
 
 | Cihaz | Kullanım |
 |---|---|
-| İkisi | “modelleri listele” yerel Ollama model adlarını, boyutları ve bildirilen özetleri gösterir. Dosyaları bağımsız olarak doğrulamaz. |
+| İkisi | “modelleri listele” paket modelini ve varsa Ollama model adlarını gösterir. Ollama özetleri sunucu beyanıdır. |
 | İkisi | “rutin sabah=saat kaç;sesi yükselt” ile kaydedin. “rutin sabah” ile çalıştırın. “rutinleri listele” kayıtları gösterir. Aynı adla tekrar tanımlayarak düzenleyin. |
 | İkisi | “posta yaz kisi@example.org Merhaba” taslak açar. “çevir İngilizceye günaydın” yerel model kullanır. |
 | Android | “reels kaydır 15”, “shorts kaydır 10”, “tiktok kaydır 20”, “facebook kaydır 30”. Erişilebilirlik ve bildirim izni gereklidir. 5–120 saniye, en fazla 30 hareket veya 10 dakika. Bildirime dokunun veya “kaydırmayı durdur” deyin. Uygulama/pencere değişim olayı durdurur. Aynı pencere içindeki sekme değişikliği fark edilmeyebilir. Video sonu algılanmaz. |
