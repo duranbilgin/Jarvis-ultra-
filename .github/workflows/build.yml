@@ -35,6 +35,22 @@ jobs:
           assert any(s.get('name','').endswith('.InteropTest') and s.get('skipped') == '0' for s in suites)
           print("Android JVM tests passed:", sum(int(s.get('tests')) for s in suites))
           PYTHON
+      - name: Permit CI emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test cold install, command routing and offline inference on Android 15
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        timeout-minutes: 18
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 8192M
+          disable-animations: true
+          script: python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android
