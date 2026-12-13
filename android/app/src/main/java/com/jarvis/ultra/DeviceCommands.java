@@ -17,6 +17,13 @@ public final class DeviceCommands {
  if(s.equals("whatsappı aç")||s.equals("whatsapp aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/")).setPackage("com.whatsapp"));return "WhatsApp açıldı";}
  if(s.equals("kamerayı aç")){c.startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));return "Kamera açıldı";}
  if(s.startsWith("alarm kur ")){String time=s.substring("alarm kur ".length()).trim();if(!time.matches("([01]?[0-9]|2[0-3]):[0-5][0-9]"))return "Örnek: alarm kur 08:00";String[] parts=time.split(":");Intent alarm=new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);alarm.putExtra(android.provider.AlarmClock.EXTRA_HOUR,Integer.parseInt(parts[0]));alarm.putExtra(android.provider.AlarmClock.EXTRA_MINUTES,Integer.parseInt(parts[1]));alarm.putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false);c.startActivity(alarm);return "Alarm ayarlama ekranı açıldı";}
+ if(s.equals("ekran kontrolünü etkinleştir")){c.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));return "JARVIS ekran kontrolünü ayarlardan etkinleştirin";}
+ int action=0;
+ if(s.equals("geri git"))action=android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK;
+ if(s.equals("ana ekrana dön"))action=android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME;
+ if(s.equals("son uygulamalar"))action=android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS;
+ if(s.equals("bildirim panelini aç"))action=android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS;
+ if(action!=0)return ScreenControlService.action(action)?"Ekran komutu gönderildi":"Ekran kontrolü etkin değil veya komut başarısız";
  if(s.equals("ayarları aç")){c.startActivity(new Intent(Settings.ACTION_SETTINGS));return "Ayarlar açıldı";}
  if(s.equals("wifi ayarlarını aç")){c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));return "Wi-Fi ayarları açıldı";}
  if(s.equals("pil durumunu söyle")){BatteryManager b=(BatteryManager)c.getSystemService(Context.BATTERY_SERVICE);return "Pil yüzde "+b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
