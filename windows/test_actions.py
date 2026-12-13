@@ -64,3 +64,14 @@ class SharedPad(TestCase):
             self.assertNotEqual(removed['version'],saved['version'])
             self.assertTrue(exchange(first)['conflict'])
             self.assertEqual(exchange()['body'],'')
+
+class Vision(TestCase):
+    def test_resize(self):
+        from sharing import photo
+        from pathlib import Path
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'sample.png'
+            Image.new('RGBA',(2000,1000)).save(path)
+            with Image.open(BytesIO(photo(path))) as result:
+                self.assertEqual(result.size,(1280,640))
+                self.assertEqual(result.mode,'RGB')

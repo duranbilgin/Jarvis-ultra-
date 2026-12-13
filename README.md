@@ -59,3 +59,11 @@ Görsel yorumlama için ilgili cihazda Ollama uyumlu yerel sunucu ve gemma3:4b g
 ## Android çevrimiçi sohbet
 
 “sağlayıcı ayarları” ile güvenilir bir HTTPS Chat Completions adresi, model ve API anahtarı girin. Anahtar Android Keystore ile şifrelenir. Adres sorgu parametresi içeremez. Yalnızca Bearer kimlik doğrulaması ve SSE akışı desteklenir. “bağlantını kontrol et” gerçek bir istek gönderir. “çevrimiçi Bugün için bir plan öner” ile mesaj gönderin. Her istek hedef ve metin onayından geçer. Ücret sağlayıcının tarifesine bağlıdır. Durdur düğmesi akışı keser, gerçekleşen ücretleri geri almaz. “yeniden dene” yeni bir istek gönderir. Not ve görüntüler otomatik gönderilmez.
+
+## Uyandırma, hatırlatma ve fotoğraflar
+
+Windows'ta Uyandırmayı dinle düğmesi Türkçe System.Speech ile en fazla 10 dakikalık dinleme başlatır. “Jarvis”, “Hey Jarvis” veya “Yamaç Jarvis” dedikten sonra uyarı sesini bekleyip komutu söyleyin. Komuttan sonra dinleme biter. Esc ile iptal edin. Windows uyku durumundayken veya Türkçe tanıma motoru eksikse kullanılamaz.
+
+Her iki cihazda “hatırlat 15 Toplantı” örneğindeki sayı dakikadır. Windows bir dakikadan uzun sürelerde son dakika uyarısı verir. Android'de bildirim izni gerekir. Android hatırlatmaları uygulama kapandığında da çalışabilir, cihaz yeniden başlatılırsa kaybolur. Android durdurma düğmesi sistemdeki gelecek hatırlatmaları silmez.
+
+“Kamerayı aç” sistem kamerasını açmayı ister. Fotoğrafı kaydettikten sonra “görseli yorumla” ile dosyayı seçin. Görsel modele yalnızca seçilen dosya gönderilir. Kritik bakım kararlarını model yanıtına dayanarak vermeyin.

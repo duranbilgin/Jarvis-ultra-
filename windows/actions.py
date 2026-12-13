@@ -51,6 +51,9 @@ def link(url):
 
 
 def action(command, text):
+    if command=='kamerayı aç':
+        os.startfile('microsoft.windows.camera:')
+        return 'Kamera uygulaması istendi.'
     if command in KEYS:
         send_keys((KEYS[command],))
         return 'Medya komutu gönderildi.'

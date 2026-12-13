@@ -37,7 +37,7 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 21. Takvim, alarm ve hatırlatıcı | Kısmi |
 | 22. Akıllı otomasyon | Kısmi |
 | 23. Özel komut oluşturma | Kısmi |
-| 24. Proaktif asistan | Açık |
+| 24. Proaktif asistan | Kısmi |
 | 25. Konum ve navigasyon | Kısmi |
 | 26. İnternet araştırması | Kısmi |
 | 27. Dosya yönetimi | Kısmi |
@@ -62,7 +62,7 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 46. Teslimat | Kısmi |
 | 47. Uygulanabilirlik | Açık |
 | 48. Kesin geliştirme talimatı | Açık |
-| 49. Ek geliştirme ve kabul hedefleri | Açık |
+| 49. Ek geliştirme ve kabul hedefleri | Kısmi |
 | 50. Tek ekran ve kesintisiz sohbet | Kısmi |
 | 51. Çevrimiçi sağlayıcı bağlantısı | Kısmi |
 | 52. Reels ve evrensel kaydırma motoru | Kısmi |
@@ -76,12 +76,12 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | Bölüm | Durum |
 |---|---|
 | 1. Projenin amacı ve kesin geliştirme talimatı | Kısmi |
-| 2. Temel sistem gereksinimleri | Açık |
+| 2. Temel sistem gereksinimleri | Kısmi |
 | 3. Gelişmiş yapay zekâ motoru | Kısmi |
 | 4. Çoklu yapay zekâ motoru | Kısmi |
 | 5. Türkçe ses tanıma | Kısmi |
 | 6. Türkçe seslendirme | Kısmi |
-| 7. Sesli uyandırma | Açık |
+| 7. Sesli uyandırma | Kısmi |
 | 8. Kalıcı hafıza ve öğrenme | Kısmi |
 | 9. Kesintisiz sohbet ve komut | Kısmi |
 | 10. Bilgisayar güç yönetimi | Kısmi |
@@ -93,7 +93,7 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 16. Ekranı görme ve anlama | Kısmi |
 | 17. Ekran görüntüsü ve kayıt | Kısmi |
 | 18. Canlı ekran üzerinden işlem | Açık |
-| 19. Kamera ve görsel yapay zekâ | Açık |
+| 19. Kamera ve görsel yapay zekâ | Kısmi |
 | 20. Tarayıcı kontrolü | Kısmi |
 | 21. İnternet araştırma motoru | Kısmi |
 | 22. Reels, TikTok ve Shorts | Kısmi |
@@ -117,7 +117,7 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 40. Akıllı otomasyon | Kısmi |
 | 41. Makro ve işlem kaydı | Kısmi |
 | 42. Alarm, takvim ve hatırlatıcı | Kısmi |
-| 43. Proaktif asistan | Açık |
+| 43. Proaktif asistan | Kısmi |
 | 44. Hastane teknik hizmetler modülü | Kısmi |
 | 45. Kurumsal arıza takip sistemi | Kısmi |
 | 46. Iron Man tarzı arayüz | Kısmi |

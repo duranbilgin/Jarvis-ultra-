@@ -325,6 +325,20 @@ public class MainActivity extends Activity {
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
  return;
  }
+ if(normalized.startsWith("hatırlat ")){
+    String[] task=s.split(" ",3);
+    if(task.length!=3||!task[1].matches("[0-9]{1,4}")||Integer.parseInt(task[1])<1||
+       Integer.parseInt(task[1])>1440||task[2].trim().isEmpty()||task[2].length()>500){
+        log.append("Örnek: hatırlat 15 Toplantı. Süre 1–1440 dakika.\n");return;
+    }
+    if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0){
+        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},74);
+        log.append("İzin verdikten sonra komutu tekrarlayın.\n");return;
+    }
+    try{log.append(Reminder.set(this,Integer.parseInt(task[1]),task[2])+"\n");}
+    catch(Exception e){log.append("Hatırlatma planlanamadı.\n");}
+    return;
+ }
  if(normalized.equals("modelleri listele")){
     final int token=++generation;
     new Thread(()->{

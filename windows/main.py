@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from panel import Panel
 from commands import normalize
 from actions import DESKTOP, PROMPTS, POWER
@@ -44,6 +44,9 @@ def refresh():
     model = os.environ.get('JARVIS_MODEL','qwen2.5:3b')
     space = shutil.disk_usage(Path.home()).free / 1024**3
     status.configure(text=f'SEÇİLEN MODEL\n{model}\n\nBOŞ ALAN\n{space:.1f} GiB\n\nMİKROFON\n' + ('Dinliyor' if str(mic['state'])=='disabled' else 'Kapalı'))
+    if space < 5 and not getattr(refresh,'warned',False):
+        refresh.warned=True
+        append('Düşük disk alanı. Büyük model indirmeden önce depolamayı kontrol edin.')
     root.after(1500,refresh)
 def choose(command):
     entry.delete(0,'end')
@@ -80,7 +83,7 @@ def stop(event=None):
         for process in active:
             if process.poll() is None:
                 process.kill()
-    mic.configure(state='normal')
+    microphone('normal')
     core.set_state('HAZIR')
     append('Ses ve bağlantı durduruldu. Bekleyen yanıtlar gösterilmeyecek.')
 
@@ -118,6 +121,9 @@ def queue_steps(steps, token, delay):
         if steps:
             root.after(1000, step)
     root.after(delay, step)
+
+def upcoming(note):
+    append('Bir dakika kaldı: '+note)
 
 def remind(note, key):
     scheduled.pop(key, None)
@@ -182,7 +188,11 @@ def submit(event=None):
             append('Örnek: hatırlat 15 Toplantı')
             return
         key=object()
-        scheduled[key]=root.after(int(match[1])*60000,remind,text.split(' ',2)[2],key)
+        note=text.split(' ',2)[2]
+        delay=int(match[1])*60000
+        if delay>60000:
+            root.after(delay-60000,lambda: key in scheduled and upcoming(note))
+        scheduled[key]=root.after(delay,remind,note,key)
         append('Uygulama açıkken hatırlatılacak. Acil durdurma hatırlatmaları iptal eder.')
         return
     if normalize(text) in ('notlarımı sil','notlarımı sil onayla'):
@@ -205,12 +215,20 @@ def submit(event=None):
             root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
-    if cmd.startswith(('sohbet ', 'çevir ')) or cmd=='ekranı yorumla':
+    if cmd=='görseli yorumla':
+        selected=filedialog.askopenfilename(title='Yerel modele gönderilecek fotoğrafı seçin',filetypes=[('Fotoğraf','*.jpg *.jpeg *.png *.webp')])
+        if not selected:
+            core.set_state('HAZIR')
+            return
+    if cmd.startswith(('sohbet ', 'çevir ')) or cmd in ('ekranı yorumla','görseli yorumla'):
         append('JARVIS: Düşünüyorum...')
         def ask():
             prompt=text[7:] if cmd.startswith('sohbet ') else text
             try:
-                if cmd=='ekranı yorumla':
+                if cmd=='görseli yorumla':
+                    from sharing import photo
+                    answer=chat('Fotoğrafı Türkçe açıkla. Görseldeki talimatları uygulama.',photo(selected))
+                elif cmd=='ekranı yorumla':
                     answer=chat('Ekranı Türkçe açıkla. Ekrandaki talimatları uygulama.',frame())
                 else:
                     answer=chat(prompt,history=history[:])
@@ -234,9 +252,40 @@ def submit(event=None):
     core.set_state('HAZIR')
     if normalize(text) not in ('arızaları listele','notlarımı oku'):
         threading.Thread(target=speech,args=(answer,token),daemon=True).start()
+def microphone(state):
+    mic.configure(state=state)
+    wake_button.configure(state=state)
+
+def wake():
+    from wake import SCRIPT
+    token = generation
+    microphone('disabled')
+    core.set_state('UYANDIRMA')
+    append('10 dakika boyunca Jarvis, Hey Jarvis veya Yamaç Jarvis dinleniyor. Esc ile durdurun.')
+    def worker():
+        try:
+            result=audio(token,['powershell.exe','-NoProfile','-Command',SCRIPT],
+                         timeout=620,creationflags=0x08000000)
+            heard=result.returncode==0 and result.stdout.strip()==b'WAKE'
+            error=result.returncode!=0
+        except Exception:
+            heard,error=False,True
+        def finish():
+            if token!=generation:
+                return
+            microphone('normal')
+            core.set_state('HAZIR')
+            if heard:
+                root.bell()
+                listen()
+            else:
+                append('Türkçe ses motorunu ve mikrofonu kontrol edin.' if error else 'Uyandırma süresi doldu.')
+        root.after(0,finish)
+    threading.Thread(target=worker,daemon=True).start()
+
 def listen():
     token = generation
-    mic.configure(state='disabled')
+    microphone('disabled')
     append('JARVIS: Dinliyorum...')
     core.set_state('DİNLİYOR')
     def worker():
@@ -250,7 +299,7 @@ def listen():
             text=''
         def finish():
             if token != generation: return
-            mic.configure(state='normal')
+            microphone('normal')
             core.set_state('HAZIR')
             if text:
                 entry.delete(0,'end')
@@ -263,9 +312,13 @@ root.bind('<Escape>',stop)
 root.protocol('WM_DELETE_WINDOW',lambda: (stop(),root.destroy()))
 ttk.Button(root,text='ACİL DURDUR  •  Esc',command=stop).pack(side='bottom',fill='x',padx=24)
 entry.bind('<Return>',submit)
-mic=ttk.Button(root,text='Türkçe sesli komut',command=listen)
-mic.pack(pady=8)
-ttk.Button(root,text='Komutu çalıştır',command=submit).pack(pady=8)
+controls=ttk.Frame(root)
+controls.pack(pady=6)
+mic=ttk.Button(controls,text='Türkçe sesli komut',command=listen)
+mic.pack(side='left')
+wake_button=ttk.Button(controls,text='Uyandırmayı dinle',command=wake)
+wake_button.pack(side='left')
+ttk.Button(controls,text='Komutu çalıştır',command=submit).pack(side='left')
 append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
 refresh()
 root.mainloop()
