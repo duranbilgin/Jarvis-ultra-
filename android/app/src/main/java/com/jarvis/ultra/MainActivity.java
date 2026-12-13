@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.ArrayList;
 public class MainActivity extends Activity {
  private TextToSpeech tts; private boolean ready;
- private TextView log; private EditText input; private CoreView core;
+ private TextView log; private EditText input; private CoreView core; private WakeListener wake;
  @Override public void onCreate(Bundle b){
  super.onCreate(b);
  LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,64,32,32); l.setBackgroundColor(Color.rgb(7,21,34));
@@ -19,12 +19,13 @@ public class MainActivity extends Activity {
  input=new EditText(this); input.setSingleLine(true); input.setHint("Komut yazın"); l.addView(input);
  Button send=new Button(this); send.setText("Komutu çalıştır"); l.addView(send);
  Button mic=new Button(this); mic.setText("Türkçe sesli komut"); l.addView(mic);
- setContentView(l);
+ Button wakeOn=new Button(this);wakeOn.setText("YAMAÇ JARVIS dinle");l.addView(wakeOn);Button wakeOff=new Button(this);wakeOff.setText("Dinlemeyi durdur");l.addView(wakeOff);setContentView(l);wake=new WakeListener(this,new WakeListener.Callback(){public void command(String text){runCommand(text);}public void status(String text){log.append(text+"\n");}});wakeOn.setOnClickListener(v->{if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},71);}else wake.start();});wakeOff.setOnClickListener(v->wake.stop());
  tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS) ready=tts.setLanguage(Locale.forLanguageTag("tr-TR"))>=0;});
  send.setOnClickListener(v->{String s=input.getText().toString().trim();input.setText("");runCommand(s);});
- mic.setOnClickListener(v->{core.setState("DİNLİYOR");Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");try{startActivityForResult(i,42);}catch(Exception e){core.setState("HAZIR");log.append("Ses tanıma hizmeti bulunamadı.\n");}});
+ mic.setOnClickListener(v->{wake.stop();core.setState("DİNLİYOR");Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");try{startActivityForResult(i,42);}catch(Exception e){core.setState("HAZIR");log.append("Ses tanıma hizmeti bulunamadı.\n");}});
  }
  private void runCommand(String s){if(s.isEmpty())return;core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");new Thread(()->{String answer=LocalAssistant.chat(s.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed())return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a=DeviceCommands.execute(this,s);core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
+ @Override protected void onStop(){if(wake!=null)wake.stop();super.onStop();}
  @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
 }
