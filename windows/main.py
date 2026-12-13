@@ -4,6 +4,7 @@ import subprocess
 import threading
 import os
 from commands import execute
+from assistant import chat
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
@@ -30,6 +31,14 @@ def submit(event=None):
     if not text:return
     entry.delete(0,'end')
     append('Siz: '+text)
+    if text.lower().startswith('sohbet '):
+        append('JARVIS: Düşünüyorum...')
+        def ask():
+            answer=chat(text[7:])
+            root.after(0,lambda: append('JARVIS: '+answer))
+            speech(answer)
+        threading.Thread(target=ask,daemon=True).start()
+        return
     try: answer=execute(text)
     except Exception: answer='Komut gerçekleştirilemedi.'
     append('JARVIS: '+answer)
