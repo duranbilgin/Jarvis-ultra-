@@ -5,12 +5,15 @@ import threading
 import os
 from commands import execute
 from assistant import chat
+from core import Core
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
-root.geometry('720x600')
+root.geometry('800x760')
 root.configure(bg='#071522')
 tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=20)
+core=Core(root)
+core.pack(fill='x',padx=24)
 log=tk.Text(root,bg='#10283a',fg='white',height=16,wrap='word',state='disabled')
 log.pack(fill='both',expand=True,padx=24)
 entry=ttk.Entry(root)
@@ -31,21 +34,24 @@ def submit(event=None):
     if not text:return
     entry.delete(0,'end')
     append('Siz: '+text)
+    core.set_state('İŞLİYOR')
     if text.lower().startswith('sohbet '):
         append('JARVIS: Düşünüyorum...')
         def ask():
             answer=chat(text[7:])
-            root.after(0,lambda: append('JARVIS: '+answer))
+            root.after(0,lambda: (append('JARVIS: '+answer),core.set_state('HAZIR')))
             speech(answer)
         threading.Thread(target=ask,daemon=True).start()
         return
     try: answer=execute(text)
     except Exception: answer='Komut gerçekleştirilemedi.'
     append('JARVIS: '+answer)
+    core.set_state('HAZIR')
     threading.Thread(target=speech,args=(answer,),daemon=True).start()
 def listen():
     mic.configure(state='disabled')
     append('JARVIS: Dinliyorum...')
+    core.set_state('DİNLİYOR')
     def worker():
         try:
             script="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech; $r=[System.Speech.Recognition.SpeechRecognitionEngine]::new([System.Globalization.CultureInfo]::GetCultureInfo('tr-TR')); try {$r.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new()); $r.SetInputToDefaultAudioDevice(); $x=$r.Recognize([TimeSpan]::FromSeconds(8)); [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; if($x){$x.Text}} finally {$r.Dispose()}"
@@ -55,6 +61,7 @@ def listen():
         except Exception: text=''
         def finish():
             mic.configure(state='normal')
+            core.set_state('HAZIR')
             if text:
                 entry.delete(0,'end')
                 entry.insert(0,text)
