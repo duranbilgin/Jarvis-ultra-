@@ -34,6 +34,23 @@ def execute(text):
     if command=='sürümleri aç':
         from update_check import open_releases
         return open_releases()
+    if command in ('görev yöneticisini aç','denetim masasını aç','sistem bilgilerini aç'):
+        subprocess.Popen([{'görev yöneticisini aç':'taskmgr.exe','denetim masasını aç':'control.exe','sistem bilgilerini aç':'msinfo32.exe'}[command]])
+        return 'Sistem aracı açıldı.'
+    if command in ('bluetooth ayarlarını aç','wifi ayarlarını aç','ses ayarlarını aç','ekran ayarlarını aç'):
+        os.startfile({'bluetooth ayarlarını aç':'ms-settings:bluetooth','wifi ayarlarını aç':'ms-settings:network-wifi','ses ayarlarını aç':'ms-settings:sound','ekran ayarlarını aç':'ms-settings:display'}[command])
+        return 'Ayarlar açıldı.'
+    if command=='bilgisayarı kilitle':
+        import ctypes
+        return 'Kilit komutu gönderildi.' if ctypes.windll.user32.LockWorkStation() else 'Kilit komutu başarısız.'
+    if command.startswith('internette ara '):
+        from urllib.parse import urlencode
+        webbrowser.open('https://www.google.com/search?'+urlencode({'q':text.strip()[14:]}))
+        return 'Arama açıldı.'
+    if command=='depolama alanını söyle':
+        import shutil
+        free=shutil.disk_usage(os.path.expanduser('~')).free
+        return f'Kullanıcı diskinde {free/1024**3:.1f} GiB boş alan var.'
     if command=='saat kaç':
         from datetime import datetime
         return datetime.now().strftime('%H:%M')
