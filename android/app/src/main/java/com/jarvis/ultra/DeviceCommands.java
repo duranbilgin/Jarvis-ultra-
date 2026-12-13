@@ -9,6 +9,7 @@ public final class DeviceCommands {
  public static String execute(Context c,String input){
  String s=input.toLowerCase(new Locale("tr","TR")).trim();
  try {
+ String launch=Launch.run(c,s);if(launch!=null)return launch;
  if(s.equals("yetenekler")||s.equals("tüm yeteneklerini ve çalışma durumunu göster")){
     boolean mic=c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==0;
     boolean local=android.os.Build.VERSION.SDK_INT>=31&&android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(c);
@@ -45,7 +46,6 @@ public final class DeviceCommands {
  if(s.startsWith("hatırla "))return Notes.run(c,input.trim().substring(8).trim());
  if(s.equals("notlarımı oku"))return Notes.run(c,null);
  if(s.equals("instagramı aç")||s.equals("instagram'a gir")||s.equals("instagrama gir")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.instagram.com/")).setPackage("com.instagram.android"));return "Instagram açıldı";}
- if(s.equals("whatsappı aç")||s.equals("whatsapp aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/")).setPackage("com.whatsapp"));return "WhatsApp açıldı";}
  if(s.equals("kamerayı aç")){c.startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));return "Kamera açıldı";}
  if(s.startsWith("alarm kur ")){String time=s.substring("alarm kur ".length()).trim();if(!time.matches("([01]?[0-9]|2[0-3]):[0-5][0-9]"))return "Örnek: alarm kur 08:00";String[] parts=time.split(":");Intent alarm=new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);alarm.putExtra(android.provider.AlarmClock.EXTRA_HOUR,Integer.parseInt(parts[0]));alarm.putExtra(android.provider.AlarmClock.EXTRA_MINUTES,Integer.parseInt(parts[1]));alarm.putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false);c.startActivity(alarm);return "Alarm ayarlama ekranı açıldı";}
  if(s.equals("ekran kontrolünü etkinleştir")){c.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));return "JARVIS ekran kontrolünü ayarlardan etkinleştirin";}
@@ -70,7 +70,6 @@ public final class DeviceCommands {
  if(s.equals("bugün günlerden ne")||s.equals("bugünün tarihi"))return new java.text.SimpleDateFormat("dd MMMM yyyy EEEE",new Locale("tr","TR")).format(new java.util.Date());
  if(s.startsWith("kişiyi ara ")){String name=input.trim().substring("kişiyi ara ".length()).trim();if(name.isEmpty())return "Kişi adı gerekli";Intent search=new Intent(Intent.ACTION_VIEW,Uri.withAppendedPath(android.provider.ContactsContract.Contacts.CONTENT_FILTER_URI,Uri.encode(name)));c.startActivity(search);return "Kişi arama ekranı açıldı. Aranacak kişiyi seçin";}
  if(s.equals("müziği duraklat")||s.equals("müziği devam ettir")||s.equals("sonraki şarkı")||s.equals("önceki şarkı")){android.media.AudioManager audio=(android.media.AudioManager)c.getSystemService(Context.AUDIO_SERVICE);int key=s.equals("müziği duraklat")?android.view.KeyEvent.KEYCODE_MEDIA_PAUSE:s.equals("müziği devam ettir")?android.view.KeyEvent.KEYCODE_MEDIA_PLAY:s.equals("sonraki şarkı")?android.view.KeyEvent.KEYCODE_MEDIA_NEXT:android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS;audio.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,key));audio.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,key));return "Medya komutu gönderildi";}
- if(s.equals("youtube aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/")).setPackage("com.google.android.youtube"));return "YouTube açıldı";}
  if(s.startsWith("youtube ara ")){String query=input.trim().substring("youtube ara ".length()).trim();if(query.isEmpty())return "Arama metni gerekli";Uri uri=Uri.parse("https://www.youtube.com/results").buildUpon().appendQueryParameter("search_query",query).build();c.startActivity(new Intent(Intent.ACTION_VIEW,uri).setPackage("com.google.android.youtube"));return "YouTube araması açıldı";}
  if(s.equals("konum ayarlarını aç")){c.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));return "Konum ayarları açıldı";}
  if(s.equals("pil ayarlarını aç")){c.startActivity(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));return "Pil kullanım ekranı açıldı";}

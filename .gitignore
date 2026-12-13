@@ -6,3 +6,7 @@ dist/
 local.properties
 *.jks
 *.keystore
+*.gguf
+native/vendor/
+.cxx/
+*.part

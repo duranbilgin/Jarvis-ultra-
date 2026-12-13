@@ -315,11 +315,11 @@ public class MainActivity extends Activity {
  private void cancelOnline(){
     if(online!=null){online.stop();online=null;}
  }
- private void runCommand(String s){s=s.trim().replaceFirst("(?iu)^jarvis[, ]+","").trim();
+ private void runCommand(String s){s=Router.canon(s);
  if(s.isEmpty())return;
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
  final String query=s;
- String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
@@ -342,7 +342,7 @@ public class MainActivity extends Activity {
  if(normalized.equals("modelleri listele")){
     final int token=++generation;
     new Thread(()->{
-        String result=LocalAssistant.models();
+        String result=Embedded.status(this)+"\nOllama • "+LocalAssistant.models();
         runOnUiThread(()->{if(token==generation&&!isDestroyed())log.append(result+"\n");});
     }).start();
     return;
@@ -374,7 +374,34 @@ public class MainActivity extends Activity {
      String[] stages=s.split("(?iu),? sonra ",2);
      runCommand(stages[0]);runCommand(stages[1]);return;
  }
- core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");final int token=++generation;new Thread(()->{String answer=LocalAssistant.chat(query.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generation)return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a;try{a=DeviceCommands.execute(this,s);}catch(Exception e){a="Komut gerçekleştirilemedi.";android.util.Log.w("Jarvis","Command failure: "+e.getClass().getSimpleName());}if(a.equals("Bu komut henüz desteklenmiyor")){runCommand("sohbet "+s);return;}core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready&&!normalized.equals("arızaları listele")&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
+ String response=DeviceCommands.execute(this,s);
+ if("Bu komut henüz desteklenmiyor".equals(response)){
+    String prompt=normalized.startsWith("sohbet ")?s.substring(7):s;
+    response=Router.reply(prompt);
+    if(response==null){
+        if(prompt.isEmpty())return;
+        Embedded.stop();
+        int ticket=Embedded.ticket();
+        final int token=++generation;
+        log.append("Siz  ·  "+s+"\n");
+        core.setState("DÜŞÜNÜYOR");
+        new Thread(()->{
+            String answer=Embedded.chat(getApplicationContext(),prompt,ticket);
+            runOnUiThread(()->{
+                if(isFinishing()||isDestroyed()||token!=generation)return;
+                core.setState("HAZIR");
+                log.append("JARVIS  ·  "+answer+"\n");
+                if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");
+            });
+        }).start();
+        return;
+    }
+ }
+ core.setState("HAZIR");
+ log.append("Siz  ·  "+s+"\nJARVIS  ·  "+response+"\n");
+ if(ready&&!normalized.equals("arızaları listele")&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))
+    tts.speak(response,TextToSpeech.QUEUE_FLUSH,null,"reply");
+ }
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");if(request==83){
  byte[] dataBytes=file;file=null;
  if(result==RESULT_OK&&data!=null&&dataBytes!=null){
@@ -406,5 +433,5 @@ public class MainActivity extends Activity {
  }
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String review=intent.getStringExtra("review_command");if(review!=null)input.setText(review);}
  @Override protected void onStop(){if(viewer!=null)viewer.dismiss();if(wake!=null)wake.stop();super.onStop();}
- @Override protected void onDestroy(){cancelOnline();disconnect();if(tts!=null)tts.shutdown();super.onDestroy();}
+ @Override protected void onDestroy(){Embedded.stop();cancelOnline();disconnect();if(tts!=null)tts.shutdown();super.onDestroy();}
 }

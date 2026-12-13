@@ -18,7 +18,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r windows/requirements.txt
-      - run: gradle -p android testDebugUnitTest assembleDebug
+      - uses: actions/cache@v4
+        with:
+          path: android/app/src/main/assets/qwen.gguf
+          key: qwen3-9465e63a
+      - run: python native/prepare.py
+      - run: sdkmanager "cmake;3.22.1" "ndk;27.2.12479018"
+      - run: gradle -p android testDebugUnitTest assembleDebug --max-workers=2
         env:
           JARVIS_FIXTURE: ${{ github.workspace }}/windows/interop_fixture.py
       - name: Verify integration test was executed
