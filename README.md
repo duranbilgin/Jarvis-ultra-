@@ -50,7 +50,7 @@ PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri y
 | Android | “reels kaydır 15”, “shorts kaydır 10”, “tiktok kaydır 20”, “facebook kaydır 30”. Erişilebilirlik ve bildirim izni gereklidir. 5–120 saniye, en fazla 30 hareket veya 10 dakika. Bildirime dokunun veya “kaydırmayı durdur” deyin. Uygulama/pencere değişim olayı durdurur. Aynı pencere içindeki sekme değişikliği fark edilmeyebilir. Video sonu algılanmaz. |
 | Android | “uygulama izinlerini aç”, “pil optimizasyonunu aç”, “görseli yorumla”. Fotoğraf veya ekran görüntüsünü kendiniz seçin. |
 | Windows | “ekran görüntüsü al”, “ekranı yorumla”, “hafif mod”, “normal mod”, “hatırlat 15 Toplantı”. Hatırlatmalar kapanışta silinir. |
-| Windows | “fare sağa”, “sol tık”, “pencere değiştir”, “yeni sekme”, “aşağı kaydır”, “kopyala”. Onay sonrası üç saniye içinde hedef pencereye geçin. Girdi o anda etkin olan pencereye gider. |
+| Windows | “fare sağa”, “sol tık”, “pencere değiştir”, “yeni sekme”, “aşağı kaydır”, “kopyala”. Onay sonrası üç saniye içinde hedef pencereye geçin. Hedef adını doğrulayın. Pencere veya başlığı değişirse işlem iptal edilir. Tıklama için imleç de pencerenin içinde olmalıdır. |
 | Windows | “youtube ara müzik”, “sonraki şarkı”, “oynat duraklat”, “ağ ayarlarını aç”. |
 | Windows | “bilgisayarı kapat” ve “bilgisayarı yeniden başlat” onaydan 60 saniye sonra uygulanır. Sayaç sırasında JARVIS penceresinde Esc veya “kapatmayı iptal et” kullanın. |
 
@@ -67,3 +67,5 @@ Windows'ta Uyandırmayı dinle düğmesi Türkçe System.Speech ile en fazla 10 
 Her iki cihazda “hatırlat 15 Toplantı” örneğindeki sayı dakikadır. Windows bir dakikadan uzun sürelerde son dakika uyarısı verir. Android'de bildirim izni gerekir. Android hatırlatmaları uygulama kapandığında da çalışabilir, cihaz yeniden başlatılırsa kaybolur. Android durdurma düğmesi sistemdeki gelecek hatırlatmaları silmez.
 
 “Kamerayı aç” sistem kamerasını açmayı ister. Fotoğrafı kaydettikten sonra “görseli yorumla” ile dosyayı seçin. Görsel modele yalnızca seçilen dosya gönderilir. Kritik bakım kararlarını model yanıtına dayanarak vermeyin.
+
+Android'de “yetenekler” komutu mikrofon, bildirim ve kaydırma durumlarını sorgular. “mobil veriyi kapat” işlemini ağ ayarlarından elle tamamlayın. Sistem kısıtları, erişilebilirlik ve HyperOS sürümü nedeniyle uygulamalar arasında davranış farkı olabilir.

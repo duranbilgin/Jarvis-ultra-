@@ -75,3 +75,15 @@ class Vision(TestCase):
             with Image.open(BytesIO(photo(path))) as result:
                 self.assertEqual(result.size,(1280,640))
                 self.assertEqual(result.mode,'RGB')
+
+class WindowGuard(TestCase):
+    def test_target_change_cancels(self):
+        from unittest.mock import Mock
+        import sys
+        from target import confirm
+        root, run, report=Mock(),Mock(),Mock()
+        with patch.dict(sys.modules,win32gui=Mock()), patch('target.messagebox.askyesno',return_value=True), patch('target.identify',side_effect=[(5,8,'Editor'),(6,8,'Other')]):
+            confirm(root,'yapıştır',lambda:True,run,report)
+            root.after.call_args.args[1]()
+            run.assert_not_called()
+            self.assertIn('iptal',report.call_args.args[0])

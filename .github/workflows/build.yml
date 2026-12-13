@@ -21,6 +21,14 @@ jobs:
       - run: gradle -p android testDebugUnitTest assembleDebug
         env:
           JARVIS_FIXTURE: ${{ github.workspace }}/windows/interop_fixture.py
+      - name: Verify integration test was executed
+        run: |
+          python - <<'PYTHON'
+          import glob, xml.etree.ElementTree as ET
+          suites = [ET.parse(path).getroot() for path in glob.glob("android/app/build/test-results/testDebugUnitTest/*.xml")]
+          assert any(s.get('name','').endswith('.InteropTest') and s.get('skipped') == '0' for s in suites)
+          print("Android JVM tests passed:", sum(int(s.get('tests')) for s in suites))
+          PYTHON
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android
@@ -48,6 +56,25 @@ jobs:
           path: dist/JarvisUltra.exe
       - run: dotnet tool install --global wix --version 5.0.2
       - run: wix build -arch x64 -d Build=${{ github.run_number }} windows/installer.wxs -o dist/JarvisUltra.msi
+      - name: Install, test and remove MSI on ephemeral Windows runner
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $msi = (Resolve-Path "dist/JarvisUltra.msi").Path
+          $exe = Join-Path $env:LOCALAPPDATA "JarvisUltraApp/JarvisUltra.exe"
+          if (Test-Path $exe) { throw "Runner already contains an installation" }
+          $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v install.log" -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            Get-Content install.log | Select-String "Return value 3" -Context 8,1
+            throw "MSI installation failed: $($install.ExitCode)"
+          }
+          try {
+            $app = Start-Process $exe -ArgumentList "--self-test" -Wait -PassThru
+            if ($app.ExitCode -ne 0) { throw "Installed EXE failed" }
+          } finally {
+            $remove = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+            if ($remove.ExitCode -ne 0 -or (Test-Path $exe)) { throw "MSI removal failed" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Installer

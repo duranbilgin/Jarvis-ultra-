@@ -167,8 +167,13 @@ def submit(event=None):
             append('60 saniye içinde uygulanacak. İptal için Esc veya “kapatmayı iptal et”.')
             return
         if cmd in DESKTOP:
-            append('Üç saniye sonra uygulanacak. İptal için Esc.')
-            queue_steps([text], token, 3000)
+            append('Üç saniye içinde hedef pencereye geçin. Ardından pencere adını doğrulayın.')
+            from target import confirm
+            def select_target():
+                if generation == token:
+                    confirm(root,cmd,lambda: generation==token,
+                            lambda: append(execute(cmd,approved=True)),append)
+            root.after(3000,select_target)
             return
     if cmd in ('hafif mod','normal mod'):
         core.interval = 150 if cmd=='hafif mod' else 40

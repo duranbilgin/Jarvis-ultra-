@@ -60,7 +60,7 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 44. HyperOS optimizasyonu | Kısmi |
 | 45. Test ve kalite kontrol | Kısmi |
 | 46. Teslimat | Kısmi |
-| 47. Uygulanabilirlik | Açık |
+| 47. Uygulanabilirlik | Kısmi |
 | 48. Kesin geliştirme talimatı | Açık |
 | 49. Ek geliştirme ve kabul hedefleri | Kısmi |
 | 50. Tek ekran ve kesintisiz sohbet | Kısmi |
@@ -92,7 +92,7 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 15. Windows ayarları | Kısmi |
 | 16. Ekranı görme ve anlama | Kısmi |
 | 17. Ekran görüntüsü ve kayıt | Kısmi |
-| 18. Canlı ekran üzerinden işlem | Açık |
+| 18. Canlı ekran üzerinden işlem | Kısmi |
 | 19. Kamera ve görsel yapay zekâ | Kısmi |
 | 20. Tarayıcı kontrolü | Kısmi |
 | 21. İnternet araştırma motoru | Kısmi |
@@ -135,3 +135,10 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 | 58. Kurulum ve teslimat dosyaları | Kısmi |
 | 59. Kurulum kolaylığı | Kısmi |
 | 60. Kesin nihai geliştirme talimatı | Açık |
+
+## Test kapsamının sınırları
+
+- GitHub Actions Android birim testleri JVM üzerinde çalışır. Java istemci ile Python sunucusu geçici 127.0.0.1 bağlantısında eşleşme, belge metni, izinsiz istekler ve eski anahtar reddini sınar. HyperOS üzerinde APK kurulumu ve iki ayrı cihaz arasındaki bağlantı bu testin dışındadır.
+- Windows çalıştırıcısı paketlenmiş EXE'yi geçici veri diziniyle açar. DPAPI not ekleme, okuma, silme ve dört belge biçimini sınar. MSI kurma ve kaldırma geçici Windows çalıştırıcısında sınanır. Kullanıcı bilgisayarında kurulum, cihaz sürücüleri, GUI, Türkçe ses motoru ve kamera ayrı doğrulama gerektirir.
+- Ekran yorumlama ve hedef pencere onayı bağımsız işlemlerdir. Model herhangi bir tıklama üretemez. Fare ve klavye yalnızca Windows'taki yerel komutlarla çalışır. Modelin görüntü yorumunun doğruluğu değerlendirilmedi.
+- Kısmi satırlar birbirinden farklı miktarda iş içerir. Sayıları tamamlanma yüzdesi olarak kullanmayın. Tek bir koşulun bile açık kaldığı bölüm tam kabul almaz.

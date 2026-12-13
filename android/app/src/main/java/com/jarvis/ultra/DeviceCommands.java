@@ -9,6 +9,21 @@ public final class DeviceCommands {
  public static String execute(Context c,String input){
  String s=input.toLowerCase(new Locale("tr","TR")).trim();
  try {
+ if(s.equals("yetenekler")||s.equals("tüm yeteneklerini ve çalışma durumunu göster")){
+    boolean mic=c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==0;
+    boolean local=android.os.Build.VERSION.SDK_INT>=31&&android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(c);
+    boolean notify=c.getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();
+    return "Yerel: saat, pil, not, arıza, rutin.\nMikrofon: "+(mic?"izin var":"izin gerekli")+
+        "\nCihazda tanıma: "+(local?"hizmet var, Türkçe modele bağlı":"hazır değil")+
+        "\nKaydırma: "+(ScreenControlService.available()&&notify?"hizmet etkin, uygulamaya bağlı":"erişilebilirlik ve bildirim gerekli")+
+        "\nHatırlatma: "+(notify?"bildirim açık":"bildirim izni gerekli")+
+        "\nPC belgeleri ve ekran izleme: eşleştirmeye bağlı.\nModel için ‘modelleri listele’ yazın."+
+        "\nDesteklenmiyor: ekran kilidini aşma, kapalı telefonda çalışma, doğrudan mobil veri değişikliği.";
+ }
+ if(s.equals("mobil veriyi kapat")||s.equals("mobil veriyi aç")){
+    c.startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+    return "Doğrudan değiştirme desteklenmiyor. Mobil veriyi ağ ayarlarından değiştirin.";
+ }
  if(s.startsWith("arıza ekle ")||s.startsWith("arıza kapat ")||s.equals("arızaları listele"))return Tickets.run(c,input,s);
  if(s.startsWith("rutin ")||s.equals("rutinleri listele"))return Routines.run(c,s);
  if(s.equals("kaydırmayı durdur")){ScreenControlService.stopScrolling();return "Kaydırma durduruldu.";}
