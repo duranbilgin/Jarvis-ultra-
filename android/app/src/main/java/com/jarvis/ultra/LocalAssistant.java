@@ -1,0 +1,20 @@
+package com.jarvis.ultra;
+import java.net.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import org.json.*;
+public final class LocalAssistant {
+ public static String chat(String text){
+ HttpURLConnection c=null;
+ try{
+ c=(HttpURLConnection)new URL("http://127.0.0.1:11434/api/chat").openConnection(Proxy.NO_PROXY);
+ c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(90000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
+ JSONArray messages=new JSONArray().put(new JSONObject().put("role","system").put("content","Türkçe yanıt ver. Cihaz işlemi yaptığını iddia etme.")).put(new JSONObject().put("role","user").put("content",text));
+ byte[] body=new JSONObject().put("model","qwen2.5:3b").put("messages",messages).put("stream",false).toString().getBytes(StandardCharsets.UTF_8);
+ try(OutputStream out=c.getOutputStream()){out.write(body);}
+ if(c.getResponseCode()!=200)return "Yerel model yanıt vermedi";
+ ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(out.size()+n>1048576)return "Yanıt çok büyük";out.write(buf,0,n);}}
+ return new JSONObject(out.toString("UTF-8")).getJSONObject("message").getString("content");
+ }catch(Exception e){return "Telefondaki yerel model sunucusu hazır değil.";}finally{if(c!=null)c.disconnect();}
+ }
+}
