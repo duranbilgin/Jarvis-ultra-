@@ -52,8 +52,10 @@ jobs:
           disable-animations: true
           script: python android/checks/device.py
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Jarvis-Android
+          compression-level: 0
           path: android/app/build/outputs/apk/debug/*.apk
   windows:
     runs-on: windows-latest
@@ -64,8 +66,20 @@ jobs:
           python-version: '3.12'
       - run: pip install -r windows/requirements.txt
       - run: python -m unittest discover -s windows -p 'test_*.py'
+      - uses: actions/cache@v4
+        with:
+          path: native/qwen.gguf
+          key: windows-qwen3-b139949c
+      - run: python native/prepare.py
+      - run: cmake -S native -B build/native -A x64
+      - run: cmake --build build/native --config Release --target jarvis --parallel 3
       - run: pip install "pyinstaller>=6.15"
-      - run: pyinstaller --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
+      - run: pyinstaller --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
+      - name: Include offline model and license notices
+        shell: pwsh
+        run: |
+          Copy-Item native/qwen.gguf dist/
+          Copy-Item android/app/src/main/assets/*-LICENSE.txt dist/
       - name: Test packaged EXE with DPAPI and four document formats
         shell: pwsh
         timeout-minutes: 3
@@ -73,9 +87,14 @@ jobs:
           $process = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "EXE self-test failed" }
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Jarvis-Windows
-          path: dist/JarvisUltra.exe
+          compression-level: 0
+          path: |
+            dist/JarvisUltra.exe
+            dist/qwen.gguf
+            dist/*-LICENSE.txt
       - run: dotnet tool install --global wix --version 5.0.2
       - run: wix build -arch x64 -d Build=${{ github.run_number }} windows/installer.wxs -o dist/JarvisUltra.msi
       - name: Install, test and remove MSI on ephemeral Windows runner
@@ -98,6 +117,8 @@ jobs:
             if ($remove.ExitCode -ne 0 -or (Test-Path $exe)) { throw "MSI removal failed" }
           }
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Jarvis-Installer
+          compression-level: 0
           path: dist/JarvisUltra.msi

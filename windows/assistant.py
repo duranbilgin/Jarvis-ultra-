@@ -1,8 +1,11 @@
 import json
 import urllib.request
 import os
+import embedded
 
 def chat(text, image=None, history=()):
+    if image is None and 'JARVIS_MODEL' not in os.environ and embedded.ready():
+        return embedded.answer(text,history)
     model=os.environ.get('JARVIS_MODEL','qwen2.5:3b')
     message={'role':'user','content':text}
     if image:
@@ -19,6 +22,10 @@ def chat(text, image=None, history=()):
 
 
 def models():
+    return ('Qwen3 1.7B • Q4_K_M • 1056 MiB • Apache 2.0\n' if embedded.ready() else '') + ollama_models()
+
+
+def ollama_models():
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open('http://127.0.0.1:11434/api/tags',timeout=4) as response:

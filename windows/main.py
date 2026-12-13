@@ -8,6 +8,7 @@ from sharing import frame
 import re
 import subprocess
 import threading
+import embedded
 import os
 from commands import execute
 from assistant import chat, models
@@ -41,7 +42,7 @@ status.pack(side='right')
 def refresh():
     import shutil
     from pathlib import Path
-    model = os.environ.get('JARVIS_MODEL','qwen2.5:3b')
+    model = os.environ.get('JARVIS_MODEL','Qwen3 1.7B' if embedded.ready() else 'qwen2.5:3b')
     space = shutil.disk_usage(Path.home()).free / 1024**3
     status.configure(text=f'SEÇİLEN MODEL\n{model}\n\nBOŞ ALAN\n{space:.1f} GiB\n\nMİKROFON\n' + ('Dinliyor' if str(mic['state'])=='disabled' else 'Kapalı'))
     if space < 5 and not getattr(refresh,'warned',False):
@@ -75,6 +76,7 @@ lock = threading.Lock()
 def stop(event=None):
     global generation
     generation += 1
+    embedded.stop()
     for job in scheduled.values():
         root.after_cancel(job)
     scheduled.clear()
@@ -225,7 +227,7 @@ def submit(event=None):
         if not selected:
             core.set_state('HAZIR')
             return
-    if cmd.startswith(('sohbet ', 'çevir ')) or cmd in ('ekranı yorumla','görseli yorumla'):
+    if cmd.startswith(('sohbet ', 'çevir ', 'merhaba', 'selam', 'neden ', 'nasıl ', 'nedir ', 'kim ')) or cmd.endswith('?') or cmd in ('ekranı yorumla','görseli yorumla'):
         append('JARVIS: Düşünüyorum...')
         def ask():
             prompt=text[7:] if cmd.startswith('sohbet ') else text

@@ -6,6 +6,9 @@ import os
 
 
 def run():
+    import embedded
+    if not embedded.ready() or 'paris' not in embedded.answer("Fransa'nın başkenti neresi?").lower():
+        raise RuntimeError('Offline text generation')
     with TemporaryDirectory() as folder:
         os.environ['LOCALAPPDATA'] = folder
         remember('Örnek')

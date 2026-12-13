@@ -1,12 +1,15 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="JARVIS Ultra" Manufacturer="JarvisUltra" Version="0.2.$(Build)"
+  <Package Name="JARVIS Ultra" Manufacturer="JarvisUltra" Version="0.3.$(Build)"
            UpgradeCode="A6AE68FB-9686-47AE-8829-598CA8F6F3F2" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version is installed."/>
-    <MediaTemplate EmbedCab="yes"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="INSTALLFOLDER" Name="JarvisUltraApp">
         <Component Id="Application" Guid="0B599BA5-B55E-4217-BCB0-DCEA782D42C0">
           <File Id="JarvisExe" Source="dist\JarvisUltra.exe"/>
+          <File Id="Qwen" Source="dist\qwen.gguf"/>
+          <File Id="QwenLicense" Source="dist\Qwen-LICENSE.txt"/>
+          <File Id="LlamaLicense" Source="dist\llama-LICENSE.txt"/>
           <Shortcut Id="Menu" Directory="ProgramMenuFolder" Name="Jarvis Ultra" Target="[#JarvisExe]" WorkingDirectory="INSTALLFOLDER"/>
           <RegistryValue Root="HKCU" Key="Software\JarvisUltra" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
           <RemoveFolder Id="Cleanup" On="uninstall"/>
