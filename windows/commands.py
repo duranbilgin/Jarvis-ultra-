@@ -18,6 +18,19 @@ def execute(text):
     if command=='tarayıcıyı aç':
         webbrowser.open('https://www.google.com')
         return 'Tarayıcı açıldı.'
+    if command.startswith('hatırla '):
+        from memory import remember
+        remember(text.strip()[7:])
+        return 'Not kaydedildi.'
+    if command=='notlarımı oku':
+        from memory import recall
+        return '\n'.join(recall()) or 'Henüz kayıtlı not yok.'
+    if command=='notlarımı sil':
+        return 'Notları silmek için notlarımı sil onayla yazın.'
+    if command=='notlarımı sil onayla':
+        from memory import clear
+        clear()
+        return 'Notlar silindi.'
     if command=='saat kaç':
         from datetime import datetime
         return datetime.now().strftime('%H:%M')
