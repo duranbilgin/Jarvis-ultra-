@@ -13,6 +13,10 @@ public final class DeviceCommands {
  if(s.equals("notlarımı oku")){String notes=c.getSharedPreferences("memory",0).getString("notes","").trim();return notes.isEmpty()?"Henüz kayıtlı not yok":notes;}
  if(s.equals("notlarımı sil"))return "Silmek için notlarımı sil onayla deyin";
  if(s.equals("notlarımı sil onayla"))return c.getSharedPreferences("memory",0).edit().remove("notes").commit()?"Notlar silindi":"Silme başarısız";
+ if(s.equals("instagramı aç")||s.equals("instagram'a gir")||s.equals("instagrama gir")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.instagram.com/")).setPackage("com.instagram.android"));return "Instagram açıldı";}
+ if(s.equals("whatsappı aç")||s.equals("whatsapp aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/")).setPackage("com.whatsapp"));return "WhatsApp açıldı";}
+ if(s.equals("kamerayı aç")){c.startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));return "Kamera açıldı";}
+ if(s.startsWith("alarm kur ")){String time=s.substring("alarm kur ".length()).trim();if(!time.matches("([01]?[0-9]|2[0-3]):[0-5][0-9]"))return "Örnek: alarm kur 08:00";String[] parts=time.split(":");Intent alarm=new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);alarm.putExtra(android.provider.AlarmClock.EXTRA_HOUR,Integer.parseInt(parts[0]));alarm.putExtra(android.provider.AlarmClock.EXTRA_MINUTES,Integer.parseInt(parts[1]));alarm.putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false);c.startActivity(alarm);return "Alarm ayarlama ekranı açıldı";}
  if(s.equals("ayarları aç")){c.startActivity(new Intent(Settings.ACTION_SETTINGS));return "Ayarlar açıldı";}
  if(s.equals("wifi ayarlarını aç")){c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));return "Wi-Fi ayarları açıldı";}
  if(s.equals("pil durumunu söyle")){BatteryManager b=(BatteryManager)c.getSystemService(Context.BATTERY_SERVICE);return "Pil yüzde "+b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
