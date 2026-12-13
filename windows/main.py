@@ -8,6 +8,7 @@ from assistant import chat
 from core import Core
 from update_check import check
 from diagnostics import report
+from improvement import improvement_plan
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
@@ -37,8 +38,8 @@ def submit(event=None):
     entry.delete(0,'end')
     append('Siz: '+text)
     core.set_state('İŞLİYOR')
-    if text.lower().strip() in ('güncellemeleri kontrol et','sistem analizi yap'):
-        task=report if text.lower().strip()=='sistem analizi yap' else check
+    if text.lower().strip() in ('güncellemeleri kontrol et','sistem analizi yap','kendini analiz et'):
+        task={'güncellemeleri kontrol et':check,'sistem analizi yap':report,'kendini analiz et':improvement_plan}[text.lower().strip()]
         def update_worker():
             try: answer=task()
             except Exception: answer='Kontrol tamamlanamadı.'
