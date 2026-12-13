@@ -10,11 +10,11 @@ import java.util.Locale;
 import java.util.ArrayList;
 public class MainActivity extends Activity {
  private TextToSpeech tts; private boolean ready;
- private TextView log; private EditText input;
+ private TextView log; private EditText input; private CoreView core;
  @Override public void onCreate(Bundle b){
  super.onCreate(b);
  LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,64,32,32); l.setBackgroundColor(Color.rgb(7,21,34));
- TextView title=new TextView(this); title.setText("JARVIS ULTRA"); title.setTextSize(32); title.setTextColor(Color.CYAN); l.addView(title);
+ TextView title=new TextView(this); title.setText("JARVIS ULTRA"); title.setTextSize(32); title.setTextColor(Color.CYAN); l.addView(title); core=new CoreView(this); l.addView(core,new LinearLayout.LayoutParams(-1,(int)(160*getResources().getDisplayMetrics().density)));
  ScrollView scroll=new ScrollView(this); log=new TextView(this); log.setTextColor(Color.WHITE); log.setText("JARVIS: Sistem hazır.\n"); scroll.addView(log); l.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  input=new EditText(this); input.setSingleLine(true); input.setHint("Komut yazın"); l.addView(input);
  Button send=new Button(this); send.setText("Komutu çalıştır"); l.addView(send);
@@ -22,9 +22,9 @@ public class MainActivity extends Activity {
  setContentView(l);
  tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS) ready=tts.setLanguage(Locale.forLanguageTag("tr-TR"))>=0;});
  send.setOnClickListener(v->{String s=input.getText().toString().trim();input.setText("");runCommand(s);});
- mic.setOnClickListener(v->{Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");try{startActivityForResult(i,42);}catch(Exception e){log.append("Ses tanıma hizmeti bulunamadı.\n");}});
+ mic.setOnClickListener(v->{core.setState("DİNLİYOR");Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");try{startActivityForResult(i,42);}catch(Exception e){core.setState("HAZIR");log.append("Ses tanıma hizmeti bulunamadı.\n");}});
  }
- private void runCommand(String s){if(s.isEmpty())return;if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");new Thread(()->{String answer=LocalAssistant.chat(s.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed())return;log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a=DeviceCommands.execute(this,s);log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
- @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
+ private void runCommand(String s){if(s.isEmpty())return;core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");new Thread(()->{String answer=LocalAssistant.chat(s.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed())return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a=DeviceCommands.execute(this,s);core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
 }
