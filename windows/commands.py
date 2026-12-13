@@ -31,6 +31,9 @@ def execute(text):
         from memory import clear
         clear()
         return 'Notlar silindi.'
+    if command=='sürümleri aç':
+        from update_check import open_releases
+        return open_releases()
     if command=='saat kaç':
         from datetime import datetime
         return datetime.now().strftime('%H:%M')
