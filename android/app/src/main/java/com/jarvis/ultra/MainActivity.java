@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
  send.setOnClickListener(v->{String s=input.getText().toString().trim();input.setText("");runCommand(s);});
  mic.setOnClickListener(v->{Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");try{startActivityForResult(i,42);}catch(Exception e){log.append("Ses tanıma hizmeti bulunamadı.\n");}});
  }
- private void runCommand(String s){if(s.isEmpty())return;String a=DeviceCommands.execute(this,s);log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
+ private void runCommand(String s){if(s.isEmpty())return;if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");new Thread(()->{String answer=LocalAssistant.chat(s.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed())return;log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a=DeviceCommands.execute(this,s);log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
 }
