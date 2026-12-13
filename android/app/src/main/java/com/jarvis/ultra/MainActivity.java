@@ -1,7 +1,30 @@
 package com.jarvis.ultra;
-import android.app.Activity; import android.os.Bundle; import android.speech.tts.TextToSpeech; import android.widget.*; import android.graphics.Color; import java.util.Locale;
+import android.app.Activity;
+import android.os.Bundle;
+import android.content.Intent;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.widget.*;
+import android.graphics.Color;
+import java.util.Locale;
+import java.util.ArrayList;
 public class MainActivity extends Activity {
  private TextToSpeech tts; private boolean ready;
- @Override public void onCreate(Bundle b){super.onCreate(b); LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,64,32,32); l.setBackgroundColor(Color.rgb(7,21,34)); TextView title=new TextView(this); title.setText("JARVIS ULTRA"); title.setTextSize(32); title.setTextColor(Color.CYAN); l.addView(title); Button test=new Button(this); test.setText("Ses testi"); l.addView(test); setContentView(l); tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS) ready=tts.setLanguage(Locale.forLanguageTag("tr-TR"))>=0;}); test.setOnClickListener(v->{if(ready)tts.speak("Merhaba, sistem hazır.",TextToSpeech.QUEUE_FLUSH,null,"test");else Toast.makeText(this,"Türkçe ses motoru hazır değil",Toast.LENGTH_LONG).show();}); }
+ private TextView log; private EditText input;
+ @Override public void onCreate(Bundle b){
+ super.onCreate(b);
+ LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,64,32,32); l.setBackgroundColor(Color.rgb(7,21,34));
+ TextView title=new TextView(this); title.setText("JARVIS ULTRA"); title.setTextSize(32); title.setTextColor(Color.CYAN); l.addView(title);
+ ScrollView scroll=new ScrollView(this); log=new TextView(this); log.setTextColor(Color.WHITE); log.setText("JARVIS: Sistem hazır.\n"); scroll.addView(log); l.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+ input=new EditText(this); input.setSingleLine(true); input.setHint("Komut yazın"); l.addView(input);
+ Button send=new Button(this); send.setText("Komutu çalıştır"); l.addView(send);
+ Button mic=new Button(this); mic.setText("Türkçe sesli komut"); l.addView(mic);
+ setContentView(l);
+ tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS) ready=tts.setLanguage(Locale.forLanguageTag("tr-TR"))>=0;});
+ send.setOnClickListener(v->{String s=input.getText().toString().trim();input.setText("");runCommand(s);});
+ mic.setOnClickListener(v->{Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");try{startActivityForResult(i,42);}catch(Exception e){log.append("Ses tanıma hizmeti bulunamadı.\n");}});
+ }
+ private void runCommand(String s){if(s.isEmpty())return;String a=DeviceCommands.execute(this,s);log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override protected void onDestroy(){if(tts!=null)tts.shutdown();super.onDestroy();}
 }
