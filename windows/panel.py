@@ -18,13 +18,42 @@ class Panel:
         permissions = ttk.Frame(root)
         permissions.pack(fill='x', padx=24)
         self.flags = {}
-        for op, label in [('frame','Ana ekranı telefonla paylaş'), ('chat','PC modelini telefona aç')]:
+        for op, label in [('frame','Ana ekranı telefonla paylaş'), ('chat','PC modeli'), ('pad','Ortak notu oku/yaz')]:
             flag = tk.BooleanVar()
             self.flags[op] = flag
             ttk.Checkbutton(permissions, text=label, variable=flag,
                             command=lambda action=op: self.toggle(action)).pack(side='left')
+        ttk.Button(permissions, text='Ortak not', command=self.edit_pad).pack(side='left')
         self.indicator = tk.Label(permissions, fg='white', bg='#922c28')
         self.indicator.pack(side='right')
+
+    def edit_pad(self):
+        from pad import exchange
+        try:
+            current = exchange()
+            editor = tk.Toplevel(self.root)
+            editor.title('Ortak not • yalnız izin verdiğiniz telefonla paylaşılır')
+            area = tk.Text(editor, width=64, height=14, wrap='word')
+            area.pack(fill='both', expand=True)
+            area.insert('1.0', current['body'])
+            def save_pad():
+                value = area.get('1.0', 'end-1c')
+                if not value and not messagebox.askyesno('Sil', 'Ortak not silinsin mi?',default='no',parent=editor):
+                    return
+                try:
+                    result = exchange(dict(body=value, version=current['version']))
+                except Exception:
+                    messagebox.showerror('Kayıt', 'Kayıt başarısız. En fazla 4000 karakter girin.',parent=editor)
+                    return
+                if result['conflict']:
+                    if messagebox.askyesno('Sürüm çakışması','Güncel not:\n'+result['body']+
+                                         '\nTaslağı koruyup yeni sürümün üzerine kaydetmeye hazırlansın mı?',parent=editor,default='no'):
+                        current.update(result)
+                    return
+                editor.destroy()
+            ttk.Button(editor, text='Kaydet', command=save_pad).pack()
+        except Exception:
+            messagebox.showerror('Ortak not','Not açılamadı.')
 
     def toggle(self, op):
         flag = self.flags[op]
@@ -36,7 +65,7 @@ class Panel:
     def start(self):
         if self.session:
             return
-        ip = simpledialog.askstring('Telefonum', 'Güvenilir ağdaki PC IPv4 adresi\nEşleşen telefon 15 dakika boyunca Word belgesi oluşturup alabilir.')
+        ip = simpledialog.askstring('Telefonum', 'Güvenilir ağdaki PC IPv4 adresi\nEşleşen telefon 15 dakika boyunca Word, Excel, PDF ve sunum dosyaları oluşturup alabilir.')
         if not ip:
             return
         session = bridge.Session()

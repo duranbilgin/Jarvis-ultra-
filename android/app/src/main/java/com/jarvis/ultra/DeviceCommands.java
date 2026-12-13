@@ -9,6 +9,7 @@ public final class DeviceCommands {
  public static String execute(Context c,String input){
  String s=input.toLowerCase(new Locale("tr","TR")).trim();
  try {
+ if(s.startsWith("arıza ekle ")||s.startsWith("arıza kapat ")||s.equals("arızaları listele"))return Tickets.run(c,input,s);
  if(s.startsWith("rutin ")||s.equals("rutinleri listele"))return Routines.run(c,s);
  if(s.equals("kaydırmayı durdur")){ScreenControlService.stopScrolling();return "Kaydırma durduruldu.";}
  if(s.equals("uygulama izinlerini aç")){

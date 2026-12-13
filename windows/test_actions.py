@@ -45,3 +45,22 @@ class Actions(TestCase):
     def test_resolution(self, grab):
         grab.return_value=Image.new('RGB',(1920,1080))
         self.assertEqual(Image.open(BytesIO(frame())).size,(1280,720))
+
+class SharedPad(TestCase):
+    def test_conflict_retry_and_delete(self):
+        from unittest.mock import Mock
+        import sys
+        from pad import exchange
+        stub=Mock()
+        stub.CryptProtectData.side_effect=lambda data,*args: b'x'+data
+        stub.CryptUnprotectData.side_effect=lambda data,*args: ('',data[1:])
+        with TemporaryDirectory() as folder, patch.dict(os.environ, LOCALAPPDATA=folder), patch.dict(sys.modules,win32crypt=stub):
+            first=dict(body='Klima',version='')
+            saved=exchange(first)
+            self.assertEqual(saved,exchange(first))
+            self.assertTrue(exchange(dict(body='Su',version=''))['conflict'])
+            self.assertEqual(exchange()['body'],'Klima')
+            removed=exchange(dict(body='',version=saved['version']))
+            self.assertNotEqual(removed['version'],saved['version'])
+            self.assertTrue(exchange(first)['conflict'])
+            self.assertEqual(exchange()['body'],'')

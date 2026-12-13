@@ -10,10 +10,15 @@ import javax.crypto.spec.GCMParameterSpec;
 
 final class Notes {
     static String run(Context context, String add) throws Exception {
-        SharedPreferences p = context.getSharedPreferences("memory", 0);
+        return store(context, "memory", add);
+    }
+
+    static String store(Context context,String name,String add) throws Exception {
+        boolean pad=!name.equals("memory");
+        SharedPreferences p = context.getSharedPreferences(name, 0);
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        String alias = "jarvis.notes";
+        String alias = pad?"jarvis."+name:"jarvis.notes";
         if (!store.containsAlias(alias)) {
             KeyGenerator gen = KeyGenerator.getInstance("AES", "AndroidKeyStore");
             gen.init(new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT |
@@ -28,14 +33,15 @@ final class Notes {
             c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
             value = new String(c.doFinal(Base64.decode(p.getString("encrypted", ""), 0)), StandardCharsets.UTF_8);
         }
-        if (add != null) value = (value + "\n" + add).trim();
-        if (value.length() > 64000) return "Not kapasitesi doldu";
+        if (add != null) value = pad?add: (value + "\n" + add).trim();
+        if (value.length() > 64000) throw new java.io.IOException("Kapasite doldu");
         if (add != null || p.contains("notes")) {
             c.init(Cipher.ENCRYPT_MODE, key);
             byte[] data = c.doFinal(value.getBytes(StandardCharsets.UTF_8));
             if (!p.edit().remove("notes").putString("encrypted", Base64.encodeToString(data, 2))
-                    .putString("iv", Base64.encodeToString(c.getIV(), 2)).commit()) return "Kayıt başarısız";
+                    .putString("iv", Base64.encodeToString(c.getIV(), 2)).commit()) throw new java.io.IOException();
         }
+        if (pad) return value;
         if (add != null) return "Not kaydedildi";
         return value.isEmpty() ? "Henüz kayıtlı not yok" : value;
     }

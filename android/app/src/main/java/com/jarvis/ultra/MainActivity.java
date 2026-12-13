@@ -101,6 +101,62 @@ public class MainActivity extends Activity {
     pc.setText("Bilgisayarım");
  }
 
+ private org.json.JSONObject draft() throws Exception {
+    String raw=Notes.store(this,"pad",null);
+    return raw.isEmpty()?new org.json.JSONObject().put("body","").put("version",""):new org.json.JSONObject(raw);
+ }
+
+ private void editPad(){
+    try{
+        org.json.JSONObject local=draft();
+        EditText body=new EditText(this);
+        body.setText(local.getString("body"));
+        body.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)});
+        new android.app.AlertDialog.Builder(this).setTitle("Ortak not • yerel taslak").setView(body)
+            .setNegativeButton("İptal",null).setPositiveButton("Taslağı kaydet",(d,w)->{
+                try{
+                    local.put("body",body.getText().toString());
+                    Notes.store(this,"pad",local.toString());
+                    log.append("Yerel taslak kaydedildi. Bilgisayarım menüsünden eşitleyin.\n");
+                }catch(Exception e){log.append("Taslak kaydedilemedi.\n");}
+            }).show();
+    }catch(Exception e){log.append("Taslak açılamadı.\n");}
+ }
+
+ private void syncPad(boolean push){
+    try{
+        String payload=push?draft().toString():"";
+        Bridge session=bridge;
+        String prompt=push?"PC ortak notunu şu metinle değiştir? Boş metin siler.\n"+draft().getString("body"):
+            "Yerel taslak PC sürümüyle değiştirilsin mi?";
+        approval=new android.app.AlertDialog.Builder(this).setMessage(prompt)
+            .setNegativeButton("İptal",null).setPositiveButton("Onayla",(d,w)->{
+                if(session!=null&&session==bridge&&!busy)request("pad",payload);
+            }).show();
+    }catch(Exception e){log.append("Taslak okunamadı.\n");}
+ }
+
+ private void receivePad(org.json.JSONObject result) throws Exception {
+    org.json.JSONObject remote=new org.json.JSONObject().put("body",result.getString("body"))
+        .put("version",result.getString("version"));
+    if(!result.getBoolean("conflict")){
+        Notes.store(this,"pad",remote.toString());
+        log.append("Ortak not eşitlendi. Açmak için ‘ortak not’ yazın.\n");
+        return;
+    }
+    approval=new android.app.AlertDialog.Builder(this).setTitle("Çakışma • PC sürümü")
+        .setMessage(remote.getString("body")).setNegativeButton("İptal",null)
+        .setNeutralButton("PC sürümünü al",(d,w)->{
+            try{Notes.store(this,"pad",remote.toString());}
+            catch(Exception e){log.append("Kayıt başarısız.\n");}
+        }).setPositiveButton("Taslağımı kullan",(d,w)->{
+            try{
+                Notes.store(this,"pad",draft().put("version",remote.getString("version")).toString());
+                syncPad(true);
+            }catch(Exception e){log.append("Kayıt başarısız.\n");}
+        }).show();
+ }
+
  private void computer(){
     if(bridge==null){
         EditText code=new EditText(this);
@@ -116,19 +172,28 @@ public class MainActivity extends Activity {
         return;
     }
     new android.app.AlertDialog.Builder(this).setTitle("Bilgisayarım")
-        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","Ana ekranı izle","PC modeline sor"},(d,w)->{
+        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","Ana ekranı izle","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar"},(d,w)->{
             if(w==2){disconnect();return;}
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
             if(w==1){request("poll","");return;}
+            if(w==5||w==6){syncPad(w==6);return;}
             if(w==3){viewDesktop();return;}
             EditText body=new EditText(this);
+            if(w==10){
+                try{
+                    String report=Tickets.run(this,"","arızaları listele");
+                    if(!report.startsWith("No;")){log.append(report+"\n");return;}
+                    body.setText(report.replace('\n','|'));
+                }catch(Exception e){log.append("Rapor oluşturulamadı.\n");return;}
+            }
+            String op=w==4?"chat":w==7||w==10?"xlsx":w==8?"pdf":w==9?"pptx":"word";
             body.setHint(w==4?"Sorunuzu yazın":"PC'ye gönderilecek belge içeriği");
             new android.app.AlertDialog.Builder(this).setTitle(w==4?"PC modeline sor":"PC'ye kaydet")
                 .setView(body).setNegativeButton("İptal",null)
                 .setPositiveButton("Gönder",(dialog,index)->{
                     String value=body.getText().toString().trim();
                     if(value.isEmpty()||value.length()>4000)log.append("1–4000 karakter girin.\n");
-                    else if(bridge!=null)request(w==4?"chat":"word",value);
+                    else if(bridge!=null)request(op,value);
                 }).show();
         }).show();
  }
@@ -150,6 +215,7 @@ public class MainActivity extends Activity {
                     if(result.has("error")){
                         if(viewer!=null)viewer.dismiss();
                         log.append(result.getString("error")+"\n");
+                    }else if(op.equals("pad")){receivePad(result);
                     }else if(op.equals("frame")){
                         if(viewer==null||!viewer.isShowing())return;
                         if(bitmap==null){viewer.dismiss();log.append("Görüntü okunamadı.\n");return;}
@@ -161,11 +227,12 @@ public class MainActivity extends Activity {
                     }else if(op.equals("chat")){
                         log.append("Siz: "+text+"\nPC: "+result.getString("answer")+"\n");
                     }else if(op.equals("pair"))log.append("PC eşleşti. Oturum en fazla 15 dakika.\n");
-                    else if(op.equals("word")){
+                    else if(result.has("file")){
                         file=android.util.Base64.decode(result.getString("file"),2);
                         Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                        save.setType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-                        save.putExtra(Intent.EXTRA_TITLE,"Jarvis.docx");
+                        String extension=op.equals("word")?"docx":op;
+                        save.setType(android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension));
+                        save.putExtra(Intent.EXTRA_TITLE,"Jarvis."+extension);
                         startActivityForResult(save,83);
                     }else if(!result.getString("settings").isEmpty()){
                         approval=new android.app.AlertDialog.Builder(this).setTitle("PC telefon ayarlarını açmak istiyor")
@@ -184,16 +251,90 @@ public class MainActivity extends Activity {
         }
     }).start();
  }
+ private Online online;
+ private String lastPrompt;
+
+ private void configureOnline(){
+    LinearLayout form=new LinearLayout(this);
+    form.setOrientation(LinearLayout.VERTICAL);
+    EditText address=new EditText(this), model=new EditText(this), secret=new EditText(this);
+    address.setHint("https://…/v1/chat/completions");
+    model.setHint("Model adı");
+    secret.setHint("Yeni API anahtarı");
+    secret.setInputType(129);secret.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+    secret.setSaveEnabled(false);
+    for(EditText field:new EditText[]{address,model,secret}){field.setSingleLine();form.addView(field);}
+    try{
+        String raw=Notes.store(this,"provider",null);
+        if(!raw.isEmpty()){
+            org.json.JSONObject saved=new org.json.JSONObject(raw);
+            address.setText(saved.getString("url"));model.setText(saved.getString("model"));
+        }
+    }catch(Exception e){log.append("Ayarlar okunamadı.\n");}
+    new android.app.AlertDialog.Builder(this).setTitle("Çevrimiçi sağlayıcı • ücretli olabilir")
+        .setView(form).setNegativeButton("İptal",null)
+        .setNeutralButton("Ayarları sil",(d,w)->{
+            if(getSharedPreferences("provider",0).edit().clear().commit())log.append("Sağlayıcı ayarları silindi.\n");
+        }).setPositiveButton("Kaydet",(d,w)->{
+            try{
+                String url=address.getText().toString().trim(), id=model.getText().toString().trim();
+                String key=secret.getText().toString().trim();
+                Online.endpoint(url);
+                if(id.isEmpty()||id.length()>200||url.length()>2048||!key.matches("[!-~]{1,4096}"))throw new IllegalArgumentException();
+                Notes.store(this,"provider",new org.json.JSONObject().put("url",url).put("model",id).put("key",key).toString());
+                log.append("Kaydedildi. Test için ‘bağlantını kontrol et’ yazın.\n");
+            }catch(Exception e){log.append("HTTPS adresini, modeli ve anahtarı kontrol edin.\n");}
+        }).show();
+ }
+
+ private void onlineChat(String prompt){
+    if(prompt==null||prompt.isEmpty()){log.append("Gönderilecek soru yok.\n");return;}
+    if(online!=null){log.append("Önce etkin yanıtı durdurun.\n");return;}
+    try{
+        org.json.JSONObject settings=new org.json.JSONObject(Notes.store(this,"provider",null));
+        String destination=settings.getString("url")+" • "+settings.getString("model");
+        approval=new android.app.AlertDialog.Builder(this).setTitle("Ücretli olabilir • gönderilsin mi?")
+            .setMessage(destination+"\n\n"+prompt).setNegativeButton("İptal",null)
+            .setPositiveButton("Gönder",(d,w)->{
+                Online client=new Online();
+                online=client;lastPrompt=prompt;
+                log.append("Siz: "+prompt+"\nÇevrimiçi: ");
+                core.setState("İŞLİYOR");
+                new Thread(()->{
+                    String status=client.stream(settings,prompt,chunk->runOnUiThread(()->{
+                        if(online==client)log.append(chunk);
+                    }));
+                    runOnUiThread(()->{
+                        if(online!=client)return;
+                        online=null;core.setState("HAZIR");log.append("\n"+status+"\n");
+                    });
+                }).start();
+            }).show();
+    }catch(Exception e){log.append("Önce ‘sağlayıcı ayarları’ komutunu kullanın.\n");}
+ }
+ private void cancelOnline(){
+    if(online!=null){online.stop();online=null;}
+ }
  private void runCommand(String s){s=s.trim().replaceFirst("(?iu)^jarvis[, ]+","").trim();
  if(s.isEmpty())return;
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
  final String query=s;
- String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
  return;
  }
+ if(normalized.equals("sağlayıcı ayarları")){configureOnline();return;}
+ if(normalized.equals("bağlantını kontrol et")){onlineChat("Türkçe olarak yalnızca Merhaba yaz.");return;}
+ if(normalized.equals("yeniden dene")){onlineChat(lastPrompt);return;}
+ if(normalized.startsWith("çevrimiçi ")){onlineChat(s.substring("çevrimiçi ".length()));return;}
+ if(normalized.equals("görseli yorumla")){
+    Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+    try{startActivityForResult(pick,85);}catch(Exception e){log.append("Dosya seçici yok.\n");}
+    return;
+ }
+ if(normalized.equals("ortak not")){if(!busy)editPad();else log.append("İsteğin bitmesini bekleyin.\n");return;}
  if(normalized.matches("(shorts|reels|tiktok|facebook) kaydır [0-9]{1,3}")){
      if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0){
          requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},74);
@@ -210,7 +351,7 @@ public class MainActivity extends Activity {
      String[] stages=s.split("(?iu),? sonra ",2);
      runCommand(stages[0]);runCommand(stages[1]);return;
  }
- core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");final int token=++generation;new Thread(()->{String answer=LocalAssistant.chat(query.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generation)return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a;try{a=DeviceCommands.execute(this,s);}catch(Exception e){a="Komut gerçekleştirilemedi.";android.util.Log.w("Jarvis","Command failure: "+e.getClass().getSimpleName());}if(a.equals("Bu komut henüz desteklenmiyor")){runCommand("sohbet "+s);return;}core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
+ core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");final int token=++generation;new Thread(()->{String answer=LocalAssistant.chat(query.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generation)return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a;try{a=DeviceCommands.execute(this,s);}catch(Exception e){a="Komut gerçekleştirilemedi.";android.util.Log.w("Jarvis","Command failure: "+e.getClass().getSimpleName());}if(a.equals("Bu komut henüz desteklenmiyor")){runCommand("sohbet "+s);return;}core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready&&!normalized.equals("arızaları listele")&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");if(request==83){
  byte[] dataBytes=file;file=null;
  if(result==RESULT_OK&&data!=null&&dataBytes!=null){
@@ -219,6 +360,17 @@ public class MainActivity extends Activity {
  }catch(Exception e){log.append("Telefona kayıt doğrulanamadı.\n");return;}
  log.append("Belge seçilen konuma yazıldı.\n");
  }return;
+ }
+ if(request==85&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+    final int token=++generation;
+    core.setState("İŞLİYOR");
+    new Thread(()->{
+        String reply=Photo.describe(getContentResolver(),data.getData());
+        runOnUiThread(()->{
+            if(token!=generation||isDestroyed())return;
+            core.setState("HAZIR");log.append("JARVIS: "+reply+"\n");
+        });
+    }).start();
  }
  if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
@@ -231,5 +383,5 @@ public class MainActivity extends Activity {
  }
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String review=intent.getStringExtra("review_command");if(review!=null)input.setText(review);}
  @Override protected void onStop(){if(viewer!=null)viewer.dismiss();if(wake!=null)wake.stop();super.onStop();}
- @Override protected void onDestroy(){disconnect();if(tts!=null)tts.shutdown();super.onDestroy();}
+ @Override protected void onDestroy(){cancelOnline();disconnect();if(tts!=null)tts.shutdown();super.onDestroy();}
 }

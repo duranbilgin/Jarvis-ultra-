@@ -17,9 +17,18 @@ from diagnostics import report
 from improvement import improvement_plan
 from health_log import record
 
+import sys
+if sys.argv[1:] == ['--self-test']:
+    import selftest
+    try:
+        selftest.run()
+    except Exception:
+        sys.exit(1)
+    sys.exit(0)
+
 root=tk.Tk()
 root.title('JARVIS ULTRA')
-root.geometry('1060x760')
+root.geometry(f'1060x{min(760,root.winfo_screenheight()-80)}')
 root.configure(bg='#071522')
 tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=20)
 panel=Panel(root)
@@ -45,7 +54,7 @@ for label, command in [('Sohbet','sohbet '),('Word','word oluştur '),('Excel','
     ttk.Button(modules,text=label,width=20,command=lambda c=command: choose(c)).pack(fill='x',pady=2)
 core=Core(dashboard)
 core.pack(fill='both',expand=True,padx=12)
-log=tk.Text(root,bg='#10283a',fg='white',height=16,wrap='word',state='disabled')
+log=tk.Text(root,bg='#10283a',fg='white',height=5,wrap='word',state='disabled')
 log.pack(fill='both',expand=True,padx=24)
 entry=ttk.Entry(root)
 entry.pack(fill='x',padx=24,pady=12)

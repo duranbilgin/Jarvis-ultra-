@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from documents import save
 import sharing
+import pad
 
 
 def encode(data):
@@ -39,7 +40,7 @@ class Session:
 
     def grant(self, op, enabled):
         with self.lock:
-            if op not in ('frame', 'chat') or not self.paired or time.monotonic() >= self.until:
+            if op not in ('frame', 'chat', 'pad') or not self.paired or time.monotonic() >= self.until:
                 return False
             if enabled:
                 self.permissions[op] = object()
@@ -77,13 +78,18 @@ class Session:
                 self.paired = True
                 self.until = time.monotonic() + 900
                 reply['key'] = encode(self.key)
-            elif self.paired and op == 'word':
+            elif self.paired and op in ('word', 'xlsx', 'pdf', 'pptx'):
                 text = req['text']
-                if not isinstance(text, str) or self.documents >= 99:
+                if not isinstance(text, str) or len(text)>4000 or self.documents >= 99:
                     raise ValueError()
                 self.documents += 1
-                path = save('docx', text, self.folder)
+                path = save('docx' if op=='word' else op, text, self.folder)
                 reply['file'] = encode(path.read_bytes())
+            elif self.paired and op == 'pad':
+                if op not in self.permissions:
+                    reply['error'] = 'PC üzerinden ortak not izni gerekli.'
+                else:
+                    reply.update(pad.exchange(json.loads(req['text']) if req['text'] else None))
             elif self.paired and op in ('frame', 'chat'):
                 permission = self.permissions.get(op)
                 if not permission:

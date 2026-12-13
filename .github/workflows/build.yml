@@ -14,7 +14,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p android assembleDebug
+      - run: gradle -p android testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android
@@ -30,6 +30,12 @@ jobs:
       - run: python -m unittest discover -s windows -p 'test_*.py'
       - run: pip install "pyinstaller>=6.15"
       - run: pyinstaller --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
+      - name: Test packaged EXE with DPAPI and four document formats
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $process = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "EXE self-test failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Windows
