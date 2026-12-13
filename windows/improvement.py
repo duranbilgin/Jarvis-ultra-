@@ -9,6 +9,8 @@ def improvement_plan():
     from diagnostics import report
     report()
     data=json.loads((folder/'diagnostics.json').read_text(encoding='utf-8'))
+    from health_log import recent
+    data['recent_errors']=recent()
     prompt='Aşağıdaki JARVIS tanılama verilerine göre Türkçe, test edilebilir geliştirme önerileri yaz. Komut çalıştırma veya dosya değiştirme. Varsayımları belirt. '+json.dumps(data,ensure_ascii=False)
     from assistant import chat
     answer=chat(prompt)
