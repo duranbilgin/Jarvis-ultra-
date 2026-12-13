@@ -8,6 +8,9 @@ def normalize(text):
 
 def execute(text):
     command=normalize(text)
+    if command.startswith(('arıza ekle ', 'arıza kapat ')) or command in ('arızaları listele','arıza raporu'):
+        from service import service
+        return service(command,text)
     for name, kind in [('word','docx'), ('excel','xlsx'), ('sunum','pptx'), ('pdf','pdf')]:
         if command.startswith(name+' oluştur '):
             from documents import save

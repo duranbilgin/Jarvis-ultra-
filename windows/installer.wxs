@@ -1,0 +1,19 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="JARVIS Ultra" Manufacturer="JarvisUltra" Version="0.2.$(Build)"
+           UpgradeCode="A6AE68FB-9686-47AE-8829-598CA8F6F3F2" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version is installed."/>
+    <MediaTemplate EmbedCab="yes"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="JarvisUltraApp">
+        <Component Id="Application" Guid="0B599BA5-B55E-4217-BCB0-DCEA782D42C0">
+          <File Id="JarvisExe" Source="dist\JarvisUltra.exe"/>
+          <Shortcut Id="Menu" Directory="ProgramMenuFolder" Name="Jarvis Ultra" Target="[#JarvisExe]" WorkingDirectory="INSTALLFOLDER"/>
+          <RegistryValue Root="HKCU" Key="Software\JarvisUltra" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+          <RemoveFolder Id="Cleanup" On="uninstall"/>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="Main"><ComponentRef Id="Application"/></Feature>
+  </Package>
+</Wix>

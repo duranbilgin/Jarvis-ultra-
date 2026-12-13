@@ -28,9 +28,15 @@ jobs:
           python-version: '3.12'
       - run: pip install -r windows/requirements.txt
       - run: python -m unittest discover -s windows -p 'test_*.py'
-      - run: pip install pyinstaller==6.11.1
-      - run: pyinstaller --onefile --windowed --name JarvisUltra windows/main.py
+      - run: pip install "pyinstaller>=6.15"
+      - run: pyinstaller --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Windows
           path: dist/JarvisUltra.exe
+      - run: dotnet tool install --global wix --version 5.0.2
+      - run: wix build -arch x64 -d Build=${{ github.run_number }} windows/installer.wxs -o dist/JarvisUltra.msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Installer
+          path: dist/JarvisUltra.msi

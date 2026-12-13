@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 
 def document(kind, text):
-    if not text.strip() or len(text) > 4000:
+    if not text.strip() or len(text) > (1000000 if kind == 'xlsx' else 4000):
         raise ValueError("Metin 1–4000 karakter olmalı")
     buf = BytesIO()
     if kind == 'docx':
