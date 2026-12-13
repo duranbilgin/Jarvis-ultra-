@@ -7,6 +7,7 @@ from commands import execute
 from assistant import chat
 from core import Core
 from update_check import check
+from diagnostics import report
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
@@ -36,9 +37,11 @@ def submit(event=None):
     entry.delete(0,'end')
     append('Siz: '+text)
     core.set_state('İŞLİYOR')
-    if text.lower().strip()=='güncellemeleri kontrol et':
+    if text.lower().strip() in ('güncellemeleri kontrol et','sistem analizi yap'):
+        task=report if text.lower().strip()=='sistem analizi yap' else check
         def update_worker():
-            answer=check()
+            try: answer=task()
+            except Exception: answer='Kontrol tamamlanamadı.'
             root.after(0,lambda: (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
