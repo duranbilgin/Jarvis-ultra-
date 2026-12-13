@@ -34,7 +34,28 @@ def submit(event=None):
     except Exception: answer='Komut gerçekleştirilemedi.'
     append('JARVIS: '+answer)
     threading.Thread(target=speech,args=(answer,),daemon=True).start()
+def listen():
+    mic.configure(state='disabled')
+    append('JARVIS: Dinliyorum...')
+    def worker():
+        try:
+            script="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech; $r=[System.Speech.Recognition.SpeechRecognitionEngine]::new([System.Globalization.CultureInfo]::GetCultureInfo('tr-TR')); try {$r.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new()); $r.SetInputToDefaultAudioDevice(); $x=$r.Recognize([TimeSpan]::FromSeconds(8)); [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; if($x){$x.Text}} finally {$r.Dispose()}"
+            result=subprocess.run(['powershell.exe','-NoProfile','-Command',script],capture_output=True,encoding='utf-8',errors='replace',timeout=20,creationflags=0x08000000)
+            text=result.stdout.strip()
+            if result.returncode or not text: text=''
+        except Exception: text=''
+        def finish():
+            mic.configure(state='normal')
+            if text:
+                entry.delete(0,'end')
+                entry.insert(0,text)
+                submit()
+            else: append('JARVIS: Türkçe ses tanıma motorunu ve mikrofonu kontrol edin.')
+        root.after(0,finish)
+    threading.Thread(target=worker,daemon=True).start()
 entry.bind('<Return>',submit)
+mic=ttk.Button(root,text='Türkçe sesli komut',command=listen)
+mic.pack(pady=8)
 ttk.Button(root,text='Komutu çalıştır',command=submit).pack(pady=8)
 append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
 root.mainloop()
