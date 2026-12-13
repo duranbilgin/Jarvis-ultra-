@@ -9,6 +9,7 @@ from core import Core
 from update_check import check
 from diagnostics import report
 from improvement import improvement_plan
+from health_log import record
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
@@ -30,8 +31,8 @@ def speech(text):
     env=dict(os.environ,JARVIS_TEXT=text)
     try:
         subprocess.run(['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v=$s.GetInstalledVoices() | Where-Object {$_.VoiceInfo.Culture.Name -eq 'tr-TR'} | Select-Object -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}; $s.Speak($env:JARVIS_TEXT)"],env=env,check=True,creationflags=0x08000000,timeout=30)
-    except Exception:
-        pass
+    except Exception as exc:
+        record('speech',exc)
 def submit(event=None):
     text=entry.get().strip()
     if not text:return
@@ -42,7 +43,9 @@ def submit(event=None):
         task={'güncellemeleri kontrol et':check,'sistem analizi yap':report,'kendini analiz et':improvement_plan}[text.lower().strip()]
         def update_worker():
             try: answer=task()
-            except Exception: answer='Kontrol tamamlanamadı.'
+            except Exception as exc:
+                record('diagnostics',exc)
+                answer='Kontrol tamamlanamadı.'
             root.after(0,lambda: (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
@@ -55,7 +58,9 @@ def submit(event=None):
         threading.Thread(target=ask,daemon=True).start()
         return
     try: answer=execute(text)
-    except Exception: answer='Komut gerçekleştirilemedi.'
+    except Exception as exc:
+        record('command',exc)
+        answer='Komut gerçekleştirilemedi.'
     append('JARVIS: '+answer)
     core.set_state('HAZIR')
     threading.Thread(target=speech,args=(answer,),daemon=True).start()
@@ -69,7 +74,9 @@ def listen():
             result=subprocess.run(['powershell.exe','-NoProfile','-Command',script],capture_output=True,encoding='utf-8',errors='replace',timeout=20,creationflags=0x08000000)
             text=result.stdout.strip()
             if result.returncode or not text: text=''
-        except Exception: text=''
+        except Exception as exc:
+            record('recognition',exc)
+            text=''
         def finish():
             mic.configure(state='normal')
             core.set_state('HAZIR')
