@@ -51,7 +51,7 @@ final class Bridge {
             active = socket;
             if (closed) throw new IOException();
             socket.connect(new InetSocketAddress(host, 47821), 4000);
-            socket.setSoTimeout(8000);
+            socket.setSoTimeout("chat".equals(op)?100000:8000);
             OutputStream out = socket.getOutputStream();
             out.write(Base64.encode(packet.toByteArray(), Base64.NO_WRAP));
             out.write(10);

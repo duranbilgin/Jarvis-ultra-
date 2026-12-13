@@ -8,6 +8,7 @@ import time
 from uuid import UUID, uuid4
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from documents import save
+import sharing
 
 
 def encode(data):
@@ -32,11 +33,24 @@ class Session:
         self.paired = False
         self.pending = None
         self.seen = set()
+        self.permissions = {}
+        self.documents = 0
         self.lock = threading.Lock()
+
+    def grant(self, op, enabled):
+        with self.lock:
+            if op not in ('frame', 'chat') or not self.paired or time.monotonic() >= self.until:
+                return False
+            if enabled:
+                self.permissions[op] = object()
+            else:
+                self.permissions.pop(op, None)
+            return True
 
     def close(self):
         with self.lock:
             self.until = 0
+            self.permissions.clear()
             self.key = None
             self.pending = None
 
@@ -54,7 +68,7 @@ class Session:
             key = self.key
             req = unpack(key, line, b'J1/request')
             task = str(UUID(req['id']))
-            if task in self.seen or len(self.seen) >= 500:
+            if task in self.seen or len(self.seen) >= 3000:
                 raise ValueError('duplicate or full')
             op = req['op']
             reply = {'id': task}
@@ -65,16 +79,34 @@ class Session:
                 reply['key'] = encode(self.key)
             elif self.paired and op == 'word':
                 text = req['text']
-                if not isinstance(text, str) or len(self.seen) >= 100:
+                if not isinstance(text, str) or self.documents >= 99:
                     raise ValueError()
+                self.documents += 1
                 path = save('docx', text, self.folder)
                 reply['file'] = encode(path.read_bytes())
+            elif self.paired and op in ('frame', 'chat'):
+                permission = self.permissions.get(op)
+                if not permission:
+                    reply['error'] = 'PC üzerinden bu işlem için izin verin.'
             elif self.paired and op == 'poll':
                 reply['settings'] = self.pending or ''
                 self.pending = None
             else:
                 raise ValueError('unsupported')
             self.seen.add(task)
+            if op not in ('frame', 'chat') or 'error' in reply:
+                return seal(key, reply, b'J1/response')
+        # Keep the stop button responsive during capture and model inference.
+        try:
+            if op == 'frame':
+                reply['jpeg'] = encode(sharing.frame())
+            else:
+                reply['answer'] = sharing.answer(req.get('text'))
+        except Exception:
+            reply['error'] = 'PC işlemi tamamlanamadı.'
+        with self.lock:
+            if time.monotonic() >= self.until or self.permissions.get(op) is not permission:
+                raise ValueError('revoked')
             return seal(key, reply, b'J1/response')
 
 
@@ -107,7 +139,8 @@ def listen(host, session, status):
                             continue
                         response = session.process(line[:-1])
                         conn.sendall(response.encode() + b'\n')
-                        status('Bağlı • ' + str(len(session.seen)-1) + ' istek')
+                        if len(session.seen) == 1:
+                            status('Telefon eşleşti')
                     except Exception:
                         continue
         session.close()

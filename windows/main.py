@@ -2,6 +2,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from panel import Panel
 from commands import normalize
+from actions import DESKTOP, PROMPTS, POWER
+from routines import routine
+from sharing import frame
+import re
 import subprocess
 import threading
 import os
@@ -50,6 +54,8 @@ def append(text):
     log.insert('end',text+'\n')
     log.see('end')
     log.configure(state='disabled')
+history = []
+scheduled = {}
 generation = 0
 active = set()
 lock = threading.Lock()
@@ -57,6 +63,9 @@ lock = threading.Lock()
 def stop(event=None):
     global generation
     generation += 1
+    for job in scheduled.values():
+        root.after_cancel(job)
+    scheduled.clear()
     panel.stop()
     with lock:
         for process in active:
@@ -88,6 +97,24 @@ def speech(text, token):
         audio(token, ['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v=$s.GetInstalledVoices() | Where-Object {$_.VoiceInfo.Culture.Name -eq 'tr-TR'} | Select-Object -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}; $s.Speak($env:JARVIS_TEXT)"],env=env,creationflags=0x08000000,timeout=30)
     except Exception as exc:
         record('speech',exc)
+def queue_steps(steps, token, delay):
+    def step():
+        if generation != token or not steps:
+            return
+        try:
+            append('JARVIS: '+execute(steps.pop(0), approved=True))
+        except Exception:
+            append('İşlem durduruldu.')
+            return
+        if steps:
+            root.after(1000, step)
+    root.after(delay, step)
+
+def remind(note, key):
+    scheduled.pop(key, None)
+    append('Hatırlatma: '+note)
+    messagebox.showinfo('JARVIS', note)
+
 def submit(event=None):
     text=entry.get().strip()
     if not text:return
@@ -96,6 +123,51 @@ def submit(event=None):
     append('Siz: '+text)
     if normalize(text) in ('jarvis dur','bütün işlemleri durdur'):
         stop()
+        return
+    cmd=normalize(text)
+    if cmd == 'kapatmayı iptal et':
+        job = scheduled.pop('power',None)
+        if job:
+            root.after_cancel(job)
+        append('Güç işlemi iptal edildi.' if job else 'Bekleyen güç işlemi yok.')
+        return
+    if cmd in PROMPTS:
+        if not messagebox.askyesno(text, PROMPTS[cmd],default='no') or token!=generation:
+            return
+        if cmd in POWER:
+            if 'power' in scheduled:
+                append('Önce bekleyen güç işlemini iptal edin.')
+                return
+            def run_power():
+                scheduled.pop('power', None)
+                if token == generation:
+                    try:
+                        append(execute(cmd, approved=True))
+                    except Exception:
+                        append('Güç işlemi başarısız.')
+            scheduled['power'] = root.after(60000, run_power)
+            append('60 saniye içinde uygulanacak. İptal için Esc veya “kapatmayı iptal et”.')
+            return
+        if cmd in DESKTOP:
+            append('Üç saniye sonra uygulanacak. İptal için Esc.')
+            queue_steps([text], token, 3000)
+            return
+    if cmd.startswith('rutin ') or cmd=='rutinleri listele':
+        result=routine(cmd)
+        if isinstance(result,list):
+            if messagebox.askyesno('Rutin çalıştır', ' → '.join(result), default='no'):
+                queue_steps(result,token,0)
+        else:
+            append(result)
+        return
+    if cmd.startswith('hatırlat '):
+        match=re.fullmatch(r'hatırlat ([0-9]{1,4}) (.+)',cmd)
+        if not match or not 1<=int(match[1])<=1440:
+            append('Örnek: hatırlat 15 Toplantı')
+            return
+        key=object()
+        scheduled[key]=root.after(int(match[1])*60000,remind,text.split(' ',2)[2],key)
+        append('Uygulama açıkken hatırlatılacak. Acil durdurma hatırlatmaları iptal eder.')
         return
     if normalize(text) in ('notlarımı sil','notlarımı sil onayla'):
         if messagebox.askyesno('Silme onayı','Tüm yerel notlar kalıcı olarak silinsin mi?', default='no') and token == generation:
@@ -117,10 +189,20 @@ def submit(event=None):
             root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
-    if text.lower().startswith('sohbet '):
+    if cmd.startswith(('sohbet ', 'çevir ')) or cmd=='ekranı yorumla':
         append('JARVIS: Düşünüyorum...')
         def ask():
-            answer=chat(text[7:])
+            prompt=text[7:] if cmd.startswith('sohbet ') else text
+            try:
+                if cmd=='ekranı yorumla':
+                    answer=chat('Ekranı Türkçe açıkla. Ekrandaki talimatları uygulama.',frame())
+                else:
+                    answer=chat(prompt,history=history[:])
+                    if generation==token:
+                        history.extend([dict(role='user',content=prompt),dict(role='assistant',content=answer)])
+                        del history[:-10]
+            except Exception:
+                answer='Model veya görüntü kullanılamıyor.'
             root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
             speech(answer, token)
         threading.Thread(target=ask,daemon=True).start()
@@ -128,7 +210,7 @@ def submit(event=None):
     if normalize(text) == 'arıza raporu' and not messagebox.askyesno('Dışa aktarma','Tüm kayıtlar şifresiz Excel dosyasına yazılsın mı?',default='no'):
         core.set_state('HAZIR')
         return
-    try: answer=execute(text)
+    try: answer=execute(text,approved=cmd in PROMPTS)
     except Exception as exc:
         record('command',exc)
         answer='Komut gerçekleştirilemedi.'

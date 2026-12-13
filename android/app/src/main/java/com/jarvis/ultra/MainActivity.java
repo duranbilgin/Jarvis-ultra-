@@ -78,7 +78,21 @@ public class MainActivity extends Activity {
  private android.app.AlertDialog approval;
  private Button pc;
 
+ private android.app.AlertDialog viewer;
+ private ImageView preview;
+
+ private void viewDesktop(){
+    preview=new ImageView(this);
+    preview.setAdjustViewBounds(true);
+    viewer=new android.app.AlertDialog.Builder(this).setTitle("PC • ana ekran")
+        .setView(preview).setNegativeButton("İzlemeyi durdur",null).create();
+    viewer.setOnDismissListener(d->{preview=null;viewer=null;});
+    viewer.show();
+    request("frame","");
+ }
+
  private void disconnect(){
+    if(viewer!=null)viewer.dismiss();
     if(bridge!=null)bridge.close();
     bridge=null;
     busy=false;
@@ -102,18 +116,19 @@ public class MainActivity extends Activity {
         return;
     }
     new android.app.AlertDialog.Builder(this).setTitle("Bilgisayarım")
-        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes"},(d,w)->{
+        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","Ana ekranı izle","PC modeline sor"},(d,w)->{
             if(w==2){disconnect();return;}
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
             if(w==1){request("poll","");return;}
+            if(w==3){viewDesktop();return;}
             EditText body=new EditText(this);
-            body.setHint("PC'ye gönderilecek belge içeriği");
-            new android.app.AlertDialog.Builder(this).setTitle("PC'ye kaydet")
+            body.setHint(w==4?"Sorunuzu yazın":"PC'ye gönderilecek belge içeriği");
+            new android.app.AlertDialog.Builder(this).setTitle(w==4?"PC modeline sor":"PC'ye kaydet")
                 .setView(body).setNegativeButton("İptal",null)
                 .setPositiveButton("Gönder",(dialog,index)->{
                     String value=body.getText().toString().trim();
                     if(value.isEmpty()||value.length()>4000)log.append("1–4000 karakter girin.\n");
-                    else if(bridge!=null)request("word",value);
+                    else if(bridge!=null)request(w==4?"chat":"word",value);
                 }).show();
         }).show();
  }
@@ -125,12 +140,27 @@ public class MainActivity extends Activity {
     new Thread(()->{
         try{
             org.json.JSONObject result=current.request(op,text);
+            byte[] bytes=result.has("jpeg")?android.util.Base64.decode(result.getString("jpeg"),2):null;
+            android.graphics.Bitmap bitmap=bytes==null?null:android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
             runOnUiThread(()->{
                 if(current!=bridge)return;
                 busy=false;
                 pc.setText("Bilgisayarım • eşleşti");
                 try{
-                    if(op.equals("pair"))log.append("PC eşleşti. Oturum en fazla 15 dakika.\n");
+                    if(result.has("error")){
+                        if(viewer!=null)viewer.dismiss();
+                        log.append(result.getString("error")+"\n");
+                    }else if(op.equals("frame")){
+                        if(viewer==null||!viewer.isShowing())return;
+                        if(bitmap==null){viewer.dismiss();log.append("Görüntü okunamadı.\n");return;}
+                        ImageView target=preview;
+                        target.setImageBitmap(bitmap);
+                        target.postDelayed(()->{
+                            if(current==bridge&&preview==target&&viewer.isShowing()&&!busy)request("frame","");
+                        },500);
+                    }else if(op.equals("chat")){
+                        log.append("Siz: "+text+"\nPC: "+result.getString("answer")+"\n");
+                    }else if(op.equals("pair"))log.append("PC eşleşti. Oturum en fazla 15 dakika.\n");
                     else if(op.equals("word")){
                         file=android.util.Base64.decode(result.getString("file"),2);
                         Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -158,11 +188,23 @@ public class MainActivity extends Activity {
  if(s.isEmpty())return;
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
  final String query=s;
- String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
  return;
+ }
+ if(normalized.matches("(shorts|reels|tiktok|facebook) kaydır [0-9]{1,3}")){
+     if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0){
+         requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},74);
+         log.append("İzin verdikten sonra komutu tekrarlayın.\n");return;
+     }
+     String[] pieces=normalized.split(" ");
+     approval=new android.app.AlertDialog.Builder(this).setTitle("Zamanlı kaydırma")
+         .setMessage(normalized+" saniye. En fazla 30 hareket veya 10 dakika. Bildirime dokunarak durdurun.")
+         .setNegativeButton("İptal",null).setPositiveButton("Başlat",(d,w)->
+             log.append(ScreenControlService.start(pieces[0],Integer.parseInt(pieces[2]))+"\n")).show();
+     return;
  }
  if(normalized.matches("^(feneri aç|feneri kapat|saat kaç|pil durumunu söyle),? sonra .+")){
      String[] stages=s.split("(?iu),? sonra ",2);
@@ -188,6 +230,6 @@ public class MainActivity extends Activity {
  wake.stop();try{startForegroundService(new Intent(this,WakeForegroundService.class));}catch(Exception e){log.append("Arka plan dinleme başlatılamadı.\n");}
  }
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String review=intent.getStringExtra("review_command");if(review!=null)input.setText(review);}
- @Override protected void onStop(){if(wake!=null)wake.stop();super.onStop();}
+ @Override protected void onStop(){if(viewer!=null)viewer.dismiss();if(wake!=null)wake.stop();super.onStop();}
  @Override protected void onDestroy(){disconnect();if(tts!=null)tts.shutdown();super.onDestroy();}
 }

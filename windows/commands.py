@@ -6,8 +6,16 @@ import unicodedata
 def normalize(text):
     return text.replace('İ','i').replace('I','ı').lower().strip()
 
-def execute(text):
+def execute(text, approved=False):
     command=normalize(text)
+    from actions import action, PROMPTS, DESKTOP, desktop
+    if command in PROMPTS and not approved:
+        return 'Ekrandan onay gerekli.'
+    if command in DESKTOP:
+        return desktop(command)
+    result=action(command,text.strip())
+    if result is not None:
+        return result
     if command.startswith(('arıza ekle ', 'arıza kapat ')) or command in ('arızaları listele','arıza raporu'):
         from service import service
         return service(command,text)
@@ -27,7 +35,7 @@ def execute(text):
         return 'Tarayıcı açıldı.'
     if command.startswith('hatırla '):
         from memory import remember
-        remember(text.strip()[7:])
+        remember(text.strip()[8:])
         return 'Not kaydedildi.'
     if command=='notlarımı oku':
         from memory import recall

@@ -1,0 +1,47 @@
+import os
+from unittest import TestCase
+from unittest.mock import patch
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlparse
+from commands import execute
+from actions import PROMPTS
+from routines import routine
+from sharing import frame
+from PIL import Image
+from io import BytesIO
+
+
+class Actions(TestCase):
+    def test_confirmation(self):
+        for cmd in PROMPTS:
+            self.assertIn('onay',execute(cmd))
+
+    @patch('actions.webbrowser.open')
+    def test_links(self, launch):
+        execute('whatsapp mesaj 905550001122 Kahve & çay')
+        parsed = urlparse(launch.call_args.args[0])
+        self.assertEqual(parsed.path,'/905550001122')
+        self.assertEqual(parse_qs(parsed.query), {'text':['Kahve & çay']})
+        execute('posta yaz a@example.com Not &bcc=kimse')
+        self.assertEqual(parse_qs(urlparse(launch.call_args.args[0]).query),{'body':['Not &bcc=kimse']})
+        execute('youtube ara Öğle')
+        self.assertEqual(parse_qs(urlparse(launch.call_args.args[0]).query),{'search_query':['Öğle']})
+
+    @patch('actions.webbrowser.open')
+    def test_bad_address(self, launch):
+        execute('posta yaz a@example.com?cc=x Test')
+        execute('whatsapp mesaj abc Merhaba')
+        launch.assert_not_called()
+
+    def test_routine(self):
+        with TemporaryDirectory() as folder, patch.dict(os.environ, LOCALAPPDATA=folder):
+            self.assertIn('kaydedildi',routine('rutin sabah=saat kaç;sesi yükselt'))
+            self.assertEqual(routine('rutin sabah'),['saat kaç','sesi yükselt'])
+            for bad in ('rutin sabah','bilgisayarı kapat','notlarımı sil'):
+                self.assertIn('İzinli',routine('rutin sabah='+bad))
+            self.assertEqual(routine('rutin sabah'),['saat kaç','sesi yükselt'])
+
+    @patch('sharing.ImageGrab.grab')
+    def test_resolution(self, grab):
+        grab.return_value=Image.new('RGB',(1920,1080))
+        self.assertEqual(Image.open(BytesIO(frame())).size,(1280,720))

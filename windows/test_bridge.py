@@ -32,6 +32,30 @@ class Exchange(TestCase):
     def pair(self):
         self.key = base64.b64decode(self.send(self.packet('pair'))['key'])
 
+    def test_screen_consent(self):
+        from unittest.mock import patch
+        self.assertFalse(self.session.grant('frame', True))
+        self.pair()
+        with patch('sharing.frame',return_value=b'jpeg') as grab:
+            self.assertIn('error', self.send(self.packet('frame')))
+            grab.assert_not_called()
+            self.assertTrue(self.session.grant('frame', True))
+            self.assertIn('jpeg', self.send(self.packet('frame')))
+            self.assertIn('error', self.send(self.packet('chat', text='test')))
+            self.session.grant('frame', False)
+            self.assertIn('error', self.send(self.packet('frame')))
+            grab.assert_called_once()
+
+    def test_revoke_during_inference(self):
+        from unittest.mock import patch
+        self.pair()
+        self.session.grant('chat', True)
+        def revoke(text):
+            self.session.close()
+            return 'private'
+        with patch('sharing.answer',side_effect=revoke), self.assertRaises(ValueError):
+            self.send(self.packet('chat', text='test'))
+
     def test_pair_once(self):
         old = self.packet('pair')
         self.pair()

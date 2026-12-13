@@ -1,0 +1,20 @@
+from io import BytesIO
+from PIL import ImageGrab
+from assistant import chat
+
+
+def frame():
+    image = ImageGrab.grab().convert('RGB')
+    image.thumbnail((1280, 720))
+    for quality in (65, 40, 25):
+        buffer = BytesIO()
+        image.save(buffer, format='JPEG', quality=quality)
+        if buffer.tell() <= 270000:
+            return buffer.getvalue()
+    raise ValueError('frame too large')
+
+
+def answer(text):
+    if not isinstance(text, str) or not 0 < len(text.strip()) <= 4000:
+        raise ValueError('message length')
+    return chat(text)[:12000]

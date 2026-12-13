@@ -9,6 +9,23 @@ public final class DeviceCommands {
  public static String execute(Context c,String input){
  String s=input.toLowerCase(new Locale("tr","TR")).trim();
  try {
+ if(s.startsWith("rutin ")||s.equals("rutinleri listele"))return Routines.run(c,s);
+ if(s.equals("kaydırmayı durdur")){ScreenControlService.stopScrolling();return "Kaydırma durduruldu.";}
+ if(s.equals("uygulama izinlerini aç")){
+    c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+c.getPackageName())));
+    return "Uygulama ayarları istendi.";
+ }
+ if(s.equals("pil optimizasyonunu aç")){
+    c.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+    return "Pil optimizasyonu ayarları istendi.";
+ }
+ if(s.startsWith("posta yaz ")){
+    String[] parts=input.trim().substring(10).split(" ",2);
+    if(!android.util.Patterns.EMAIL_ADDRESS.matcher(parts[0]).matches())return "E-posta adresi geçersiz.";
+    Uri mail=Uri.parse("mailto:"+Uri.encode(parts[0],"@")+"?body="+Uri.encode(parts.length>1?parts[1]:""));
+    c.startActivity(new Intent(Intent.ACTION_SENDTO,mail));
+    return "Taslak istendi. E-posta uygulamasında kontrol edip gönderin.";
+ }
  if(s.startsWith("hatırla "))return Notes.run(c,input.trim().substring(8).trim());
  if(s.equals("notlarımı oku"))return Notes.run(c,null);
  if(s.equals("instagramı aç")||s.equals("instagram'a gir")||s.equals("instagrama gir")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.instagram.com/")).setPackage("com.instagram.android"));return "Instagram açıldı";}
