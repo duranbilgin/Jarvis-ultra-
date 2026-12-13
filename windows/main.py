@@ -6,6 +6,7 @@ import os
 from commands import execute
 from assistant import chat
 from core import Core
+from update_check import check
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
@@ -35,6 +36,12 @@ def submit(event=None):
     entry.delete(0,'end')
     append('Siz: '+text)
     core.set_state('İŞLİYOR')
+    if text.lower().strip()=='güncellemeleri kontrol et':
+        def update_worker():
+            answer=check()
+            root.after(0,lambda: (append('JARVIS: '+answer),core.set_state('HAZIR')))
+        threading.Thread(target=update_worker,daemon=True).start()
+        return
     if text.lower().startswith('sohbet '):
         append('JARVIS: Düşünüyorum...')
         def ask():
