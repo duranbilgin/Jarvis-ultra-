@@ -31,6 +31,12 @@ public final class DeviceCommands {
  if(s.equals("bildirimlerimi oku"))return JarvisNotificationService.read();
  if(s.equals("ekranı kilitle"))return ScreenControlService.action(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)?"Ekran kilitleme komutu gönderildi":"Ekran kontrolü etkin değil veya cihaz desteklemiyor";
  if(s.equals("hızlı ayarları aç"))return ScreenControlService.action(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)?"Hızlı ayarlar komutu gönderildi":"Ekran kontrolü etkin değil";
+ if(s.equals("takvimi aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,android.provider.CalendarContract.CONTENT_URI));return "Takvim açıldı";}
+ if(s.startsWith("takvime ekle ")){String title=input.trim().substring("takvime ekle ".length()).trim();if(title.isEmpty())return "Etkinlik adı gerekli";Intent event=new Intent(Intent.ACTION_INSERT,android.provider.CalendarContract.Events.CONTENT_URI);event.putExtra(android.provider.CalendarContract.Events.TITLE,title);c.startActivity(event);return "Etkinlik taslağı açıldı. Tarih ve saati seçip kaydedin";}
+ if(s.equals("rehberi aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,android.provider.ContactsContract.Contacts.CONTENT_URI));return "Rehber açıldı";}
+ if(s.equals("bluetooth ayarlarını aç")){c.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));return "Bluetooth ayarları açıldı";}
+ if(s.equals("sesi yükselt")||s.equals("sesi azalt")||s.equals("sesi kapat")){android.media.AudioManager audio=(android.media.AudioManager)c.getSystemService(Context.AUDIO_SERVICE);int direction=s.equals("sesi yükselt")?android.media.AudioManager.ADJUST_RAISE:s.equals("sesi azalt")?android.media.AudioManager.ADJUST_LOWER:android.media.AudioManager.ADJUST_MUTE;audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,direction,android.media.AudioManager.FLAG_SHOW_UI);return "Medya ses seviyesi ayarlandı";}
+ if(s.equals("bugün günlerden ne")||s.equals("bugünün tarihi"))return new java.text.SimpleDateFormat("dd MMMM yyyy EEEE",new Locale("tr","TR")).format(new java.util.Date());
  if(s.equals("ayarları aç")){c.startActivity(new Intent(Settings.ACTION_SETTINGS));return "Ayarlar açıldı";}
  if(s.equals("wifi ayarlarını aç")){c.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));return "Wi-Fi ayarları açıldı";}
  if(s.equals("pil durumunu söyle")){BatteryManager b=(BatteryManager)c.getSystemService(Context.BATTERY_SERVICE);return "Pil yüzde "+b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
