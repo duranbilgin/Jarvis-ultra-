@@ -15,12 +15,32 @@ from health_log import record
 
 root=tk.Tk()
 root.title('JARVIS ULTRA')
-root.geometry('800x760')
+root.geometry('1060x760')
 root.configure(bg='#071522')
 tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=20)
 panel=Panel(root)
-core=Core(root)
-core.pack(fill='x',padx=24)
+dashboard = tk.Frame(root, bg='#071522')
+dashboard.pack(fill='x', padx=24, pady=8)
+modules = tk.Frame(dashboard, bg='#071522')
+modules.pack(side='left')
+status = tk.Label(dashboard,bg='#10283a',fg='#82deff',justify='left',padx=16,pady=18)
+status.pack(side='right')
+def refresh():
+    import shutil
+    from pathlib import Path
+    model = os.environ.get('JARVIS_MODEL','qwen2.5:3b')
+    space = shutil.disk_usage(Path.home()).free / 1024**3
+    status.configure(text=f'SEÇİLEN MODEL\n{model}\n\nBOŞ ALAN\n{space:.1f} GiB\n\nMİKROFON\n' + ('Dinliyor' if str(mic['state'])=='disabled' else 'Kapalı'))
+    root.after(1500,refresh)
+def choose(command):
+    entry.delete(0,'end')
+    entry.insert(0,command)
+    entry.focus_set()
+    entry.icursor('end')
+for label, command in [('Sohbet','sohbet '),('Word','word oluştur '),('Excel','excel oluştur '),('Arıza takibi','arızaları listele'),('Sistem analizi','sistem analizi yap'),('Kendini analiz et','kendini analiz et')]:
+    ttk.Button(modules,text=label,width=20,command=lambda c=command: choose(c)).pack(fill='x',pady=2)
+core=Core(dashboard)
+core.pack(fill='both',expand=True,padx=12)
 log=tk.Text(root,bg='#10283a',fg='white',height=16,wrap='word',state='disabled')
 log.pack(fill='both',expand=True,padx=24)
 entry=ttk.Entry(root)
@@ -105,13 +125,17 @@ def submit(event=None):
             speech(answer, token)
         threading.Thread(target=ask,daemon=True).start()
         return
+    if normalize(text) == 'arıza raporu' and not messagebox.askyesno('Dışa aktarma','Tüm kayıtlar şifresiz Excel dosyasına yazılsın mı?',default='no'):
+        core.set_state('HAZIR')
+        return
     try: answer=execute(text)
     except Exception as exc:
         record('command',exc)
         answer='Komut gerçekleştirilemedi.'
     append('JARVIS: '+answer)
     core.set_state('HAZIR')
-    threading.Thread(target=speech,args=(answer,token),daemon=True).start()
+    if normalize(text) not in ('arızaları listele','notlarımı oku'):
+        threading.Thread(target=speech,args=(answer,token),daemon=True).start()
 def listen():
     token = generation
     mic.configure(state='disabled')
@@ -145,4 +169,5 @@ mic=ttk.Button(root,text='Türkçe sesli komut',command=listen)
 mic.pack(pady=8)
 ttk.Button(root,text='Komutu çalıştır',command=submit).pack(pady=8)
 append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
+refresh()
 root.mainloop()

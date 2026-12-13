@@ -94,3 +94,20 @@ class Formats(TestCase):
 
     def test_pdf(self):
         self.assertTrue(document('pdf','Günlük ölçümler').rstrip().endswith(b'%%EOF'))
+
+
+class Service(TestCase):
+    def test_ticket_cycle(self):
+        import os
+        import sys
+        from unittest.mock import patch, Mock
+        from commands import execute
+        stub = Mock()
+        stub.CryptProtectData.side_effect = lambda data, *args: b'protected:' + data
+        stub.CryptUnprotectData.side_effect = lambda data, *args: ('', data[10:])
+        with TemporaryDirectory() as folder, patch.dict(os.environ, LOCALAPPDATA=folder), patch.dict(sys.modules, win32crypt=stub):
+            self.assertIn('Örnek', execute('arıza ekle örnek'))
+            self.assertIn('#1', execute('arıza ekle tesisat;Musluk'))
+            self.assertIn('Musluk', execute('arızaları listele'))
+            self.assertIn('kapatıldı', execute('arıza kapat 1'))
+            self.assertIn('yok', execute('arıza kapat 1'))

@@ -13,8 +13,8 @@ public class MainActivity extends Activity {
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  @Override public void onCreate(Bundle b){
  super.onCreate(b);
- LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(32,64,32,32); l.setBackgroundColor(Color.rgb(7,21,34));
- TextView title=new TextView(this); title.setText("JARVIS ULTRA"); title.setTextSize(32); title.setTextColor(Color.CYAN); l.addView(title); core=new CoreView(this); l.addView(core,new LinearLayout.LayoutParams(-1,(int)(160*getResources().getDisplayMetrics().density)));
+ LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(24,48,24,24); l.setBackgroundColor(Color.rgb(7,21,34));
+ TextView title=new TextView(this); title.setText("JARVIS ULTRA"); title.setTextSize(32); title.setTextColor(Color.CYAN); l.addView(title); core=new CoreView(this); l.addView(core,new LinearLayout.LayoutParams(-1,(int)(125*getResources().getDisplayMetrics().density)));
  ScrollView scroll=new ScrollView(this); log=new TextView(this); log.setTextColor(Color.WHITE); log.setText("JARVIS: Sistem hazır.\n"); scroll.addView(log); l.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  input=new EditText(this); input.setSingleLine(true); input.setHint("Komut yazın"); l.addView(input);
  Button send=new Button(this); send.setText("Komutu çalıştır"); l.addView(send);
@@ -25,7 +25,43 @@ public class MainActivity extends Activity {
  LinearLayout tools=new LinearLayout(this);
  pc=new Button(this);pc.setText("Bilgisayarım");pc.setOnClickListener(v->computer());tools.addView(pc);
  Button stop=new Button(this);stop.setText("DURDUR");stop.setTextColor(Color.RED);stop.setOnClickListener(v->runCommand("jarvis dur"));tools.addView(stop);
- l.addView(tools);setContentView(l);
+ l.addView(tools);
+ android.view.Window window=getWindow();
+ window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+ l.setOnApplyWindowInsetsListener((view,insets)->{
+     view.setPadding(24,insets.getSystemWindowInsetTop()+12,24,insets.getSystemWindowInsetBottom()+8);
+     return insets;
+ });
+ tools.removeView(pc);
+ String[] names={"Bilgisayarım","Pil","Bellek","Dosyalar","Takvim","Ayarlar"};
+ String[] commands={"","pil durumunu söyle","ram durumunu söyle","dosyaları aç","takvimi aç","ayarları aç"};
+ LinearLayout cards=new LinearLayout(this);cards.setOrientation(1);
+ for(int row=0;row<2;row++){
+     LinearLayout line=new LinearLayout(this);
+     for(int col=0;col<3;col++){
+         int index=row*3+col;
+         Button card=index==0?pc:new Button(this);
+         card.setText(names[index]);card.setAllCaps(false);card.setTextSize(12);
+         card.setTextColor(Color.CYAN);card.setBackgroundColor(Color.rgb(14,45,66));
+         if(index!=0)card.setOnClickListener(v->runCommand(commands[index]));
+         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+         params.setMargins(4,4,4,4);line.addView(card,params);
+     }
+     cards.addView(line);
+ }
+ l.addView(cards,l.indexOfChild(input));
+ tools.removeView(stop);actions.removeView(send);actions.removeView(mic);
+ for(Button button:new Button[]{send,mic,stop}){
+     button.setTextSize(12);button.setAllCaps(false);
+     tools.addView(button,new LinearLayout.LayoutParams(0,-2,1));
+ }
+ send.setText("Gönder");mic.setText("Mikrofon");
+ l.getViewTreeObserver().addOnGlobalLayoutListener(()->{
+     boolean compact=l.getHeight()<550*getResources().getDisplayMetrics().density;
+     cards.setVisibility(compact?android.view.View.GONE:android.view.View.VISIBLE);
+     core.setVisibility(compact?android.view.View.GONE:android.view.View.VISIBLE);
+ });
+ setContentView(l);
  log.addTextChangedListener(new android.text.TextWatcher(){
  public void beforeTextChanged(CharSequence s,int a,int b,int c){}
  public void onTextChanged(CharSequence s,int a,int b,int c){}
@@ -118,13 +154,21 @@ public class MainActivity extends Activity {
         }
     }).start();
  }
- private void runCommand(String s){if(s.isEmpty())return;String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ private void runCommand(String s){s=s.trim().replaceFirst("(?iu)^jarvis[, ]+","").trim();
+ if(s.isEmpty())return;
+ if(s.equalsIgnoreCase("dur"))s="jarvis dur";
+ final String query=s;
+ String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){generation++;disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
  return;
  }
- core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");final int token=++generation;new Thread(()->{String answer=LocalAssistant.chat(s.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generation)return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a;try{a=DeviceCommands.execute(this,s);}catch(Exception e){a="Komut gerçekleştirilemedi.";android.util.Log.w("Jarvis","Command failure: "+e.getClass().getSimpleName());}if(a.equals("Bu komut henüz desteklenmiyor")){runCommand("sohbet "+s);return;}core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready)tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
+ if(normalized.matches("^(feneri aç|feneri kapat|saat kaç|pil durumunu söyle),? sonra .+")){
+     String[] stages=s.split("(?iu),? sonra ",2);
+     runCommand(stages[0]);runCommand(stages[1]);return;
+ }
+ core.setState("İŞLİYOR");if(s.toLowerCase(new Locale("tr","TR")).startsWith("sohbet ")){log.append("Siz: "+s+"\nJARVIS: Düşünüyorum...\n");final int token=++generation;new Thread(()->{String answer=LocalAssistant.chat(query.substring(7));runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generation)return;core.setState("HAZIR");log.append("JARVIS: "+answer+"\n");if(ready)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"chat");});}).start();return;}String a;try{a=DeviceCommands.execute(this,s);}catch(Exception e){a="Komut gerçekleştirilemedi.";android.util.Log.w("Jarvis","Command failure: "+e.getClass().getSimpleName());}if(a.equals("Bu komut henüz desteklenmiyor")){runCommand("sohbet "+s);return;}core.setState("HAZIR");log.append("Siz: "+s+"\nJARVIS: "+a+"\n");if(ready&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))tts.speak(a,TextToSpeech.QUEUE_FLUSH,null,"reply");}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");if(request==83){
  byte[] dataBytes=file;file=null;
  if(result==RESULT_OK&&data!=null&&dataBytes!=null){
