@@ -1,5 +1,7 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
+from panel import Panel
+from commands import normalize
 import subprocess
 import threading
 import os
@@ -16,6 +18,7 @@ root.title('JARVIS ULTRA')
 root.geometry('800x760')
 root.configure(bg='#071522')
 tk.Label(root,text='J A R V I S  U L T R A',fg='#55dfff',bg='#071522',font=('Segoe UI',24)).pack(pady=20)
+panel=Panel(root)
 core=Core(root)
 core.pack(fill='x',padx=24)
 log=tk.Text(root,bg='#10283a',fg='white',height=16,wrap='word',state='disabled')
@@ -27,17 +30,62 @@ def append(text):
     log.insert('end',text+'\n')
     log.see('end')
     log.configure(state='disabled')
-def speech(text):
+generation = 0
+active = set()
+lock = threading.Lock()
+
+def stop(event=None):
+    global generation
+    generation += 1
+    panel.stop()
+    with lock:
+        for process in active:
+            if process.poll() is None:
+                process.kill()
+    mic.configure(state='normal')
+    core.set_state('HAZIR')
+    append('Ses ve bağlantı durduruldu. Bekleyen yanıtlar gösterilmeyecek.')
+
+def audio(token, args, timeout, **kwargs):
+    with lock:
+        if generation != token:
+            raise InterruptedError()
+        process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs)
+        active.add(process)
+    try:
+        output, _ = process.communicate(timeout=timeout)
+        return subprocess.CompletedProcess(args, process.returncode, output)
+    finally:
+        with lock:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            active.discard(process)
+
+def speech(text, token):
     env=dict(os.environ,JARVIS_TEXT=text)
     try:
-        subprocess.run(['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v=$s.GetInstalledVoices() | Where-Object {$_.VoiceInfo.Culture.Name -eq 'tr-TR'} | Select-Object -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}; $s.Speak($env:JARVIS_TEXT)"],env=env,check=True,creationflags=0x08000000,timeout=30)
+        audio(token, ['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v=$s.GetInstalledVoices() | Where-Object {$_.VoiceInfo.Culture.Name -eq 'tr-TR'} | Select-Object -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}; $s.Speak($env:JARVIS_TEXT)"],env=env,creationflags=0x08000000,timeout=30)
     except Exception as exc:
         record('speech',exc)
 def submit(event=None):
     text=entry.get().strip()
     if not text:return
     entry.delete(0,'end')
+    token = generation
     append('Siz: '+text)
+    if normalize(text) in ('jarvis dur','bütün işlemleri durdur'):
+        stop()
+        return
+    if normalize(text) in ('notlarımı sil','notlarımı sil onayla'):
+        if messagebox.askyesno('Silme onayı','Tüm yerel notlar kalıcı olarak silinsin mi?', default='no') and token == generation:
+            from memory import clear
+            try:
+                clear()
+                append('Notlar silindi.')
+            except Exception:
+                append('Silme doğrulanamadı.')
+        return
     core.set_state('İŞLİYOR')
     if text.lower().strip() in ('güncellemeleri kontrol et','sistem analizi yap','kendini analiz et'):
         task={'güncellemeleri kontrol et':check,'sistem analizi yap':report,'kendini analiz et':improvement_plan}[text.lower().strip()]
@@ -46,15 +94,15 @@ def submit(event=None):
             except Exception as exc:
                 record('diagnostics',exc)
                 answer='Kontrol tamamlanamadı.'
-            root.after(0,lambda: (append('JARVIS: '+answer),core.set_state('HAZIR')))
+            root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
     if text.lower().startswith('sohbet '):
         append('JARVIS: Düşünüyorum...')
         def ask():
             answer=chat(text[7:])
-            root.after(0,lambda: (append('JARVIS: '+answer),core.set_state('HAZIR')))
-            speech(answer)
+            root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
+            speech(answer, token)
         threading.Thread(target=ask,daemon=True).start()
         return
     try: answer=execute(text)
@@ -63,21 +111,23 @@ def submit(event=None):
         answer='Komut gerçekleştirilemedi.'
     append('JARVIS: '+answer)
     core.set_state('HAZIR')
-    threading.Thread(target=speech,args=(answer,),daemon=True).start()
+    threading.Thread(target=speech,args=(answer,token),daemon=True).start()
 def listen():
+    token = generation
     mic.configure(state='disabled')
     append('JARVIS: Dinliyorum...')
     core.set_state('DİNLİYOR')
     def worker():
         try:
             script="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech; $r=[System.Speech.Recognition.SpeechRecognitionEngine]::new([System.Globalization.CultureInfo]::GetCultureInfo('tr-TR')); try {$r.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new()); $r.SetInputToDefaultAudioDevice(); $x=$r.Recognize([TimeSpan]::FromSeconds(8)); [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; if($x){$x.Text}} finally {$r.Dispose()}"
-            result=subprocess.run(['powershell.exe','-NoProfile','-Command',script],capture_output=True,encoding='utf-8',errors='replace',timeout=20,creationflags=0x08000000)
+            result=audio(token, ['powershell.exe','-NoProfile','-Command',script],encoding='utf-8',errors='replace',timeout=20,creationflags=0x08000000)
             text=result.stdout.strip()
             if result.returncode or not text: text=''
         except Exception as exc:
             record('recognition',exc)
             text=''
         def finish():
+            if token != generation: return
             mic.configure(state='normal')
             core.set_state('HAZIR')
             if text:
@@ -87,6 +137,9 @@ def listen():
             else: append('JARVIS: Türkçe ses tanıma motorunu ve mikrofonu kontrol edin.')
         root.after(0,finish)
     threading.Thread(target=worker,daemon=True).start()
+root.bind('<Escape>',stop)
+root.protocol('WM_DELETE_WINDOW',lambda: (stop(),root.destroy()))
+ttk.Button(root,text='ACİL DURDUR  •  Esc',command=stop).pack(side='bottom',fill='x',padx=24)
 entry.bind('<Return>',submit)
 mic=ttk.Button(root,text='Türkçe sesli komut',command=listen)
 mic.pack(pady=8)

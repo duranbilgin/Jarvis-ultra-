@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m py_compile windows/main.py windows/commands.py
+      - run: pip install -r windows/requirements.txt
       - run: python -m unittest discover -s windows -p 'test_*.py'
       - run: pip install pyinstaller==6.11.1
       - run: pyinstaller --onefile --windowed --name JarvisUltra windows/main.py

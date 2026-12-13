@@ -9,10 +9,8 @@ public final class DeviceCommands {
  public static String execute(Context c,String input){
  String s=input.toLowerCase(new Locale("tr","TR")).trim();
  try {
- if(s.startsWith("hatırla ")){String note=input.trim().substring(7).trim();if(note.isEmpty())return "Not boş";android.content.SharedPreferences p=c.getSharedPreferences("memory",0);String old=p.getString("notes","");String next=old+"\n"+note;if(next.length()>64000)return "Not kapasitesi doldu";return p.edit().putString("notes",next).commit()?"Not kaydedildi":"Kayıt başarısız";}
- if(s.equals("notlarımı oku")){String notes=c.getSharedPreferences("memory",0).getString("notes","").trim();return notes.isEmpty()?"Henüz kayıtlı not yok":notes;}
- if(s.equals("notlarımı sil"))return "Silmek için notlarımı sil onayla deyin";
- if(s.equals("notlarımı sil onayla"))return c.getSharedPreferences("memory",0).edit().remove("notes").commit()?"Notlar silindi":"Silme başarısız";
+ if(s.startsWith("hatırla "))return Notes.run(c,input.trim().substring(8).trim());
+ if(s.equals("notlarımı oku"))return Notes.run(c,null);
  if(s.equals("instagramı aç")||s.equals("instagram'a gir")||s.equals("instagrama gir")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.instagram.com/")).setPackage("com.instagram.android"));return "Instagram açıldı";}
  if(s.equals("whatsappı aç")||s.equals("whatsapp aç")){c.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/")).setPackage("com.whatsapp"));return "WhatsApp açıldı";}
  if(s.equals("kamerayı aç")){c.startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));return "Kamera açıldı";}

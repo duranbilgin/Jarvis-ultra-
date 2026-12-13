@@ -8,13 +8,17 @@ def normalize(text):
 
 def execute(text):
     command=normalize(text)
+    for name, kind in [('word','docx'), ('excel','xlsx'), ('sunum','pptx'), ('pdf','pdf')]:
+        if command.startswith(name+' oluştur '):
+            from documents import save
+            return 'Kaydedildi: '+str(save(kind,text.strip().split(' ',2)[2]))
     apps={'hesap makinesini aç':'calc.exe','not defterini aç':'notepad.exe','dosyaları aç':'explorer.exe'}
     if command in apps:
         subprocess.Popen([apps[command]])
-        return 'Uygulama açıldı.'
+        return 'Uygulama başlatma isteği gönderildi.'
     if command=='ayarları aç':
         os.startfile('ms-settings:')
-        return 'Ayarlar açıldı.'
+        return 'Ayarlar istendi.'
     if command=='tarayıcıyı aç':
         webbrowser.open('https://www.google.com')
         return 'Tarayıcı açıldı.'
@@ -28,18 +32,16 @@ def execute(text):
     if command=='notlarımı sil':
         return 'Notları silmek için notlarımı sil onayla yazın.'
     if command=='notlarımı sil onayla':
-        from memory import clear
-        clear()
-        return 'Notlar silindi.'
+        return 'Notları silmek için ekrandaki onay gereklidir.'
     if command=='sürümleri aç':
         from update_check import open_releases
         return open_releases()
     if command in ('görev yöneticisini aç','denetim masasını aç','sistem bilgilerini aç'):
         subprocess.Popen([{'görev yöneticisini aç':'taskmgr.exe','denetim masasını aç':'control.exe','sistem bilgilerini aç':'msinfo32.exe'}[command]])
-        return 'Sistem aracı açıldı.'
+        return 'Sistem aracı istendi.'
     if command in ('bluetooth ayarlarını aç','wifi ayarlarını aç','ses ayarlarını aç','ekran ayarlarını aç'):
         os.startfile({'bluetooth ayarlarını aç':'ms-settings:bluetooth','wifi ayarlarını aç':'ms-settings:network-wifi','ses ayarlarını aç':'ms-settings:sound','ekran ayarlarını aç':'ms-settings:display'}[command])
-        return 'Ayarlar açıldı.'
+        return 'Ayarlar istendi.'
     if command=='bilgisayarı kilitle':
         import ctypes
         return 'Kilit komutu gönderildi.' if ctypes.windll.user32.LockWorkStation() else 'Kilit komutu başarısız.'
