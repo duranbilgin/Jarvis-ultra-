@@ -1,0 +1,35 @@
+name: Jarvis build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Android
+          path: android/app/build/outputs/apk/debug/*.apk
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile windows/main.py
+      - run: pip install pyinstaller==6.11.1
+      - run: pyinstaller --onefile --windowed --name JarvisUltra windows/main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Windows
+          path: dist/JarvisUltra.exe
