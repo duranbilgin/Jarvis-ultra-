@@ -16,3 +16,13 @@ def chat(text, image=None, history=()):
             return json.loads(response.read(1048576))['message']['content']
     except (OSError,ValueError,KeyError,TypeError):
         return 'Yerel yapay zekâ hazır değil. Ollama ve seçilen modeli kurup çalıştırın.'
+
+
+def models():
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://127.0.0.1:11434/api/tags',timeout=4) as response:
+            items = json.loads(response.read(1048576))['models']
+        return '\n'.join(f"{m['name']} • {m['size']/1024**3:.2f} GiB • {m['digest']}" for m in items) or 'Kurulu model yok.'
+    except (OSError,ValueError,KeyError,TypeError):
+        return 'Yerel model listesi alınamadı.'

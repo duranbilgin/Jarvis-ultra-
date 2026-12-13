@@ -12,7 +12,7 @@ GitHub Actions → Jarvis build → başarılı çalışmanın Artifacts alanın
 
 ## Yerel model
 
-Windows'ta [Ollama](https://ollama.com/download/windows) kurup `ollama pull qwen2.5:3b` ve `ollama run qwen2.5:3b` çalıştırın. Uygulamada “sohbet Bugün için plan yap” yazın. JARVIS_MODEL ortam değişkeni Windows model adını değiştirir. Android telefondaki 127.0.0.1:11434 adresinde aynı modelle çalışan uyumlu sunucu gerektirir. Sunucu ve model pakete dahil değildir. Bağlantı yokken hazır yerel komutlar çalışır. Ücretli API yapılandırılmadı. İlk indirme için internet gerekir. [Qwen2.5 3B lisansı](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE) dağıtımdan önce incelenmelidir. Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
+Windows'ta [Ollama](https://ollama.com/download/windows) kurup `ollama pull qwen2.5:3b` ve `ollama run qwen2.5:3b` çalıştırın. Uygulamada “sohbet Bugün için plan yap” yazın. JARVIS_MODEL ortam değişkeni Windows model adını değiştirir. Android telefondaki 127.0.0.1:11434 adresinde aynı modelle çalışan uyumlu sunucu gerektirir. Sunucu ve model pakete dahil değildir. Bağlantı yokken hazır yerel komutlar çalışır. Çevrimiçi sağlayıcı yalnızca Android’de kullanıcı tarafından yapılandırılabilir. İlk indirme için internet gerekir. [Qwen2.5 3B lisansı](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE) dağıtımdan önce incelenmelidir. Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
 
 ## Kullanım
 
@@ -29,4 +29,33 @@ Windows'ta [Ollama](https://ollama.com/download/windows) kurup `ollama pull qwen
 | Windows | excel oluştur Bölüm;Adet\|Tesisat;4 • sunum oluştur Başlık;Açıklama\|Sonuç;Özet |
 | Windows | arıza ekle elektrik;Lamba arızası • arızaları listele • arıza kapat 1 • arıza raporu |
 
-Arıza türleri elektrik, tesisat, marangozluk ve iklimlendirme. Not metinleri Android Keystore veya Windows DPAPI ile korunur. Eski notlar ilk erişimde dönüştürülür. Arıza açıklamaları DPAPI kullanır. Kategori ve tarih alanları, sohbet ekranı ve oluşturulan dosyalar şifresizdir. Hasta bilgisi veya gizli kurum verisi girmeyin.
+Arıza türleri elektrik, tesisat, marangozluk ve iklimlendirme. Not metinleri Android Keystore veya Windows DPAPI ile korunur. Eski notlar ilk erişimde dönüştürülür. Windows arıza açıklamaları DPAPI kullanır. Telefon arıza kayıtları Android Keystore ile korunur. Windows kategori ve tarih alanları, sohbet ekranı ve oluşturulan dosyalar şifresizdir. Hasta bilgisi veya gizli kurum verisi girmeyin.
+
+## Eşleşmeden sonra
+
+PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri yalnızca güvendiğiniz telefon için açın. Eşleşme kodunu mesajla paylaşmayın.
+
+* **Ana ekranı telefonla paylaş** seçildiğinde telefonda Bilgisayarım → Ana ekranı izle kullanılabilir. PC'nin ana monitörü, bildirimler dahil, en fazla 1280×720 görüntülerle saniyede yaklaşık iki kez yenilenir. Hassas pencereleri önce kapatın. İzni kaldırmak yeni kareleri keser. Telefon penceresini kapatmak görüntü isteğini sonlandırır. Ses ve uzaktan tıklama yoktur.
+* **PC modeli** açıldığında Bilgisayarım → PC modeline sor yerel Ollama'ya gider. Model yanıtı beklenirken aynı oturumdaki diğer istekler bekler.
+* **Ortak notu oku/yaz** tek bir ayrı notu paylaşır. Windows'ta Ortak not düğmesini kullanın. Android'de “ortak not” ile çevrimdışı taslak kaydedin. Bilgisayarım menüsünden almayı veya göndermeyi seçin. Boş metin notu siler. Çakışmada PC sürümünü alın veya taslağınızı yeniden onaylayın. Kişisel notlar aktarılmaz.
+* **Arıza raporunu Excel’e aktar** Android kayıtlarını önizleme sonrası PC'ye gönderir. İçeriği ve kayıt konumunu kontrol edin. Her gönderim en fazla 4000 karakterdir. Otomatik kurum sistemi erişimi yoktur.
+
+## Yeni komutlar
+
+| Cihaz | Kullanım |
+|---|---|
+| İkisi | “modelleri listele” yerel Ollama model adlarını, boyutları ve bildirilen özetleri gösterir. Dosyaları bağımsız olarak doğrulamaz. |
+| İkisi | “rutin sabah=saat kaç;sesi yükselt” ile kaydedin. “rutin sabah” ile çalıştırın. “rutinleri listele” kayıtları gösterir. Aynı adla tekrar tanımlayarak düzenleyin. |
+| İkisi | “posta yaz kisi@example.org Merhaba” taslak açar. “çevir İngilizceye günaydın” yerel model kullanır. |
+| Android | “reels kaydır 15”, “shorts kaydır 10”, “tiktok kaydır 20”, “facebook kaydır 30”. Erişilebilirlik ve bildirim izni gereklidir. 5–120 saniye, en fazla 30 hareket veya 10 dakika. Bildirime dokunun veya “kaydırmayı durdur” deyin. Uygulama/pencere değişim olayı durdurur. Aynı pencere içindeki sekme değişikliği fark edilmeyebilir. Video sonu algılanmaz. |
+| Android | “uygulama izinlerini aç”, “pil optimizasyonunu aç”, “görseli yorumla”. Fotoğraf veya ekran görüntüsünü kendiniz seçin. |
+| Windows | “ekran görüntüsü al”, “ekranı yorumla”, “hafif mod”, “normal mod”, “hatırlat 15 Toplantı”. Hatırlatmalar kapanışta silinir. |
+| Windows | “fare sağa”, “sol tık”, “pencere değiştir”, “yeni sekme”, “aşağı kaydır”, “kopyala”. Onay sonrası üç saniye içinde hedef pencereye geçin. Girdi o anda etkin olan pencereye gider. |
+| Windows | “youtube ara müzik”, “sonraki şarkı”, “oynat duraklat”, “ağ ayarlarını aç”. |
+| Windows | “bilgisayarı kapat” ve “bilgisayarı yeniden başlat” onaydan 60 saniye sonra uygulanır. Sayaç sırasında JARVIS penceresinde Esc veya “kapatmayı iptal et” kullanın. |
+
+Görsel yorumlama için ilgili cihazda Ollama uyumlu yerel sunucu ve gemma3:4b gerekir. Windows'ta `ollama pull gemma3:4b` ile indirilebilir. JARVIS_VISION_MODEL ile başka görsel model seçilebilir. [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms) geçerlidir. Model kurulumları ayrıca depolama ve bellek gerektirir.
+
+## Android çevrimiçi sohbet
+
+“sağlayıcı ayarları” ile güvenilir bir HTTPS Chat Completions adresi, model ve API anahtarı girin. Anahtar Android Keystore ile şifrelenir. Adres sorgu parametresi içeremez. Yalnızca Bearer kimlik doğrulaması ve SSE akışı desteklenir. “bağlantını kontrol et” gerçek bir istek gönderir. “çevrimiçi Bugün için bir plan öner” ile mesaj gönderin. Her istek hedef ve metin onayından geçer. Ücret sağlayıcının tarifesine bağlıdır. Durdur düğmesi akışı keser, gerçekleşen ücretleri geri almaz. “yeniden dene” yeni bir istek gönderir. Not ve görüntüler otomatik gönderilmez.

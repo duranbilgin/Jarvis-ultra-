@@ -14,7 +14,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r windows/requirements.txt
       - run: gradle -p android testDebugUnitTest assembleDebug
+        env:
+          JARVIS_FIXTURE: ${{ github.workspace }}/windows/interop_fixture.py
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android

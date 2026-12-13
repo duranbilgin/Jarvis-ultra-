@@ -4,6 +4,27 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import org.json.*;
 public final class LocalAssistant {
+ public static String models(){
+    HttpURLConnection c=null;
+    try{
+        c=(HttpURLConnection)new URL("http://127.0.0.1:11434/api/tags").openConnection(Proxy.NO_PROXY);
+        c.setInstanceFollowRedirects(false);c.setConnectTimeout(4000);c.setReadTimeout(4000);
+        ByteArrayOutputStream output=new ByteArrayOutputStream();
+        try(InputStream in=c.getInputStream()){
+            byte[] buf=new byte[4096];int n;
+            while((n=in.read(buf))!=-1){if(output.size()+n>1048576)return "Liste çok büyük.";output.write(buf,0,n);}
+        }
+        JSONArray items=new JSONObject(output.toString("UTF-8")).getJSONArray("models");
+        StringBuilder result=new StringBuilder();
+        for(int i=0;i<items.length();i++){
+            JSONObject model=items.getJSONObject(i);
+            result.append(model.getString("name")).append(" • ").append(model.getLong("size")/1048576)
+                  .append(" MiB • ").append(model.getString("digest")).append("\n");
+        }
+        return result.length()==0?"Kurulu model yok.":result.toString();
+    }catch(Exception e){return "Yerel model listesi alınamadı.";}
+    finally{if(c!=null)c.disconnect();}
+ }
  public static String chat(String text){return ask(text,null);}
  public static String ask(String text,String image){
  HttpURLConnection c=null;

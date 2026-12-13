@@ -6,7 +6,9 @@ Otomatik kapsam Windows komutları, tanılama, taklit model yanıtı, dört belg
 
 Cihaz testi için iki uçta işletim sistemi, cihaz modeli, uygulama sürümü, izinler ve gözlenen sonucu kaydedin. README eşleştirme adımlarını uygulayın. Word dosyalarının SHA-256 değerlerini karşılaştırın. Ayar isteğini önce reddedip sonra onaylayın. Bağlantıyı kesin, iki cihazda saati sorun, eski kodu tekrar deneyin. Beklenen sonuç yerel komutların çalışması ve eski kodun reddedilmesidir. Yeni oturumda aynı içeriğin yeni görev olarak kaydedilebildiğini dikkate alın.
 
-Ortak açık maddeler arasında canlı ekran, karşılıklı giriş ve ses, farklı ağlar, silme eşitlemesi, model dağıtımı, imzalı güncelleme ve geri dönüş bulunur.
+PC ana ekranı Android’den düşük kare hızında izlenebilir. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, farklı ağlar, çoklu kayıt eşitlemesi, model dağıtımı, imzalı güncelleme ve geri dönüş açıktır.
+
+Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerini ayrı ayrı reddedin ve açın. PC’de izin iptalinden sonra yeni görüntü alınamadığını doğrulayın. İki cihazda ortak notu farklı düzenleyin, telefonun değişikliği onaysız ezmediğini kontrol edin. Zamanlı kaydırmada uygulamadan çıkın ve artık hareket olmadığını doğrulayın. Ücretli sağlayıcı testi için yalnızca kendi izinli test hesabınızı kullanın. Bu cihaz ve servis kontrolleri henüz gerçekleştirilmedi.
 
 ## Android
 
@@ -20,7 +22,7 @@ Ortak açık maddeler arasında canlı ekran, karşılıklı giriş ve ses, fark
 | 6. Arama ve rehber | Kısmi |
 | 7. WhatsApp | Kısmi |
 | 8. Instagram | Kısmi |
-| 9. Reels, Shorts ve TikTok | Açık |
+| 9. Reels, Shorts ve TikTok | Kısmi |
 | 10. YouTube | Kısmi |
 | 11. Müzik ve medya | Kısmi |
 | 12. Genel uygulama kontrolü | Kısmi |
@@ -29,43 +31,43 @@ Ortak açık maddeler arasında canlı ekran, karşılıklı giriş ve ses, fark
 | 15. Sistem ayarları | Kısmi |
 | 16. Pil ve performans | Kısmi |
 | 17. Bluetooth ve kulaklık | Kısmi |
-| 18. Kamera ve görsel yapay zekâ | Açık |
-| 19. Ekran zekâsı | Açık |
+| 18. Kamera ve görsel yapay zekâ | Kısmi |
+| 19. Ekran zekâsı | Kısmi |
 | 20. Kamera komutları | Kısmi |
 | 21. Takvim, alarm ve hatırlatıcı | Kısmi |
-| 22. Akıllı otomasyon | Açık |
-| 23. Özel komut oluşturma | Açık |
+| 22. Akıllı otomasyon | Kısmi |
+| 23. Özel komut oluşturma | Kısmi |
 | 24. Proaktif asistan | Açık |
 | 25. Konum ve navigasyon | Kısmi |
 | 26. İnternet araştırması | Kısmi |
 | 27. Dosya yönetimi | Kısmi |
 | 28. Belge sistemi | Kısmi |
-| 29. Hastane teknik hizmetler modu | Açık |
-| 30. E-posta | Açık |
-| 31. Çeviri | Açık |
+| 29. Hastane teknik hizmetler modu | Kısmi |
+| 30. E-posta | Kısmi |
+| 31. Çeviri | Kısmi |
 | 32. Çevrimdışı çalışma | Kısmi |
-| 33. Hibrit mimari | Açık |
+| 33. Hibrit mimari | Kısmi |
 | 34. Hata yönetimi | Kısmi |
 | 35. Ana ekran | Kısmi |
 | 36. Çekirdek animasyonu | Kısmi |
 | 37. Çalışma durumları | Kısmi |
-| 38. Uygulama ekranları | Açık |
+| 38. Uygulama ekranları | Kısmi |
 | 39. Güvenlik | Kısmi |
 | 40. İzin yönetimi | Kısmi |
 | 41. Acil durum | Kısmi |
 | 42. Teknolojiler | Kısmi |
 | 43. Yazılım modülleri | Kısmi |
-| 44. HyperOS optimizasyonu | Açık |
+| 44. HyperOS optimizasyonu | Kısmi |
 | 45. Test ve kalite kontrol | Kısmi |
 | 46. Teslimat | Kısmi |
 | 47. Uygulanabilirlik | Açık |
 | 48. Kesin geliştirme talimatı | Açık |
 | 49. Ek geliştirme ve kabul hedefleri | Açık |
 | 50. Tek ekran ve kesintisiz sohbet | Kısmi |
-| 51. Çevrimiçi sağlayıcı bağlantısı | Açık |
-| 52. Reels ve evrensel kaydırma motoru | Açık |
+| 51. Çevrimiçi sağlayıcı bağlantısı | Kısmi |
+| 52. Reels ve evrensel kaydırma motoru | Kısmi |
 | 53. Komut yürütme sözleşmesi | Kısmi |
-| 54. Yerel model ve kaynak yönetimi | Açık |
+| 54. Yerel model ve kaynak yönetimi | Kısmi |
 | 55. Arka plan yaşam döngüsü | Kısmi |
 | 56. Bütünleşik kabul ve teslimat | Açık |
 | 57. Nihai kabul kararı | Açık |
@@ -76,45 +78,45 @@ Ortak açık maddeler arasında canlı ekran, karşılıklı giriş ve ses, fark
 | 1. Projenin amacı ve kesin geliştirme talimatı | Kısmi |
 | 2. Temel sistem gereksinimleri | Açık |
 | 3. Gelişmiş yapay zekâ motoru | Kısmi |
-| 4. Çoklu yapay zekâ motoru | Açık |
+| 4. Çoklu yapay zekâ motoru | Kısmi |
 | 5. Türkçe ses tanıma | Kısmi |
 | 6. Türkçe seslendirme | Kısmi |
 | 7. Sesli uyandırma | Açık |
 | 8. Kalıcı hafıza ve öğrenme | Kısmi |
 | 9. Kesintisiz sohbet ve komut | Kısmi |
-| 10. Bilgisayar güç yönetimi | Açık |
-| 11. Evrensel fare kontrolü | Açık |
-| 12. Evrensel klavye kontrolü | Açık |
-| 13. Pencere ve masaüstü yönetimi | Açık |
+| 10. Bilgisayar güç yönetimi | Kısmi |
+| 11. Evrensel fare kontrolü | Kısmi |
+| 12. Evrensel klavye kontrolü | Kısmi |
+| 13. Pencere ve masaüstü yönetimi | Kısmi |
 | 14. Program kontrol sistemi | Kısmi |
 | 15. Windows ayarları | Kısmi |
-| 16. Ekranı görme ve anlama | Açık |
-| 17. Ekran görüntüsü ve kayıt | Açık |
+| 16. Ekranı görme ve anlama | Kısmi |
+| 17. Ekran görüntüsü ve kayıt | Kısmi |
 | 18. Canlı ekran üzerinden işlem | Açık |
 | 19. Kamera ve görsel yapay zekâ | Açık |
-| 20. Tarayıcı kontrolü | Açık |
+| 20. Tarayıcı kontrolü | Kısmi |
 | 21. İnternet araştırma motoru | Kısmi |
-| 22. Reels, TikTok ve Shorts | Açık |
-| 23. YouTube ve medya | Açık |
-| 24. WhatsApp ve mesajlaşma | Açık |
-| 25. E-posta yönetimi | Açık |
+| 22. Reels, TikTok ve Shorts | Kısmi |
+| 23. YouTube ve medya | Kısmi |
+| 24. WhatsApp ve mesajlaşma | Kısmi |
+| 25. E-posta yönetimi | Kısmi |
 | 26. Dosya yönetimi | Kısmi |
 | 27. Word belge sistemi | Kısmi |
 | 28. Excel yönetim sistemi | Kısmi |
 | 29. PDF yönetimi | Kısmi |
 | 30. PowerPoint ve diğer dosyalar | Kısmi |
 | 31. Donanım analizi | Kısmi |
-| 32. Performans optimizasyonu | Açık |
+| 32. Performans optimizasyonu | Kısmi |
 | 33. Arıza tespit sistemi | Kısmi |
-| 34. Ağ ve internet yönetimi | Açık |
+| 34. Ağ ve internet yönetimi | Kısmi |
 | 35. Ortak JARVIS sistemi | Kısmi |
 | 36. Telefondan bilgisayar kontrolü | Kısmi |
 | 37. Bilgisayardan telefon kontrolü | Kısmi |
-| 38. Cihazlar arası ortak hafıza | Açık |
+| 38. Cihazlar arası ortak hafıza | Kısmi |
 | 39. Güvenli uzaktan bağlantı | Kısmi |
-| 40. Akıllı otomasyon | Açık |
-| 41. Makro ve işlem kaydı | Açık |
-| 42. Alarm, takvim ve hatırlatıcı | Açık |
+| 40. Akıllı otomasyon | Kısmi |
+| 41. Makro ve işlem kaydı | Kısmi |
+| 42. Alarm, takvim ve hatırlatıcı | Kısmi |
 | 43. Proaktif asistan | Açık |
 | 44. Hastane teknik hizmetler modülü | Kısmi |
 | 45. Kurumsal arıza takip sistemi | Kısmi |
@@ -125,7 +127,7 @@ Ortak açık maddeler arasında canlı ekran, karşılıklı giriş ve ses, fark
 | 50. İnternetsiz çalışma | Kısmi |
 | 51. Yazılım teknolojileri | Kısmi |
 | 52. Ana yazılım modülleri | Kısmi |
-| 53. Düşük donanımlı bilgisayar optimizasyonu | Açık |
+| 53. Düşük donanımlı bilgisayar optimizasyonu | Kısmi |
 | 54. Güvenlik sistemi | Kısmi |
 | 55. Acil durdurma | Kısmi |
 | 56. Hata yönetimi | Kısmi |

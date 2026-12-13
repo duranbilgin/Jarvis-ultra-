@@ -1,6 +1,6 @@
 package com.jarvis.ultra;
 
-import android.util.Base64;
+import java.util.Base64;
 import org.json.JSONObject;
 import java.io.*;
 import java.net.*;
@@ -20,8 +20,8 @@ final class Bridge {
         String[] parts = code.trim().split("/", 2);
         if (!parts[0].matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) throw new IOException();
         host = InetAddress.getByName(parts[0]);
-        if (!host.isSiteLocalAddress()) throw new IOException();
-        key = Base64.decode(parts[1], Base64.NO_WRAP);
+        if (!host.isSiteLocalAddress() && !host.isLoopbackAddress()) throw new IOException();
+        key = Base64.getDecoder().decode(parts[1]);
         if (key.length != 32) throw new IOException();
     }
 
@@ -53,7 +53,7 @@ final class Bridge {
             socket.connect(new InetSocketAddress(host, 47821), 4000);
             socket.setSoTimeout("chat".equals(op)?100000:8000);
             OutputStream out = socket.getOutputStream();
-            out.write(Base64.encode(packet.toByteArray(), Base64.NO_WRAP));
+            out.write(Base64.getEncoder().encode(packet.toByteArray()));
             out.write(10);
             BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
             packet.reset();
@@ -62,12 +62,12 @@ final class Bridge {
                 if (b < 0 || packet.size() >= 524288) throw new IOException();
                 packet.write(b);
             }
-            byte[] reply = Base64.decode(packet.toByteArray(), Base64.NO_WRAP);
+            byte[] reply = Base64.getDecoder().decode(packet.toByteArray());
             byte[] plain = cipher(Cipher.DECRYPT_MODE, reply, "response")
                     .doFinal(reply, 12, reply.length - 12);
             JSONObject result = new JSONObject(new String(plain, StandardCharsets.UTF_8));
             if (closed || !id.equals(result.getString("id"))) throw new IOException();
-            if ("pair".equals(op)) key = Base64.decode(result.getString("key"), Base64.NO_WRAP);
+            if ("pair".equals(op)) key = Base64.getDecoder().decode(result.getString("key"));
             return result;
         } finally { active = null; }
     }

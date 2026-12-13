@@ -10,7 +10,7 @@ import subprocess
 import threading
 import os
 from commands import execute
-from assistant import chat
+from assistant import chat, models
 from core import Core
 from update_check import check
 from diagnostics import report
@@ -134,6 +134,9 @@ def submit(event=None):
         stop()
         return
     cmd=normalize(text)
+    if cmd.startswith(('whatsapp mesaj ', 'posta yaz ')):
+        if not messagebox.askyesno('Taslağı aç','Alıcı ve içerik ilgili uygulamaya aktarılacak.\n'+text,default='no'):
+            return
     if cmd == 'kapatmayı iptal et':
         job = scheduled.pop('power',None)
         if job:
@@ -161,6 +164,10 @@ def submit(event=None):
             append('Üç saniye sonra uygulanacak. İptal için Esc.')
             queue_steps([text], token, 3000)
             return
+    if cmd in ('hafif mod','normal mod'):
+        core.interval = 150 if cmd=='hafif mod' else 40
+        append('Animasyon aralığı: '+str(core.interval)+' ms')
+        return
     if cmd.startswith('rutin ') or cmd=='rutinleri listele':
         result=routine(cmd)
         if isinstance(result,list):
@@ -188,8 +195,8 @@ def submit(event=None):
                 append('Silme doğrulanamadı.')
         return
     core.set_state('İŞLİYOR')
-    if text.lower().strip() in ('güncellemeleri kontrol et','sistem analizi yap','kendini analiz et'):
-        task={'güncellemeleri kontrol et':check,'sistem analizi yap':report,'kendini analiz et':improvement_plan}[text.lower().strip()]
+    if text.lower().strip() in ('modelleri listele','güncellemeleri kontrol et','sistem analizi yap','kendini analiz et'):
+        task={'modelleri listele':models,'güncellemeleri kontrol et':check,'sistem analizi yap':report,'kendini analiz et':improvement_plan}[text.lower().strip()]
         def update_worker():
             try: answer=task()
             except Exception as exc:

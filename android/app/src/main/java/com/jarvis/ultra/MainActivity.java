@@ -325,6 +325,15 @@ public class MainActivity extends Activity {
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
  return;
  }
+ if(normalized.equals("modelleri listele")){
+    final int token=++generation;
+    new Thread(()->{
+        String result=LocalAssistant.models();
+        runOnUiThread(()->{if(token==generation&&!isDestroyed())log.append(result+"\n");});
+    }).start();
+    return;
+ }
+ if(normalized.startsWith("çevir ")){runCommand("sohbet Şu çeviri isteğini yerine getir: "+s.substring(6));return;}
  if(normalized.equals("sağlayıcı ayarları")){configureOnline();return;}
  if(normalized.equals("bağlantını kontrol et")){onlineChat("Türkçe olarak yalnızca Merhaba yaz.");return;}
  if(normalized.equals("yeniden dene")){onlineChat(lastPrompt);return;}

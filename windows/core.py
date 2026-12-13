@@ -5,8 +5,9 @@ import time
 class Core(tk.Canvas):
     def __init__(self,parent):
         super().__init__(parent,height=210,bg='#071522',highlightthickness=0)
+        self.interval=40
         self.state='HAZIR'
-        self.after(40,self.tick)
+        self.after(self.interval,self.tick)
     def set_state(self,state):
         self.state=state
     def tick(self):
@@ -22,4 +23,4 @@ class Core(tk.Canvas):
             a=i*math.pi/24
             self.create_line(x+r*math.cos(a),y+r*math.sin(a),x+(r+5)*math.cos(a),y+(r+5)*math.sin(a),fill='#226c99')
         self.create_text(x,y,text=self.state,fill='#d4ffff',font=('Segoe UI',12,'bold'))
-        self.after(40,self.tick)
+        self.after(self.interval,self.tick)
