@@ -96,3 +96,36 @@ Metin modelinden gelen diğer yanıtlar hata içerebilir. Ayrı çevrimiçi sağ
 * Menü → Sürekli sesli sohbet, seslendirme bittikten sonra uygulama öndeyken mikrofonu yeniden açar. Durdur ile kapatın. Ses hızı ve hazır durumundaki çekirdek rengi menüden değişir.
 * Menü → Belgeden metin al, seçilen görüntüde Latin alfabesini çevrimdışı tanır. En fazla 4000 karakter gösterir. Kamerayla oku, sistem kamerasından küçük önizleme alır. Bu önizlemeyi ve Ekranı yorumla seçeneğiyle onaylanan tek kareyi yorumlamak için telefonda Ollama ve gemma3:4b gerekir. Görsel yanıtlar otomatik komut olarak çalışmaz.
 * “Çalışma modunu başlat” onaydan sonra telefonda saat, pil ve bellek bilgilerini gösterir ve takvimi açar. Windows’ta saat ve disk bilgilerini gösterir, Dosya Gezgini ile Not Defteri’ni açar. İki cihazda ayrı çalışır.
+
+### Dosya ve pano aktarımı
+
+Android ile Windows uygulamasını birlikte güncelleyin ve eşleştirin. Her yönde bir öğe bekleyebilir. İzin verilen boyutlar dosya için 1 bayt–16 MiB, UTF-8 metin için 1 bayt–64 KiB. Büyük belgelerde aktarımın bitmesini bekleyin.
+
+* Windows → Android için Telefonum bölümünde **Dosya sun** veya **Pano sun** seçin. Android'de Bilgisayarım → PC’den dosya veya pano al seçeneğini kullanın. Pano önizlemesini kontrol edin. Dosya için Android kayıt konumunu seçin.
+* Android → Windows için Bilgisayarım → PC’ye dosya gönder veya Panoyu PC’ye gönder seçin. Windows’ta Telefonum → Geleni al ile yeni bir dosya adı seçin veya pano değişimini onaylayın.
+* Windows’taki **Aktarımı temizle** iki yöndeki bekleyen içerikleri kaldırır. Paylaşılan dosya oturum sonuna veya temizlenene kadar tekrar alınabilir. Aktarımlar kendiliğinden açılmaz. Kaydedilen dosya, sistem panosu ve pano geçmişi uygulamanın dışında kalır. Parolaları ve özel bilgileri paylaşmayın.
+* Ekran akışında geçici ağ kopması durumunda oturum süresi içinde iki yeniden bağlantı denemesi yapılır. O sırada iletilen tıklama veya yazının ulaşıp ulaşmadığını ekrandan kontrol edin. Girdi yeniden gönderilmez. Dosya aktarımı otomatik devam etmez.
+
+### Geçmiş, yedek ve yerel belgeler
+
+* Android Menü → Sohbet geçmişi altında isteğe bağlı kayıt, görüntüleme ve silme bulunur. En fazla 20 gömülü model turu kaydedilir. Yanıt başına 2000 karakter sınırı vardır. Windows Araçlar → Geçmişi aç sonraki 50 metin sohbetini saklar. Geçmişi sil kaydı kapatır. Modeller tüm arşivi aynı anda kullanmaz.
+* Android Menü → Şifreli yedek, seçilen konuma .jva dosyası yazar. En az 12 karakterli benzersiz bir parola seçin ve güvenli yerde saklayın. Parola olmadan kurtarma yoktur. Notlar, kişisel tercihler, atölye, arıza kayıtları, sohbetler ve ortak not desteklenir. Geri yüklerken bir seferde bir bölüm seçilir. Bu bölümün önceki içeriği değiştirilir.
+* Windows Araçlar → Şifreli yedek ile yeni bir .jvw dosyası oluşturun. Notlar, atölye ve kayıtlı sohbetler aynı Windows profiline bağlı DPAPI ile korunur. Profil silinirse erişim kaybolabilir. Yedeği geri yükle, dosyada bulunan bölümleri onay sonrası değiştirir. Android ve Windows yedek dosyaları birbirine aktarılamaz.
+* Araçlar → Belgeyi oku ile Windows’ta PDF (ilk 10 sayfa), DOCX (paragraflar), XLSX (etkin sayfanın ilk 150 satır ve 20 sütunu), PPTX, UTF-8 TXT veya CSV önizlemesi alın. Dosya boyutu en fazla 16 MiB, önizleme 8000 karakterdir. Belgeyi özetle ilk 650 karakteri yerel modele verir. Taranmış PDF'ler için OCR uygulanmaz.
+
+### Atölye ve cihazlar
+
+Android Menü → Atölye ve görevler ile Windows Araçlar menüsünde örnek komutlar bulunur. İki cihaz kendi kayıtlarını tutar. Personel adı kayıt içindir, mesaj gönderilmez.
+
+| Komut | İşlem |
+|---|---|
+| stok gir ampul;12;25,50 | Ampul adedini 12 ve birim fiyatını 25,50 TL olarak ayarlar. Aynı adın eski değerini değiştirir. |
+| stok listesi | Kalem ve toplam maliyetleri gösterir. |
+| görev ata Ayşe;Filtre bakımı;2027-01-20 | Yerel görev oluşturur. |
+| görev tamamla 1 | İlk görevi tamamlandı olarak işaretler. |
+| günlük plan / haftalık plan / aylık plan | Gecikenleri ve bugün dahil sırasıyla 1, 7 veya 30 güne kadar açık görevleri gösterir. |
+| görevleri listele | Tüm görevleri getirir. |
+
+Windows'ta **Atölye raporu** yerel veriyi Excel'e aktarır. Android'de Bilgisayarım → Atölye Excel raporu, telefon kayıtlarını inceleme sonrası eşleşen PC'ye gönderir. Gönderim sınırı 4000 karakterdir. Excel çıktıları şifresizdir.
+
+Android ana ekranında JARVIS hızlı erişim bileşeni plan ve stok komutlarını hazırlar. Gönder'e dokunarak çalıştırın. Menü → PC’yi uyandır, bilgisayarın Ethernet MAC adresine aynı ağ üzerinden Wake-on-LAN paketi yollar. Bilgisayarın BIOS ve ağ kartı desteği gerekir. Son kullanılan MAC adresi telefonda tutulur. Açılma doğrulanmaz.
