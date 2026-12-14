@@ -75,3 +75,11 @@ Her iki cihazda “hatırlat 15 Toplantı” örneğindeki sayı dakikadır. Win
 “Kamerayı aç” sistem kamerasını açmayı ister. Fotoğrafı kaydettikten sonra “görseli yorumla” ile dosyayı seçin. Görsel modele yalnızca seçilen dosya gönderilir. Kritik bakım kararlarını model yanıtına dayanarak vermeyin.
 
 Android'de “yetenekler” komutu mikrofon, bildirim ve kaydırma durumlarını sorgular. “mobil veriyi kapat” işlemini ağ ayarlarından elle tamamlayın. Sistem kısıtları, erişilebilirlik ve HyperOS sürümü nedeniyle uygulamalar arasında davranış farkı olabilir.
+
+## Hareket ve kaynaklar
+
+Android ana ekranındaki küre hazır, dinleme, düşünme, onay ve konuşma durumlarına tepki verir. Telefonun ses tanıma hizmeti düzey bilgisi sağlarsa dalga mikrofona uyar. Menü → Hareketi azalt ile hareketi kapatabilirsiniz. Pil tasarrufu açıkken yenileme hızı azalır. Windows'ta “hafif mod” ve “normal mod” komutları çizim sıklığını değiştirir. CPU ve RAM çizgileri gerçek kullanım örneklerini gösterir.
+
+“Aras Bulut İynemli kimdir?” gibi tanınan kişi sorularında önce sekiz kısa kayıt içeren çevrimdışı dizin kullanılır. Dizin Türkçe Vikipedi'deki aynı başlıklı maddelerden derlenen olgulara dayanır. Yerel kayıtta başlık yoksa uygun adlar için ağ sorgusu öncesinde izin istenir. Onaylanan başlık Türkçe Vikipedi'ye gönderilir. Başlık eşleşmezse, anlam ayrımı sayfası gelirse veya ağ yoksa bilgi doğrulanamadığı belirtilir. PC'ye yönlendirilen sorularda otomatik ağ sorgusu yapılmaz. Çevrimiçi alıntıların kaynağı [Türkçe Vikipedi](https://tr.wikipedia.org/) yazarlarıdır. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) geçerlidir. Uzun özetler 700 karakterle sınırlıdır.
+
+Metin modelinden gelen diğer yanıtlar hata içerebilir. Ayrı çevrimiçi sağlayıcıya elle gönderilen sorular bu kaynak denetiminden geçmez. Temel hesaplar ondalık sayıları, parantezleri ve işlem önceliğini destekler. Örnek komutlar “2+3*4” ve “1,25 artı 1,5”.

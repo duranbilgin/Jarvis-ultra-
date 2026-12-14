@@ -10,6 +10,7 @@ import subprocess
 import threading
 import embedded
 import people
+from arithmetic import calculate
 import os
 from commands import execute
 from assistant import chat, models
@@ -39,13 +40,14 @@ style.configure('.',font=('Segoe UI',10),background='#06111f',foreground='#c8edf
 style.configure('TButton',background='#0c2232',bordercolor='#16647e',lightcolor='#0c2232',
                 darkcolor='#0c2232',padding=(8,3))
 style.map('TButton',background=[('active','#14546a'),('pressed','#13577b')])
+style.configure('Send.TButton',background='#60e1ff',foreground='#06243a',bordercolor='#64d6f7')
 style.configure('Stop.TButton',background='#49232d',foreground='#ffc4c7',bordercolor='#924958')
 style.configure('TEntry',fieldbackground='#0a2030',foreground='white',insertcolor='white',padding=7)
 style.map('TEntry',fieldbackground=[('readonly','#0a2030')])
 style.map('TCheckbutton',background=[('active','#133448')])
 header=ttk.Frame(root)
 header.pack(fill='x',padx=22,pady=(10,6))
-tk.Label(header,text='J.A.R.V.I.S.',fg='#60e5ff',bg='#06111f',font=('Segoe UI',21,'bold')).pack(side='left')
+tk.Label(header,text='J A R V I S',fg='#60e5ff',bg='#06111f',font=('Segoe UI',21,'bold')).pack(side='left')
 panel=Panel(root)
 ttk.Button(header,text='Telefonum',command=panel.show).pack(side='right')
 ttk.Label(header,textvariable=panel.summary).pack(side='right',padx=14)
@@ -71,7 +73,9 @@ def refresh():
     memory=psutil.virtual_memory()
     microphone_state='Dinliyor' if str(mic['state'])=='disabled' else 'Kapalı'
     count=sum(flag.get() for flag in panel.flags.values())
-    status.configure(text=f'Model\n{model}\n\nİşlemci   %{psutil.cpu_percent():.0f}\nRAM   %{memory.percent:.0f}\nDisk   {space:.1f} GiB boş\n\nMikrofon   {microphone_state}\nPC izinleri   {count} açık')
+    cpu=psutil.cpu_percent()
+    core.measure(cpu,memory.percent)
+    status.configure(text=f'Model\n{model}\n\nİşlemci   %{cpu:.0f}\nRAM   %{memory.percent:.0f}\nDisk   {space:.1f} GiB boş\n\nMikrofon   {microphone_state}\nPC izinleri   {count} açık')
     if space < 5 and not getattr(refresh,'warned',False):
         refresh.warned=True
         append('Düşük disk alanı. Büyük model indirmeden önce depolamayı kontrol edin.')
@@ -97,9 +101,16 @@ chat_head.pack(anchor='w',padx=24,pady=4)
 log=tk.Text(root,bg='#0c2232',fg='#d8f4ff',height=5,wrap='word',state='disabled',padx=12,pady=8,
             highlightthickness=1,highlightbackground='#16647e',relief='flat',font=('Segoe UI',11))
 log.pack(fill='both',expand=True,padx=22)
+log.tag_configure('JARVIS',foreground='#64ebff',font=('Segoe UI',10,'bold'))
+log.tag_configure('Siz',foreground='#c9acff',font=('Segoe UI',10,'bold'))
 def append(text):
     log.configure(state='normal')
-    log.insert('end',text+'\n')
+    who,separator,body=text.partition(': ')
+    if separator and who in ('Siz','JARVIS'):
+        log.insert('end',who+'  ·  ',who)
+        log.insert('end',body+'\n')
+    else:
+        log.insert('end',text+'\n')
     log.see('end')
     log.configure(state='disabled')
 history = []
@@ -111,6 +122,7 @@ lock = threading.Lock()
 def stop(event=None):
     global generation
     generation += 1
+    core.speaking=False
     embedded.stop()
     for job in scheduled.values():
         root.after_cancel(job)
@@ -142,10 +154,13 @@ def audio(token, args, timeout, **kwargs):
 
 def speech(text, token):
     env=dict(os.environ,JARVIS_TEXT=text)
+    root.after(0,lambda: token==generation and setattr(core,'speaking',True))
     try:
         audio(token, ['powershell.exe','-NoProfile','-Command',"Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $v=$s.GetInstalledVoices() | Where-Object {$_.VoiceInfo.Culture.Name -eq 'tr-TR'} | Select-Object -First 1; if($v){$s.SelectVoice($v.VoiceInfo.Name)}; $s.Speak($env:JARVIS_TEXT)"],env=env,creationflags=0x08000000,timeout=30)
     except Exception as exc:
         record('speech',exc)
+    finally:
+        root.after(0,lambda: token==generation and setattr(core,'speaking',False))
 def queue_steps(steps, token, delay):
     def step():
         if generation != token or not steps:
@@ -257,6 +272,12 @@ def submit(event=None):
             root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
+    result=calculate(text)
+    if result is not None:
+        append('JARVIS: '+result)
+        core.set_state('HAZIR')
+        threading.Thread(target=speech,args=(result,token),daemon=True).start()
+        return
     name=people.subject(text)
     if name and not cmd.startswith(('posta yaz ', 'whatsapp mesaj ', 'hatırla ', 'word oluştur ', 'pdf oluştur ', 'excel oluştur ', 'sunum oluştur ', 'arıza ekle ')):
         local=people.offline(name)
@@ -281,7 +302,7 @@ def submit(event=None):
         if not selected:
             core.set_state('HAZIR')
             return
-    if cmd.startswith(('sohbet ', 'çevir ', 'merhaba', 'selam', 'neden ', 'nasıl ', 'nedir ', 'kim ')) or cmd.endswith('?') or cmd in ('ekranı yorumla','görseli yorumla'):
+    if cmd.startswith(('sohbet ', 'çevir ', 'merhaba', 'selam', 'neden ', 'nasıl ', 'nedir ', 'kim ', 'hava durumu','hava nasıl','dolar kaç','euro kaç')) or cmd.endswith('?') or cmd in ('ekranı yorumla','görseli yorumla'):
         append('JARVIS: Düşünüyorum...')
         def ask():
             prompt=text[7:] if cmd.startswith('sohbet ') else text
@@ -378,7 +399,7 @@ mic=ttk.Button(controls,text='Türkçe sesli komut',command=listen)
 mic.pack(side='left')
 wake_button=ttk.Button(controls,text='Uyandırmayı dinle',command=wake)
 wake_button.pack(side='left')
-ttk.Button(controls,text='Komutu çalıştır',command=submit).pack(side='left')
+ttk.Button(controls,text='Gönder',command=submit,style='Send.TButton').pack(side='left')
 append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
 refresh()
 if sys.argv[1:] == ['--ui-test']:

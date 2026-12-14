@@ -1,6 +1,8 @@
 """Run only on a clean CI emulator. Never use a personal device."""
 from pathlib import Path
 import re
+from io import BytesIO
+from PIL import Image, ImageChops
 import subprocess
 import time
 from xml.etree import ElementTree as ET
@@ -33,6 +35,31 @@ def texts(nodes):
     return '\n'.join(n['text'] for n in nodes)
 
 
+def capture(name):
+    if 'com.jarvis.ultra' not in adb('shell','dumpsys','activity','top'):
+        raise RuntimeError('Expected the test app')
+    dest=Path('android/checks/screens')
+    dest.mkdir(exist_ok=True)
+    (dest/(name+'.png')).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20))
+
+
+def check_core():
+    def frame():
+        raw=subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20)
+        screen=Image.open(BytesIO(raw)).convert('RGB')
+        w,h=screen.size
+        return screen.crop((int(.3*w),int(.15*h),int(.7*w),int(.29*h)))
+    time.sleep(1.2)
+    start=frame()
+    for attempt in range(4):
+        time.sleep(.4)
+        changed=ImageChops.difference(start,frame()).convert('L').histogram()
+        if sum(changed[15:])>200:
+            print('Animated core OK',flush=True)
+            return
+    raise AssertionError('No motion detected in the center of the HUD')
+
+
 def tap(node):
     x,y,r,b=map(int,re.findall(r'\d+',node['bounds']))
     assert x<r and y<b
@@ -45,7 +72,9 @@ def send(command):
     adb('shell','input','text',command.replace(' ','%s'))
     keyboard=ui()
     for label in ['Mikrofon','Gönder','Durdur']:
-        assert any(n['text']==label for n in keyboard),label
+        button=next(n for n in keyboard if n['text']==label)
+        x,y,r,b=map(int,re.findall(r'\d+',button['bounds']))
+        assert 0<=x<r<=720 and 0<=y<b<=1520 and b-y>=75 and r-x>=95,label
     tap(next(n for n in keyboard if n['text']=='Gönder'))
 
 
@@ -59,6 +88,8 @@ try:
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
     adb('shell','am','start','-W','-n','com.jarvis.ultra/.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns))
+    check_core()
+    capture('dashboard')
     send('watsap ac')
     result=wait(lambda ns:'Uygulama bulunamadı' in texts(ns))
     assert 'sohbet watsap' not in texts(result)
@@ -69,6 +100,7 @@ try:
     send('Aras bulut iynemli kimdir')
     result=wait(lambda ns:'oyuncudur' in texts(ns) and 'Vikipedi' in texts(ns))
     assert 'şarkıcısıdır' not in texts(result)
+    capture('biography')
     print('Offline biography OK',flush=True)
     send('sohbet What is the capital of France')
     result=wait(lambda ns:'Paris' in texts(ns),300)

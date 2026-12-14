@@ -5,6 +5,9 @@ import embedded
 import people
 
 def chat(text, image=None, history=()):
+    if image is None and any(phrase in text.lower() for phrase in (
+            'hava durumu','hava nasıl','dolar kaç','euro kaç','altın fiyat','güncel kur','son dakika haber','maç sonucu')):
+        return 'Canlı veriyi doğrulayamıyorum. “İnternette ara” ile başlayarak arama yapabilirsin.'
     person = people.subject(text) if image is None else None
     if person:
         return people.offline(person) or people.MISSING

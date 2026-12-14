@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     }
     endMic();wake.stop();stopService(new Intent(this,WakeForegroundService.class));
     speechId++;if(ready)tts.stop();
-    Embedded.stop();generation++;
+    cancelOnline();Embedded.stop();generation++;
     core.setState("DİNLİYOR");
     Intent request=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
     request.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -263,8 +263,9 @@ public class MainActivity extends Activity {
  public void afterTextChanged(android.text.Editable s){
     int end=s.length();
     int from=Math.max(0,end-1600);
-    for(String prefix:new String[]{"JARVIS  ·","Siz  ·","Kaynak:"}){
-        int at=from+s.subSequence(from,end).toString().lastIndexOf(prefix);
+    String tail=s.subSequence(from,end).toString();
+    for(String prefix:new String[]{"JARVIS  ·","Siz  ·","Kaynak:","Yerel model  ·"}){
+        int at=from+tail.lastIndexOf(prefix);
         if(at<from||s.getSpans(at,at+prefix.length(),android.text.style.ForegroundColorSpan.class).length!=0)continue;
         int color=prefix.startsWith("J")?0xff5ce5ff:prefix.startsWith("S")?0xffb5a5ff:0xff63e7be;
         s.setSpan(new android.text.style.ForegroundColorSpan(color),at,at+prefix.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -560,7 +561,9 @@ public class MainActivity extends Activity {
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
 
  speechId++;if(ready)tts.stop();
- String normalized=s.toLowerCase(new Locale("tr","TR"));if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme ve seslendirme durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ generation++;Embedded.stop();core.setState("HAZIR");
+ String normalized=s.toLowerCase(Router.TR);
+ if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
@@ -633,7 +636,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed()||token!=generation)return;
                 core.setState("HAZIR");
-                log.append("JARVIS  ·  "+answer+"\n");
+                log.append("Yerel model  ·  "+answer+"\n");
                 speak(answer);
             });
         }).start();

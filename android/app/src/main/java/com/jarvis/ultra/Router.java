@@ -25,6 +25,8 @@ final class Router {
             if(app.equals("hesapmakinesi"))return "hesap makinesini aç";
             return app+" aç";
         }
+        if(lower.matches("bugün (ayın kaçı|hangi gün|tarih ne)|tarih ne"))return "bugünün tarihi";
+        if(lower.matches("(?:telefonun )?(?:ram|bellek) (?:durumu|ne kadar)"))return "ram durumunu söyle";
         if(lower.matches("(şarj|şarjım|pil|batarya)( yüzde)? (kaç|ne kadar)"))return "pil durumunu söyle";
         if(lower.matches("(saat kaç|saati söyle|saat kaç oldu)"))return "saat kaç";
         if(lower.equals("dur"))return "jarvis dur";
@@ -33,6 +35,8 @@ final class Router {
 
     static String reply(String text){
         String s=text.toLowerCase(TR).trim().replaceAll("[.!?]+$","");
+        if(s.matches(".*(hava durumu|hava nasıl|dolar kaç|euro kaç|altın fiyat|güncel kur|son dakika haber|maç sonucu).*"))
+            return "Canlı veriyi doğrulayamıyorum. ‘İnternette ara ’ ile başlayarak arama yapabilirsin.";
         if(s.matches("merhaba|selam|selam jarvis|günaydın|iyi akşamlar"))return "Merhaba! Ne yapmak istersin?";
         if(s.matches("sen kimsin|adın ne"))return "Ben JARVIS. Komutları cihazında çalıştırır, sorularını yanıtlarım.";
         if(s.matches("teşekkürler|teşekkür ederim|sağ ol"))return "Rica ederim.";
