@@ -6,7 +6,9 @@ Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümü
 
 ## Kurulum
 
-Normal push işlemleri test içindir. Paket yüklemeleri yalnızca elle başlatılan Jarvis build çalışmasında etkinleşir. Jarvis-Android test anahtarıyla imzalı debug APK'dır. Farklı derlemelerin test anahtarları değişebilir. Uygulamayı kaldırmak yerel verileri siler. Jarvis-Windows taşınabilir EXE, Jarvis-Installer kullanıcı hesabına kurulan MSI hedefidir. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
+[0.5.1 yayın paketleri, kurulum ve veri taşıma](YAYIN.md)
+
+Normal push derlemeleri geliştirici kontrolleri içindir. Manuel yayın sürecinde imzalanmış Android paketi Jarvis-Android-Release, Windows yükleyicisi Jarvis-Installer, taşınabilir Windows paketi Jarvis-Windows adını taşır. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
 
 * Android 8 ve üzeri, arm64-v8a veya x86_64. Mikrofon iznini yalnızca ses kullanacaksanız verin. Cihazda Türkçe çevrimdışı tanıma ve Android 12+ varsa YAMAÇ JARVIS dinleme kullanılabilir. Arka plan dinlemesi için bildirimleri etkinleştirin. HyperOS arka plan çalışmasını kesebilir. Erişilebilirlik ve bildirim okuma ayrı ve isteğe bağlıdır.
 * Windows 10/11 x64. Türkçe ses tanıma ve seslendirme sistemde kurulu motorlara bağlıdır. Esc ses işlemlerini ve PC oturumunu durdurur, bekleyen sohbet sonuçlarını gizler. Önceden açılan uygulamaları kapatmaz. Yerel model hesaplaması sürebilir.
