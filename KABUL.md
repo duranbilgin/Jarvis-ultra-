@@ -6,7 +6,7 @@ Otomatik kapsam Windows komutları, tanılama, taklit model yanıtı, dört belg
 
 Cihaz testi için iki uçta işletim sistemi, cihaz modeli, uygulama sürümü, izinler ve gözlenen sonucu kaydedin. README eşleştirme adımlarını uygulayın. Word dosyalarının SHA-256 değerlerini karşılaştırın. Ayar isteğini önce reddedip sonra onaylayın. Bağlantıyı kesin, iki cihazda saati sorun, eski kodu tekrar deneyin. Beklenen sonuç yerel komutların çalışması ve eski kodun reddedilmesidir. Yeni oturumda aynı içeriğin yeni görev olarak kaydedilebildiğini dikkate alın.
 
-PC ana ekranı Android’den düşük kare hızında izlenebilir. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, farklı ağlar, çoklu kayıt eşitlemesi, görsel model dağıtımı, imzalı güncelleme ve geri dönüş açıktır.
+PC ana ekranı Android’den 30 FPS hedefiyle izlenebilir. PC onayıyla tek yönlü giriş ve Tailscale adresleri desteklenir. Gerçek cihazlarda kare hızı ve farklı ağ testi bekliyor. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, çoklu kayıt eşitlemesi, görsel model dağıtımı, imzalı güncelleme ve geri dönüş açıktır.
 
 Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerini ayrı ayrı reddedin ve açın. PC’de izin iptalinden sonra yeni görüntü alınamadığını doğrulayın. İki cihazda ortak notu farklı düzenleyin, telefonun değişikliği onaysız ezmediğini kontrol edin. Zamanlı kaydırmada uygulamadan çıkın ve artık hareket olmadığını doğrulayın. Ücretli sağlayıcı testi için yalnızca kendi izinli test hesabınızı kullanın. Bu cihaz ve servis kontrolleri henüz gerçekleştirilmedi.
 
@@ -140,5 +140,5 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 
 - GitHub Actions Android birim testleri JVM üzerinde çalışır. Java istemci ile Python sunucusu geçici 127.0.0.1 bağlantısında eşleşme, belge metni, izinsiz istekler ve eski anahtar reddini sınar. HyperOS üzerinde APK kurulumu ve iki ayrı cihaz arasındaki bağlantı bu testin dışındadır.
 - Windows çalıştırıcısı paketlenmiş EXE'yi geçici veri diziniyle açar. DPAPI not ekleme, okuma, silme ve dört belge biçimini sınar. MSI kurma ve kaldırma geçici Windows çalıştırıcısında sınanır. Kullanıcı bilgisayarında kurulum, cihaz sürücüleri, GUI, Türkçe ses motoru ve kamera ayrı doğrulama gerektirir.
-- Ekran yorumlama ve hedef pencere onayı bağımsız işlemlerdir. Model herhangi bir tıklama üretemez. Fare ve klavye yalnızca Windows'taki yerel komutlarla çalışır. Modelin görüntü yorumunun doğruluğu değerlendirilmedi.
+- Ekran yorumlama ve hedef pencere onayı bağımsız işlemlerdir. Model herhangi bir tıklama üretemez. Telefondan fare ve klavye için bilgisayarda ayrıca izin gerekir. Modelin görüntü yorumunun doğruluğu değerlendirilmedi.
 - Kısmi satırlar birbirinden farklı miktarda iş içerir. Sayıları tamamlanma yüzdesi olarak kullanmayın. Tek bir koşulun bile açık kaldığı bölüm tam kabul almaz.
