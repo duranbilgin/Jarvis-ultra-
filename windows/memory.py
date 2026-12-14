@@ -58,3 +58,39 @@ def conversations(value=None):
         if row:
             import win32crypt
             return json.loads(win32crypt.CryptUnprotectData(row[0],None,None,None,1)[1].decode())
+
+
+def export_private(path):
+    import win32crypt,json,base64
+    with closing(connect()) as db:
+        tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        result={}
+        for name,column in [('notes','text'),('chat_cache','data'),('workshop','data')]:
+            if name in tables:
+                result[name]=[base64.b64encode(r[0]).decode() for r in db.execute(f'SELECT {column} FROM {name} ORDER BY id')]
+    payload=protect('JARVIS-WIN-1\n'+json.dumps(result))
+    if len(payload)>32*1024**2:
+        raise ValueError()
+    with open(path,'xb') as dest:
+        dest.write(payload)
+
+
+def restore_private(path):
+    import win32crypt,json,base64
+    with open(path,'rb') as source:
+        payload=source.read(32*1024**2+1)
+    if len(payload)>32*1024**2:
+        raise ValueError()
+    head,_,body=win32crypt.CryptUnprotectData(payload,None,None,None,1)[1].decode().partition('\n')
+    if head!='JARVIS-WIN-1':raise ValueError()
+    result=json.loads(body)
+    with closing(connect()) as db,db:
+        for name,column in [('notes','text'),('chat_cache','data'),('workshop','data')]:
+            if name not in result:continue
+            if name!='notes':
+                db.execute(f'CREATE TABLE IF NOT EXISTS {name}(id INTEGER PRIMARY KEY, data BLOB NOT NULL)')
+            db.execute(f'DELETE FROM {name}')
+            for n,item in enumerate(result[name],1):
+                blob=base64.b64decode(item,validate=True)
+                win32crypt.CryptUnprotectData(blob,None,None,None,1)
+                db.execute(f'INSERT INTO {name}(id,{column}) VALUES (?,?)',(n,blob))

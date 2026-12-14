@@ -13,6 +13,58 @@ public class MainActivity extends Activity {
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  private boolean reduced,conversation;
  private String previous="";
+ private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad"};
+ private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not"};
+ private void backup(android.net.Uri uri,boolean restore){
+    EditText pass=new EditText(this);
+    pass.setInputType(129);
+    pass.setHint("En az 12 karakter");
+    new android.app.AlertDialog.Builder(this).setTitle(restore?"Yedeği aç":"Şifreli Android yedeği")
+        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler ve ortak not. Parolanızı kaybederseniz yedek açılamaz.")
+        .setView(pass).setNegativeButton("İptal",null)
+        .setPositiveButton(restore?"Aç":"Kaydet",(d,i)->{
+            char[] password=pass.getText().toString().toCharArray();
+            pass.setText("");
+            if(password.length<12){log.append("En az 12 karakterlik parola gerekli.\n");return;}
+            new Thread(()->{
+                try{
+                    org.json.JSONObject payload=new org.json.JSONObject();
+                    if(restore){
+                        try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                            payload=new org.json.JSONObject(new String(Vault.open(password,in),"UTF-8"));
+                        }
+                        final org.json.JSONObject saved=payload;
+                        runOnUiThread(()->{
+                            if(isDestroyed()||isFinishing())return;
+                            choices("Geri yüklenecek bölümü seç",BACKUP_LABELS,k->{
+                                String key=BACKUP_KEYS[k];
+                                String value=saved.optString(key,"");
+                                if(value.isEmpty()||value.length()>64000){log.append("Bu bölüm boş veya geçersiz.\n");return;}
+                                new android.app.AlertDialog.Builder(this).setTitle(BACKUP_LABELS[k])
+                                    .setMessage("Bu bölümün mevcut içeriği yedekle değiştirilsin mi?")
+                                    .setNegativeButton("İptal",null).setPositiveButton("Geri yükle",(dialog,index)->{
+                                        try{
+                                            Notes.replace(this,key,value);
+                                            previous="";
+                                            log.append("Geri yüklendi • "+BACKUP_LABELS[k]+"\n");
+                                        }catch(Exception e){log.append("Geri yüklenemedi.\n");}
+                                    }).show();
+                            });
+                        });
+                    }else{
+                        for(String key:BACKUP_KEYS){
+                            if(getSharedPreferences(key,0).contains("encrypted")||getSharedPreferences(key,0).contains("notes"))
+                                payload.put(key,Notes.store(this,key,null));
+                        }
+                        byte[] encrypted=Vault.seal(password,payload.toString().getBytes("UTF-8"));
+                        try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(encrypted);}
+                        runOnUiThread(()->log.append("Şifreli yedek yazıldı.\n"));
+                    }
+                }catch(Exception e){runOnUiThread(()->log.append("Yedek işlemi başarısız. Parola, dosya ve depolamayı kontrol edin.\n"));}
+                finally{java.util.Arrays.fill(password,'\0');}
+            }).start();
+        }).show();
+ }
  private boolean historyEnabled(){
     return getSharedPreferences("appearance",0).getBoolean("rememberChat",false);
  }
@@ -331,7 +383,14 @@ public class MainActivity extends Activity {
     l.addView(panel);
     more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
         "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
-        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler"},i->{
+        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle"},i->{
+        if(i==25||i==26){
+            Intent document=new Intent(i==25?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType(i==25?"application/octet-stream":"*/*");
+            if(i==25)document.putExtra(Intent.EXTRA_TITLE,"Jarvis-Android.jva");
+            startActivityForResult(document,i==25?95:96);
+            return;
+        }
         if(i==24){
             String[] commands={"stok listesi","günlük plan","haftalık plan","aylık plan","görevleri listele","stok gir ampul;12;25,50","görev ata Ayşe;Filtre bakımı;2027-01-20","görev tamamla 1"};
             choices("Atölye",new String[]{"Stok ve maliyet","Bugün","7 gün","30 gün","Tüm görevler","Stok gir","Görev ata","Görev tamamla"},k->{
@@ -896,6 +955,7 @@ public class MainActivity extends Activity {
     speak(response);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==95||request==96){if(result==RESULT_OK&&data!=null&&data.getData()!=null)backup(data.getData(),request==96);return;}
  if(request==94){if(result==RESULT_OK&&data!=null&&data.getData()!=null)transfer(data.getData(),null);return;}
  if(request==91){if(result==RESULT_OK&&bridge!=null&&!busy)viewDesktop();return;}
  if(request==93){

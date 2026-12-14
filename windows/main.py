@@ -98,7 +98,7 @@ tools_menu=ttk.Menubutton(header,text='Araçlar')
 tools_menu.pack(side='right')
 tool_items=tk.Menu(tools_menu,tearoff=False,bg='#0c2232',fg='white')
 tools_menu.configure(menu=tool_items)
-for title in ('belgeyi oku','belgeyi özetle','geçmişi aç','geçmişi göster','geçmişi sil','stok listesi',
+for title in ('şifreli yedek','yedeği geri yükle','belgeyi oku','belgeyi özetle','geçmişi aç','geçmişi göster','geçmişi sil','stok listesi',
               'görevleri listele','günlük plan','haftalık plan','aylık plan','atölye raporu'):
     tool_items.add_command(label=title.capitalize(),command=lambda cmd=title:prepare(cmd))
 for title,example in [('Stok gir','stok gir ampul;12;25,50'),('Görev ata','görev ata Ayşe;Filtre bakımı;2027-01-20'),('Görev tamamla','görev tamamla 1')]:
@@ -219,6 +219,24 @@ def submit(event=None):
         stop()
         return
     cmd=normalize(text)
+    if cmd in ('şifreli yedek','yedeği geri yükle'):
+        from memory import export_private,restore_private
+        try:
+            if cmd=='şifreli yedek':
+                path=filedialog.asksaveasfilename(title='Yalnız aynı Windows hesabında açılır',defaultextension='.jvw',initialfile='Jarvis.jvw')
+                if path:
+                    export_private(path)
+                    append('Not, atölye ve kayıtlı sohbet yedeği yazıldı.')
+            else:
+                path=filedialog.askopenfilename(filetypes=[('Windows yedeği','*.jvw')])
+                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan not, sohbet ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
+                    restore_private(path)
+                    archive=conversations()
+                    history[:]=archive or []
+                    append('Yedek geri yüklendi.')
+        except Exception:
+            append('Yedek işlemi başarısız. Yeni dosya adı ve aynı Windows hesabı gerekli.')
+        return
     if cmd.startswith(('stok gir ','görev ata ','görev tamamla ')) or cmd in ('stok listesi','görevleri listele','günlük plan','haftalık plan','aylık plan','atölye raporu'):
         from workshop import workshop
         if cmd=='atölye raporu' and not messagebox.askyesno('Excel','Personel, görevler ve stoklar şifresiz Excel dosyasına yazılsın mı?',default='no'):

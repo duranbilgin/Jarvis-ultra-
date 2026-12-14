@@ -21,6 +21,7 @@ public class InteropTest {
             assertTrue(client.request("frame","").has("error"));
             Bridge video=client.channel();
             for(int i=0;i<3;i++)assertTrue(video.frame("").has("error"));
+            assertTrue(video.frame("drop").getBoolean("restored"));
             video.close();
             Bridge share=client.channel();
             byte[] payload=Transfers.download(share,Transfers.offer(share));

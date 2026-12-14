@@ -14,6 +14,14 @@ final class Notes {
     }
 
     static String store(Context context,String name,String add) throws Exception {
+        return save(context,name,add,false);
+    }
+
+    static void replace(Context context,String name,String value)throws Exception{
+        save(context,name,value,true);
+    }
+
+    private static synchronized String save(Context context,String name,String add,boolean replace) throws Exception {
         boolean pad=!name.equals("memory");
         SharedPreferences p = context.getSharedPreferences(name, 0);
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
@@ -33,7 +41,7 @@ final class Notes {
             c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
             value = new String(c.doFinal(Base64.decode(p.getString("encrypted", ""), 0)), StandardCharsets.UTF_8);
         }
-        if (add != null) value = pad?add: (value + "\n" + add).trim();
+        if (add != null) value = (pad||replace)?add: (value + "\n" + add).trim();
         if (value.length() > 64000) throw new java.io.IOException("Kapasite doldu");
         if (add != null || p.contains("notes")) {
             c.init(Cipher.ENCRYPT_MODE, key);

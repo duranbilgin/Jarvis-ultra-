@@ -17,6 +17,13 @@ def run():
         remember('Örnek')
         if recall() != ['Örnek']:
             raise RuntimeError('DPAPI')
+        from memory import export_private,restore_private
+        target=Path(folder)/'test.jvw'
+        export_private(target)
+        clear()
+        restore_private(target)
+        if recall()!=['Örnek']:
+            raise RuntimeError('Backup')
         clear()
         if recall():
             raise RuntimeError('clear')
