@@ -19,6 +19,8 @@ final class DesktopViewer extends Dialog {
     private boolean enabled;
     private String failure="";
     private int fps=-1;
+    private volatile int target=60;
+    private boolean firstFrame=true;
     private long started;
     private int frames;
 
@@ -61,6 +63,13 @@ final class DesktopViewer extends Dialog {
         root.addView(row);
         HorizontalScrollView bar=new HorizontalScrollView(activity);
         LinearLayout keys=new LinearLayout(activity);
+        Button speed=new Button(activity);
+        speed.setText("Hedef 60 FPS");
+        speed.setOnClickListener(v->{
+            target=target==60?90:target==90?120:target==120?30:60;
+            speed.setText("Hedef "+target+" FPS");
+        });
+        keys.addView(speed);
         add(keys,"Enter",()->queue("enter","",0,0));
         add(keys,"Sil",()->queue("backspace","",0,0));
         add(keys,"↑",()->queue("up","",0,0));
@@ -109,9 +118,9 @@ final class DesktopViewer extends Dialog {
 
     private void stream(Activity activity){
         started=SystemClock.elapsedRealtime();
+        long deadline=System.nanoTime();
         try{
             while(running){
-                long start=System.nanoTime();
                 String action=events.poll();
                 JSONObject result=link.frame(action==null?"":action);
                 if(result.has("error")){
@@ -126,6 +135,7 @@ final class DesktopViewer extends Dialog {
                 activity.runOnUiThread(()->{
                     if(!running)return;
                     screen.setImageBitmap(image);
+                    boolean changed=enabled!=result.optBoolean("control");
                     enabled=result.optBoolean("control");
                     if(!enabled)events.clear();
                     if(result.has("warning"))Toast.makeText(activity,result.optString("warning"),Toast.LENGTH_SHORT).show();
@@ -136,10 +146,13 @@ final class DesktopViewer extends Dialog {
                         frames=0;
                         started=SystemClock.elapsedRealtime();
                     }
-                    status.setText((enabled?"KONTROL • Dokun / basılı tut":"YALNIZ İZLEME")+"  •  "+(fps<0?"…":fps)+" FPS");
+                    if(firstFrame||changed||elapsed>=1000)status.setText((enabled?"KONTROL • Dokun / basılı tut":"YALNIZ İZLEME")+"  •  "+(fps<0?"…":fps)+" FPS");
+                    firstFrame=false;
                     rendering=false;
                 });
-                long delay=33333333L-(System.nanoTime()-start);
+                long now=System.nanoTime();
+                deadline=Math.max(now,deadline+1_000_000_000L/target);
+                long delay=deadline-now;
                 if(delay>0)Thread.sleep(delay/1000000,(int)(delay%1000000));
             }
         }catch(Exception e){

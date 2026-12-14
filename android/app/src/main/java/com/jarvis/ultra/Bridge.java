@@ -33,6 +33,8 @@ final class Bridge {
     }
     Bridge channel(){return new Bridge(this);}
     private BufferedInputStream stream;
+    private final SecureRandom random=new SecureRandom();
+    private final byte[] chunk=new byte[16384];
 
     void close() {
         closed = true;
@@ -59,7 +61,7 @@ final class Bridge {
         String id = UUID.randomUUID().toString();
         JSONObject req = new JSONObject().put("op", op).put("id", id).put("text", text);
         byte[] nonce = new byte[12];
-        new SecureRandom().nextBytes(nonce);
+        random.nextBytes(nonce);
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
         packet.write(nonce);
         packet.write(cipher(Cipher.ENCRYPT_MODE, nonce, "request")
@@ -78,7 +80,6 @@ final class Bridge {
             out.write(Base64.getEncoder().encode(packet.toByteArray()));
             out.write(10);
             packet.reset();
-            byte[] chunk=new byte[16384];
             while(true){
                 int n=stream.read(chunk);
                 if(n<=0 || packet.size()+n>524289)throw new IOException();

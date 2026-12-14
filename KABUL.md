@@ -6,7 +6,7 @@ Otomatik kapsam Windows komutları, tanılama, taklit model yanıtı, dört belg
 
 Cihaz testi için iki uçta işletim sistemi, cihaz modeli, uygulama sürümü, izinler ve gözlenen sonucu kaydedin. README eşleştirme adımlarını uygulayın. Word dosyalarının SHA-256 değerlerini karşılaştırın. Ayar isteğini önce reddedip sonra onaylayın. Bağlantıyı kesin, iki cihazda saati sorun, eski kodu tekrar deneyin. Beklenen sonuç yerel komutların çalışması ve eski kodun reddedilmesidir. Yeni oturumda aynı içeriğin yeni görev olarak kaydedilebildiğini dikkate alın.
 
-PC ana ekranı Android’den 30 FPS hedefiyle izlenebilir. PC onayıyla tek yönlü giriş ve Tailscale adresleri desteklenir. Gerçek cihazlarda kare hızı ve farklı ağ testi bekliyor. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, çoklu kayıt eşitlemesi, görsel model dağıtımı, imzalı güncelleme ve geri dönüş açıktır.
+PC ana ekranı Android’den 30–120 FPS hedefiyle izlenebilir. PC onayıyla tek yönlü giriş ve Tailscale adresleri desteklenir. Gerçek cihazlarda kare hızı ve farklı ağ testi bekliyor. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, çoklu kayıt eşitlemesi, görsel model dağıtımı, imzalı güncelleme ve geri dönüş açıktır.
 
 Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerini ayrı ayrı reddedin ve açın. PC’de izin iptalinden sonra yeni görüntü alınamadığını doğrulayın. İki cihazda ortak notu farklı düzenleyin, telefonun değişikliği onaysız ezmediğini kontrol edin. Zamanlı kaydırmada uygulamadan çıkın ve artık hareket olmadığını doğrulayın. Ücretli sağlayıcı testi için yalnızca kendi izinli test hesabınızı kullanın. Bu cihaz ve servis kontrolleri henüz gerçekleştirilmedi.
 

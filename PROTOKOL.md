@@ -8,7 +8,7 @@ Her isteğin yanıtı alınmadan sonraki istek gönderilmez. Ekran akışında b
 * word isteğinde text 1–4000 karakterdir. Sunucu yerel DOCX dosyasını kaydedip geri okur. file alanı Base64 dosya içeriğidir. İstemci dosya yolu belirleyemez. xlsx, pptx ve pdf aynı alanlarla çalışır. Oturumda toplam 99 belge isteği yapılabilir.
 * poll bekleyen tek ayar isteğini settings alanında UUID veya boş metin olarak döndürür. Telefon onayı gerekir. Serbest uygulama adı veya komut kabul edilmez.
 
-Oturum başına eşleşme dahil 32000 benzersiz görev sınırı vardır. Aynı id tekrar işlenmez. Hatalı istek bağlantıyı kapatır. Bağlantı koptuğunda PC kaydı tamamlanmış olabilir. Yeniden göndermeden önce kontrol edin. Oturumlar arası kalıcı kuyruk, otomatik çevrimdışı eşitleme ve farklı ağlar arası röle yoktur. Protokol bağımsız güvenlik denetiminden geçmedi.
+Oturum başına eşleşme dahil 112000 benzersiz görev sınırı vardır. Aynı id tekrar işlenmez. Hatalı istek bağlantıyı kapatır. Bağlantı koptuğunda PC kaydı tamamlanmış olabilir. Yeniden göndermeden önce kontrol edin. Oturumlar arası kalıcı kuyruk, otomatik çevrimdışı eşitleme ve farklı ağlar arası röle yoktur. Protokol bağımsız güvenlik denetiminden geçmedi.
 
 ## İsteğe bağlı işlemler
 

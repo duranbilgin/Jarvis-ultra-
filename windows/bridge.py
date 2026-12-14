@@ -74,7 +74,7 @@ class Session:
             key = self.key
             req = unpack(key, line, b'J1/request')
             task = str(UUID(req['id']))
-            if task in self.seen or len(self.seen) >= 32000:
+            if task in self.seen or len(self.seen) >= 112000:
                 raise ValueError('duplicate or full')
             op = req['op']
             reply = {'id': task}
