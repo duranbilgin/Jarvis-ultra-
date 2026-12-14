@@ -1,0 +1,18 @@
+On-device English ↔ Turkish translation
+
+Bergamot Translator 0.4.9 • Mozilla Public License 2.0
+The unmodified JavaScript wrapper, generated loader and WASM binary come from
+https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz
+Source code
+https://github.com/browsermt/bergamot-translator/tree/8cc5d0495479c9ec56eafafd6bcd7fb5b929ca98
+The packaged binary identifies its runtime as v0.4.5+4917c11.
+https://github.com/browsermt/bergamot-translator/tree/4917c11
+
+Firefox Translations en-tr and tr-en models, vocabularies and shortlists v1.0
+Mozilla Public License 2.0
+https://github.com/mozilla/translations
+https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records
+Model files and upstream JS/WASM files are included unchanged in the APK.
+Direct source URLs and checksums are in native/prepare_translations.py at
+https://github.com/duranbilgin/Jarvis-ultra-/tree/feature/jarvis-integration
+A copy of the Mozilla Public License is provided in MPL-2.0.txt.

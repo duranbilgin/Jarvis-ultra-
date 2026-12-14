@@ -6,7 +6,7 @@ package='com.jarvis.ultra.release' if release else 'com.jarvis.ultra'
 
 import re
 from io import BytesIO
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 import subprocess
 import time
 from xml.etree import ElementTree as ET
@@ -16,10 +16,10 @@ def adb(*args):
     return subprocess.check_output(['adb', *args],timeout=180,text=True).strip()
 
 
-def ui():
+def ui(all_apps=False):
     adb('shell','uiautomator','dump','/sdcard/window.xml')
     data=adb('exec-out','cat','/sdcard/window.xml')
-    return [node.attrib for node in ET.fromstring(data).iter('node') if node.get('package')==package]
+    return [node.attrib for node in ET.fromstring(data).iter('node') if all_apps or node.get('package')==package]
 
 
 def wait(test,seconds=35):
@@ -89,15 +89,86 @@ def click(label):
     tap(next(n for n in nodes if matches(n)))
 
 
+def start_with_draft(text):
+    component=package+'/com.jarvis.ultra.MainActivity'
+    adb('shell',f"am start -W -n {component} --es review_command '{text}'")
+    wait(lambda ns:any(n['class']=='android.widget.EditText' and n['text']==text for n in ns))
+    click('Gönder')
+
+
+def upgrade(apk):
+    previous=Path('previous/Jarvis-Ultra-0.5.1.apk')
+    if not release or not previous.is_file():
+        return
+    assert 'Success' in adb('install',str(previous))
+    start_with_draft('hatırla JARVIS-0561')
+    wait(lambda ns:'Not kaydedildi' in texts(ns))
+    adb('shell','am','force-stop',package)
+    assert 'Success' in adb('install','-r',str(apk))
+    start_with_draft('notlarımı oku')
+    wait(lambda ns:'JARVIS-0561' in texts(ns))
+    print('Upgrade 0.5.1 retained encrypted note OK',flush=True)
+    # Return to a clean, throwaway emulator for the cold-install checks below.
+    assert 'Success' in adb('uninstall',package)
+
+
+def translation():
+    click('Çeviri yap')
+    ns=wait(lambda ns:'Yönü değiştir' in texts(ns))
+    capture('assistant-translation')
+    tap(next(n for n in ns if n["class"]=="android.widget.EditText"))
+    time.sleep(.8)
+    adb('shell','input','text','The%smeeting%sstarts%stomorrow%sat%sten.')
+    adb('shell','input','keyevent','KEYCODE_BACK')
+    click('Çevir')
+    result=wait(lambda ns:'Toplantı yarın onda başlıyor' in texts(ns) or 'başlatılamadı' in texts(ns),60)
+    assert 'Toplantı yarın onda başlıyor' in texts(result),texts(result)[-420:]
+    capture('assistant-result')
+    click('Sohbet')
+    wait(lambda ns:'Metin özetle' in texts(ns))
+    print('Offline translation OK',flush=True)
+
+
+def read_photo():
+    fixture=Path('JarvisSample.png')
+    picture=Image.new('RGB',(1300,720),'white')
+    font=ImageFont.truetype('DejaVuSans.ttf',104)
+    ImageDraw.Draw(picture).text((90,220),'JARVIS 2057',font=font,fill='black')
+    picture.save(fixture)
+    dest='/sdcard/Download/'+fixture.name
+    adb('push',str(fixture),dest)
+    adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+dest)
+    time.sleep(2)
+    click('Fotoğraf seç')
+    for _ in range(10):
+        nodes=ui(True)
+        target=next((n for n in nodes if 'JarvisSample' in n['text'] or 'JarvisSample' in n['content-desc']),None)
+        if target:
+            tap(target)
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError('No image in emulator document picker: '+texts(nodes)[-320:])
+    wait(lambda ns:'2057' in texts(ns) and 'Metni düzenle' in texts(ns),65)
+    click('Metni düzenle')
+    wait(lambda ns:any(n['class']=='android.widget.EditText' and '2057' in n['text'] for n in ns))
+    capture('assistant-ocr')
+    click('Sohbete ekle')
+    wait(lambda ns:'Belge  ·' in texts(ns))
+    print('Offline photo recognition and editable OCR OK',flush=True)
+
+
 def workspace():
     click('Yapay zekâ')
     ns=wait(lambda ns:'Metin özetle' in texts(ns))
     assert not any(key in texts(ns) for key in ['API anahtarı','Çevrimiçi sağlayıcı','Yerel kopyayı kaldır'])
     assert all(label in texts(ns) for label in ['Sohbet','İnternet','Görsel','Gönder'])
     capture('assistant-chat')
+    translation()
     click('Görsel')
     wait(lambda ns:'Fotoğraf seç' in texts(ns) and 'Canlı kamera' in texts(ns))
     capture('assistant-vision')
+    read_photo()
     click('İnternet')
     wait(lambda ns:'Döviz hesapla' in texts(ns))
     capture('assistant-internet')
@@ -117,7 +188,11 @@ if adb('shell','getprop','ro.kernel.qemu')!='1':
     raise RuntimeError('CI emulator required')
 apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug').glob('*.apk'))
 try:
+    upgrade(apk)
     assert 'Success' in adb('install','-r',str(apk))
+    adb('shell','svc','wifi','disable')
+    adb('shell','svc','data','disable')
+    print('Wi-Fi and mobile data disabled on emulator',flush=True)
     adb('shell','wm','size','720x1520')
     adb('shell','wm','density','320')
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
@@ -161,4 +236,5 @@ try:
     print('Embedded inference OK',flush=True)
     workspace()
 finally:
+    print(adb('logcat','-d','-s','JarvisTranslation:W')[-700:])
     print(adb('logcat','-b','crash','-d')[-3000:])

@@ -11,3 +11,4 @@ native/vendor/
 .cxx/
 *.part
 android/checks/screens/
+android/app/src/main/assets/translation/runtime/

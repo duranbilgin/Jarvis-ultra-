@@ -1,7 +1,6 @@
 package com.jarvis.ultra;
 
 import android.content.SharedPreferences;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -12,7 +11,7 @@ import static com.jarvis.ultra.Hud.*;
 
 /** An alternate layout of the main screen: the transcript, microphone and composer stay shared. */
 final class AssistantPanel {
-    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6;
+    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,TRANSLATE=7,EXTRACT=8,DETAIL=9;
     static final int CHAT=0,WEB=1,VISUAL=2;
     private final MainActivity app;
     private final Hud h;
@@ -106,6 +105,8 @@ final class AssistantPanel {
     }
     private void show(int next,String heading){
         if(next!=REVIEW)decline=null;
+        if(next==FORM)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else if(screen==FORM)app.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         screen=next;
         boolean main=next==HOME,writing=acceptsInput(),dialogue=main||next==THREAD;
         title.setText(heading);
@@ -154,6 +155,9 @@ final class AssistantPanel {
             case HOME:return false;
             case FORM:providers();break;
             case PROVIDERS:preferences();break;
+            case DETAIL:preferences();break;
+            case EXTRACT:thread();break;
+            case TRANSLATE:
             case SETTINGS:tools(CHAT);break;
             case REVIEW:
                 Runnable cancel=decline;
@@ -216,7 +220,7 @@ final class AssistantPanel {
             centered("Nasıl yardımcı olayım?","Sohbet modeli telefonunda çalışır.");
             section("HIZLI BAŞLA");
             tile(15,CYAN,"Metin özetle","Uzun bir metni kısalt",()->draft("Şu metni kısaca özetle: "));
-            tile(17,VIOLET,"Çeviri yap","Türkçeye çevir veya dili değiştir",()->draft("Şunu Türkçeye çevir: "));
+            tile(17,VIOLET,"Çeviri yap","Türkçe ve İngilizce  ·  Çevrimdışı",()->translate(new Translation("",true)));
             tile(16,MINT,"Plan hazırla","Adım adım bir yol öner",()->draft("Şu hedef için kısa bir plan hazırla: "));
         }else if(index==WEB){
             centered("İnternetten araştır","Kaynakları sohbetinde gör. Hesap gerekmez.");
@@ -246,7 +250,7 @@ final class AssistantPanel {
         body.addView(row,h.space(22));
     }
     void editExtract(String value,java.util.function.Consumer<String> summarize){
-        show(SETTINGS,"Metni düzenle");body.setGravity(Gravity.TOP);
+        show(EXTRACT,"Metni düzenle");body.setGravity(Gravity.TOP);
         EditText editor=field("Okunan metin",value,false);
         editor.setSingleLine(false);editor.setGravity(Gravity.TOP);editor.setMinLines(5);editor.setMaxLines(12);
         editor.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)});
@@ -263,13 +267,38 @@ final class AssistantPanel {
             thread();summarize.accept(text);
         }));
         body.addView(row,h.space(13));
+        body.addView(h.action("Çeviri yap",false,()->translate(new Translation(editor.getText().toString(),true))),h.space(9));
+    }
+    void translate(Translation draft){
+        show(TRANSLATE,"Çeviri");body.setGravity(Gravity.TOP);
+        section("ÇEVRİMDIŞI ÇEVİRİ");
+        TextView direction=h.text(draft.direction(),18,WHITE,true);
+        direction.setGravity(Gravity.CENTER);
+        body.addView(direction,h.space(14));
+        EditText source=field("Çevrilecek metin",draft.input,false);
+        source.setSingleLine(false);source.setMinLines(4);source.setMaxLines(8);
+        source.setGravity(Gravity.TOP);source.setText(draft.input);
+        source.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Translation.LIMIT)});
+        boolean[] intoTurkish={draft.intoTurkish};
+        LinearLayout row=h.row();
+        h.split(row,h.action("Yönü değiştir",false,()->{
+            intoTurkish[0]=!intoTurkish[0];
+            direction.setText(new Translation("",intoTurkish[0]).direction());
+        }),h.action("Çevir",true,()->{
+            String value=source.getText().toString().trim();
+            if(value.isEmpty()){source.setError("Önce metin gir.");return;}
+            if(value.length()>Translation.LIMIT){source.setError("En fazla 4000 karakter kullan.");return;}
+            app.translate(new Translation(value,intoTurkish[0]));
+        }));
+        body.addView(row,h.space(14));
+        note("İki dil de uygulamada hazır. Metin bu telefonda işlenir. En fazla 4000 karakter girebilirsin.");
     }
     private void preferences(){
         show(SETTINGS,"Tercihler");body.setGravity(Gravity.TOP);
         section("TELEFONDA");
         note("Sohbet, görsel etiketleri ve yazı tanıma uygulamada hazır. İnternet araçları yalnızca onayladığın sorguyu gönderir.");
         tile(4,CYAN,"Model ve depolama","Qwen3 1.7B  ·  Uygulamaya dahil",()->{
-            show(SETTINGS,"Cihazdaki model");body.setGravity(Gravity.TOP);
+            show(DETAIL,"Cihazdaki model");body.setGravity(Gravity.TOP);
             section("ÇEVRİMDIŞI SOHBET");
             note(Embedded.status(app));
             note("İlk yanıtta çalışma dosyası uygulamanın içinden açılır. İnternetten indirme yapılmaz.");
@@ -278,7 +307,14 @@ final class AssistantPanel {
                     "Kaldır",app::removeModel,null));
         });
         tile(5,MINT,"Kişisel hafıza","Yanıtlarda kullanılacak tercihler",this::memory);
-        tile(11,VIOLET,"Sohbet kayıtları","Şifreli geçmişi yönet",()->{thread();app.historyMenu();});
+        tile(11,VIOLET,"Sohbet kayıtları","Şifreli geçmişi yönet",this::savedChats);
+        tile(15,SOFT,"Çeviri lisansları","Mozilla ve Bergamot",()->{
+            show(DETAIL,"Çeviri lisansları");body.setGravity(Gravity.TOP);
+            try{
+                for(String name:new String[]{"SOURCES.txt","MPL-2.0.txt"})
+                    note(People.read(app.getAssets().open("translation/"+name))).setTextIsSelectable(true);
+            }catch(Exception error){note("Lisans metni okunamadı.");}
+        });
         section("İSTEĞE BAĞLI");
         tile(12,CYAN,"Kendi hesabını bağla","OpenAI, Gemini, Claude veya özel hizmet",this::providers);
     }
@@ -292,8 +328,33 @@ final class AssistantPanel {
         if(secret)entry.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         entry.setText(value);body.addView(entry,h.space(12));return entry;
     }
-    private void memory(){
-        show(SETTINGS,"Kişisel hafıza");body.setGravity(Gravity.TOP);
+    void savedChats(){
+        show(DETAIL,"Sohbet kayıtları");body.setGravity(Gravity.TOP);
+        boolean active=prefs().getBoolean("rememberChat",false);
+        note("Son 20 yerel model sohbetini bu telefonda şifreli saklayabilirsin. Kaydı durdurmak daha önce saklanan konuşmaları silmez.");
+        body.addView(h.action(active?"Kaydı durdur":"Şifreli kaydı aç",!active,()->{
+            prefs().edit().putBoolean("rememberChat",!active).apply();
+            app.resetContext();savedChats();
+        }),h.space(12));
+        try{
+            String saved=Notes.store(app,"dialogue",null);
+            if(saved.isEmpty()){note("Henüz kayıt yok.");return;}
+            body.addView(h.action("Kayıtları sil",false,()->review("Kayıtları sil","Yerel sohbet geçmişi",
+                "Şifreli kayıt kapatılır ve saklanan sohbetler silinir. Açık ekrandaki mesajlar kalır.",
+                "Sil",()->{
+                    prefs().edit().putBoolean("rememberChat",false).apply();
+                    app.resetContext();
+                    boolean deleted=app.getSharedPreferences("dialogue",0).edit().clear().commit();
+                    log.append(deleted?"Şifreli sohbet geçmişi silindi.\n":"Silme doğrulanamadı.\n");
+                },this::savedChats)),h.space(8));
+            section("SON SOHBETLER");
+            String[] parts=saved.split("\u001e");
+            for(int i=parts.length-1;i>=0;i--)if(!parts[i].trim().isEmpty())
+                note(parts[i].trim()).setTextIsSelectable(true);
+        }catch(Exception e){note("Kayıtlar okunamadı.");}
+    }
+    void memory(){
+        show(DETAIL,"Kişisel hafıza");body.setGravity(Gravity.TOP);
         note("Sadece cihazındaki sohbette kullanılır. Hafızayı silmek için alanı boş bırakıp kaydet.");
         try{
             EditText edit=field("Örn. Kısa yanıtları tercih ederim.",Notes.store(app,"profile",null),false);

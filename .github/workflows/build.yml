@@ -7,6 +7,10 @@ on:
         description: Build only the Android update
         type: boolean
         default: false
+      check_upgrade:
+        description: Verify upgrade from 0.5.1 while its signed APK artifact is available
+        type: boolean
+        default: false
       source_run:
         description: Successful release build run number (ID)
         type: string
@@ -40,6 +44,8 @@ jobs:
           path: native/qwen.gguf
           key: qwen3-b139949c
       - run: python native/prepare.py
+      - run: python native/prepare_translations.py
+      - run: node android/checks/translation.cjs
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;3.22.1" "ndk;27.2.12479018"
       - run: gradle -p android "$TEST_TASK" "$BUILD_TASK" --max-workers=2
         env:
@@ -176,19 +182,29 @@ jobs:
           name: Android-signing-input
           run-id: ${{ inputs.source_run }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: inputs.check_upgrade
+        with:
+          name: Jarvis-Android-Release
+          run-id: '49356874530'
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Verify previous signed release
+        if: inputs.check_upgrade
+        run: echo "e36b8fd0159ac995a9dea8c578df2d1015ebcc545ec5d66ebc52e59ad527880f  previous/Jarvis-Ultra-0.5.1.apk" | sha256sum -c -
       - name: Verify release certificate, package and build flags
         env:
           SIGNATURE: ${{ inputs.signature }}
         run: |
-          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.6.0.apk "$SIGNATURE"
+          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.6.1.apk "$SIGNATURE"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.6.0.apk | tee verify.txt
+          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.6.1.apk | tee verify.txt
           grep -Fi "certificate SHA-256 digest: bccf354dc597e385bcc57163ecf17cec1d3e928390ee0258017d783b9b9a2576" verify.txt
-          "$tools/zipalign" -c 4 Jarvis-Ultra-0.6.0.apk
-          "$tools/aapt" dump badging Jarvis-Ultra-0.6.0.apk > package.txt
-          grep "package: name='com.jarvis.ultra.release'.*versionCode='7'.*versionName='0.6.0'" package.txt
+          "$tools/zipalign" -c 4 Jarvis-Ultra-0.6.1.apk
+          "$tools/aapt" dump badging Jarvis-Ultra-0.6.1.apk > package.txt
+          grep "package: name='com.jarvis.ultra.release'.*versionCode='8'.*versionName='0.6.1'" package.txt
           if grep -q application-debuggable package.txt; then exit 1; fi
-          sha256sum Jarvis-Ultra-0.6.0.apk
+          sha256sum Jarvis-Ultra-0.6.1.apk
       - name: Permit CI emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -204,12 +220,12 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           disable-animations: false
-          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.6.0.apk python android/checks/device.py
+          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.6.1.apk python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android-Release
           compression-level: 0
-          path: Jarvis-Ultra-0.6.0.apk
+          path: Jarvis-Ultra-0.6.1.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -249,12 +265,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.conclusion')" = success
           revision=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)
           test "$revision" = "$GITHUB_SHA"
-          packages=(Jarvis-Ultra-0.6.0.apk)
+          packages=(Jarvis-Ultra-0.6.1.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
             mv JarvisUltra.msi Jarvis-Ultra-0.5.1.msi
             packages+=(Jarvis-Ultra-0.5.1.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create v0.6.0-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.6.0' \
-            --notes 'Android 8+ • 0.5.1 yayın paketi üzerine kurulabilir. Sohbet ve görsel tanıma uygulamaya dahil. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
+          gh release create v0.6.1-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.6.1' \
+            --notes 'Android 8+ • 0.5.1 yayın paketi üzerine kurulabilir. Sohbet, Türkçe ↔ İngilizce çeviri ve görsel tanıma uygulamaya dahil. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
             "${packages[@]}" SHA256SUMS.txt screens/assistant-*.png

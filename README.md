@@ -6,21 +6,21 @@ Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümü
 
 ## Kurulum
 
-[0.5.1 yayın paketleri, kurulum ve veri taşıma](YAYIN.md)
+[Android 0.6.1 ve Windows 0.5.1 kurulumu, güncelleme ve veri taşıma](YAYIN.md)
 
 Normal push derlemeleri geliştirici kontrolleri içindir. Manuel yayın sürecinde imzalanmış Android paketi Jarvis-Android-Release, Windows yükleyicisi Jarvis-Installer, taşınabilir Windows paketi Jarvis-Windows adını taşır. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
 
 * Android 8 ve üzeri, arm64-v8a veya x86_64. Mikrofon iznini yalnızca ses kullanacaksanız verin. Cihazda Türkçe çevrimdışı tanıma ve Android 12+ varsa YAMAÇ JARVIS dinleme kullanılabilir. Arka plan dinlemesi için bildirimleri etkinleştirin. HyperOS arka plan çalışmasını kesebilir. Erişilebilirlik ve bildirim okuma ayrı ve isteğe bağlıdır.
 * Windows 10/11 x64. Türkçe ses tanıma ve seslendirme sistemde kurulu motorlara bağlıdır. Esc ses işlemlerini ve PC oturumunu durdurur, bekleyen sohbet sonuçlarını gizler. Önceden açılan uygulamaları kapatmaz. Yerel model hesaplaması sürebilir.
-* Geliştirme için Windows'ta Python 3.12 ile `pip install -r windows/requirements.txt`, `python -m unittest discover -s windows`, `python windows/main.py`. Önce depo kökünde Python 3.12, curl ve Git ile `python native/prepare.py` çalıştırın. Android SDK 35, JDK 17, NDK 27.2.12479018, CMake 3.22.1 ve Gradle 8.9 ile `gradle -p android assembleDebug`. Paketleme komutları .github/workflows/build.yml içinde.
+* Geliştirme için Windows'ta Python 3.12 ile `pip install -r windows/requirements.txt`, `python -m unittest discover -s windows`, `python windows/main.py`. Önce depo kökünde Python 3.12, curl ve Git ile `python native/prepare.py` ve Android için `python native/prepare_translations.py` çalıştırın. Android SDK 35, JDK 17, NDK 27.2.12479018, CMake 3.22.1 ve Gradle 8.9 ile `gradle -p android assembleDebug`. Paketleme komutları .github/workflows/build.yml içinde.
 
 ## Yerel model
 
 Metin sohbeti için [Qwen3 1.7B Q4_K_M](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222) ve [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/4762ad7316dcdec20016ab5985fb46a27902204d) kullanılır. Model Apache 2.0, motor MIT lisanslıdır. Tam SHA-256 değeri `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`. Derleyici dosyayı indirip doğrular. Son kullanıcı cihazında sohbet için bir sunucu kurulması gerekmez. Küçük dil modelleri yanlış yanıtlar üretebilir. Modelin çıktısı işletim sistemi komutu olarak çalıştırılmaz.
 
-Android'de ilk sohbette paket içindeki yaklaşık 1,1 GB model doğrulanıp uygulama alanına kopyalanır. Kurulum sonrasında kopya için yaklaşık 1,16 GB ek boş alan gerekir. İlk yanıt yavaş olabilir. 1,45 GB altında kullanılabilir RAM varsa cihaz komutları çalışmaya devam eder, metin üretimi başlatılmaz. Yapay zekâ kartında model bilgisi ve çalışma kopyasını kaldırma seçeneği bulunur. APK içindeki ağırlıklar kaldırılmaz. “watsap aç” gibi uygulama komutları modeli başlatmaz. Menü üzerinden dinleme ayarlarına erişilir.
+Android'de ilk sohbette paket içindeki yaklaşık 1,1 GB model doğrulanıp uygulama alanına kopyalanır. Kurulum sonrasında kopya için yaklaşık 1,16 GB ek boş alan gerekir. İlk yanıt yavaş olabilir. 1,45 GB altında kullanılabilir RAM varsa cihaz komutları çalışmaya devam eder, metin üretimi başlatılmaz. Yapay zekâ → sağ üstteki ayarlar → Model ve depolama bölümünde çalışma kopyası kaldırılabilir. APK içindeki ağırlıklar kaldırılmaz. “watsap aç” gibi uygulama komutları modeli başlatmaz. Menü üzerinden dinleme ayarlarına erişilir.
 
-Windows taşınabilir sürümünde EXE ve qwen.gguf aynı klasörde kalmalıdır. MSI ikisini birlikte kurar. Windows'ta başka bir yerel model kullanmak için isteğe bağlı olarak [Ollama](https://ollama.com/download/windows) kurulabilir. JARVIS_MODEL değişkeni seçilirse Ollama'ya yönelir. Görsel yorumlama için hâlâ ayrıca görsel model ve uyumlu sunucu gerekir. Çevrimiçi sağlayıcı yalnızca Android’de kullanıcı tarafından yapılandırılabilir.
+Windows taşınabilir sürümünde EXE ve qwen.gguf aynı klasörde kalmalıdır. MSI ikisini birlikte kurar. Windows'ta başka bir yerel model kullanmak için isteğe bağlı olarak [Ollama](https://ollama.com/download/windows) kurulabilir. JARVIS_MODEL değişkeni seçilirse Ollama'ya yönelir. Windows’ta görsel yorumlama için ayrıca görsel model ve uyumlu sunucu gerekir.
 
 Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
 
@@ -56,7 +56,7 @@ PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri y
 
 | Cihaz | Kullanım |
 |---|---|
-| İkisi | “modelleri listele” paket modelini ve varsa Ollama model adlarını gösterir. Ollama özetleri sunucu beyanıdır. |
+| İkisi | “modelleri listele” paket modelini gösterir. Android’de isteğe bağlı olarak “ollama modelleri” ile telefondaki yerel sunucu listesi alınabilir. |
 | İkisi | “rutin sabah=saat kaç;sesi yükselt” ile kaydedin. “rutin sabah” ile çalıştırın. “rutinleri listele” kayıtları gösterir. Aynı adla tekrar tanımlayarak düzenleyin. |
 | İkisi | “posta yaz kisi@example.org Merhaba” taslak açar. “çevir İngilizceye günaydın” yerel model kullanır. |
 | Android | “reels kaydır 15”, “shorts kaydır 10”, “tiktok kaydır 20”, “facebook kaydır 30”. Erişilebilirlik ve bildirim izni gereklidir. 5–120 saniye, en fazla 30 hareket veya 10 dakika. Bildirime dokunun veya “kaydırmayı durdur” deyin. Uygulama/pencere değişim olayı durdurur. Aynı pencere içindeki sekme değişikliği fark edilmeyebilir. Video sonu algılanmaz. |
@@ -66,11 +66,31 @@ PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri y
 | Windows | “youtube ara müzik”, “sonraki şarkı”, “oynat duraklat”, “ağ ayarlarını aç”. |
 | Windows | “bilgisayarı kapat” ve “bilgisayarı yeniden başlat” onaydan 60 saniye sonra uygulanır. Sayaç sırasında JARVIS penceresinde Esc veya “kapatmayı iptal et” kullanın. |
 
-Görsel yorumlama için ilgili cihazda Ollama uyumlu yerel sunucu ve gemma3:4b gerekir. Windows'ta `ollama pull gemma3:4b` ile indirilebilir. JARVIS_VISION_MODEL ile başka görsel model seçilebilir. [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms) geçerlidir. Model kurulumları ayrıca depolama ve bellek gerektirir.
+Windows’ta görsel yorumlama için Ollama uyumlu yerel sunucu ve gemma3:4b gerekir. Windows'ta `ollama pull gemma3:4b` ile indirilebilir. JARVIS_VISION_MODEL ile başka görsel model seçilebilir. [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms) geçerlidir. Model kurulumları ayrıca depolama ve bellek gerektirir.
 
-## Android çevrimiçi sohbet
+## Android’de tek uygulamada yapay zekâ
 
-“sağlayıcı ayarları” ile güvenilir bir HTTPS Chat Completions adresi, model ve API anahtarı girin. Anahtar Android Keystore ile şifrelenir. Adres sorgu parametresi içeremez. Yalnızca Bearer kimlik doğrulaması ve SSE akışı desteklenir. “bağlantını kontrol et” gerçek bir istek gönderir. “çevrimiçi Bugün için bir plan öner” ile mesaj gönderin. Her istek hedef ve metin onayından geçer. Ücret sağlayıcının tarifesine bağlıdır. Durdur düğmesi akışı keser, gerçekleşen ücretleri geri almaz. “yeniden dene” yeni bir istek gönderir. Not ve görüntüler otomatik gönderilmez.
+Ana ekranda **Yapay zekâ** kartına dokunun. Sohbet, İnternet ve Görsel aynı mesaj alanını ve konuşma akışını kullanır. Sohbet balonu simgesi konuşmaya, geri oku ana ekrana döner. Yazılı sohbet ve görsel araçları için hesap, ayrı uygulama veya modele ait kurulum dosyası gerekmez.
+
+| Sekme | Kullanım | Veri akışı |
+| --- | --- | --- |
+| Sohbet | Sorunuzu yazın veya özet, çeviri ya da plan taslağını seçip tamamlayın. | Gömülü model cihazda çalışır. İlk hazırlama sırasında ilerleme gösterilir. Metin üretimi hatalı olabilir. |
+| İnternet | “Fotosentez nedir?”, “Ankara hava durumu” veya “100 euro kaç TL?” yazın. İçeriği ve hedefi görüp **Ara** düğmesine dokunun. | [Türkçe Vikipedi](https://tr.wikipedia.org/) konu başlığını, [Open-Meteo](https://open-meteo.com/) şehir adını ve şehir koordinatlarını alır. Telefonun GPS konumu kullanılmaz. [Frankfurter](https://frankfurter.dev/) yalnız kur kodlarını alır. Tutar telefonda hesaplanır. |
+| Görsel | Kamera ile yazı okuyun veya nesne etiketleri alın. Fotoğraf seçmek için Android dosya seçicisi açılır. **Metni düzenle** ile OCR hatalarını düzeltin. | Uygulamayla gelen ML Kit metin ve etiket modelleri kullanılır. Fotoğraf, ekran ve kamera kareleri çevrimiçi sağlayıcıya gönderilmez. Etiketler tahmindir, bazıları İngilizce olabilir. |
+
+Hesapsız İnternet sekmesi belirli kaynaklardan bilgi alır. “araştır Güneş sistemi” komutu da bu ekranı açar. Kaynak ve alıntı sohbette kalır. **Kısaca özetle** seçilirse cihazdaki model ilk 650 karakteri işler. Tarihli referans kurlar USD, EUR, GBP, CHF ve JPY için TL cinsindendir. Hafta sonu ve tatillerde önceki iş gününün değeri gelebilir. İnternet kesilirse eski bir değeri güncelmiş gibi sunmaz. Genel konu aramasında yerel modele geçme seçeneği vardır. Kullanıcı onay vermeden başka bir hizmete geçilmez.
+
+### Uygulama içi çeviri
+
+**Yapay zekâ → Sohbet → Çeviri yap** yolunu açın. Dil yönünü değiştirip en fazla 4000 karakterlik metni girin. “Türkçeye çevir The meeting starts tomorrow at ten.” veya “İngilizceye çevir Günaydın” komutları da çalışır. Kaynak görüntüleri için kamera ya da **Metni düzenle → Çeviri yap** kullanılabilir.
+
+İngilizce ↔ Türkçe için Firefox Translations modelleri ve Bergamot 0.4.9 uygulamaya dahildir. Cihazda güncel Android System WebView'ın sağladığı JavaScriptSandbox ve WebAssembly desteği gerekir. Ayrı dil dosyası indirilmez. Bu motor başlatılamazsa isteğe bağlı olarak yerel sohbet modeli ilk 650 karakteri çevirebilir. Yabancı dil çevirilerinde, özellikle özel isim ve sayılarda, hatalar olabilir. Kaynaklar ve MPL 2.0 lisansı Yapay zekâ ayarlarında ve [paket bilgilerinde](android/app/src/main/assets/translation/SOURCES.txt) yer alır.
+
+### İsteğe bağlı kişisel hesaplar
+
+**Yapay zekâ → sağ üstteki ayarlar → Kendi hesabını bağla** yoluyla OpenAI, Gemini, Claude veya uyumlu özel HTTPS hizmeti ekleyebilirsiniz. “sağlayıcı ayarları” aynı sayfayı açar. Anahtar Android Keystore ile şifrelenir. Özel adres sorgu parametresi içeremez. Etkin hesap varsa “çevrimiçi” ile başlayan metin onaydan sonra bu hesaba gider. Hesap yoksa dahili araştırma ekranı açılır. İnternet sekmesi her zaman hesapsız kaynakları kullanır.
+
+“bağlantını kontrol et” seçili hesapla onaylı bir deneme isteği hazırlar. Hesap yoksa Ankara için Vikipedi sorgusu önerir. Sağlayıcı ücrete tabi olabilir. Durdur düğmesi akışı keser, gerçekleşen ücretleri geri almaz. “yeniden dene” son kişisel hesap isteğini yeniden onaya sunar. Not ve görüntüler otomatik gönderilmez.
 
 ## Uyandırma, hatırlatma ve fotoğraflar
 
@@ -78,7 +98,7 @@ Windows'ta Uyandırmayı dinle düğmesi Türkçe System.Speech ile en fazla 10 
 
 Her iki cihazda “hatırlat 15 Toplantı” örneğindeki sayı dakikadır. Windows bir dakikadan uzun sürelerde son dakika uyarısı verir. Android'de bildirim izni gerekir. Android hatırlatmaları uygulama kapandığında da çalışabilir, cihaz yeniden başlatılırsa kaybolur. Android durdurma düğmesi sistemdeki gelecek hatırlatmaları silmez.
 
-“Kamerayı aç” sistem kamerasını açmayı ister. Fotoğrafı kaydettikten sonra “görseli yorumla” ile dosyayı seçin. Görsel modele yalnızca seçilen dosya gönderilir. Kritik bakım kararlarını model yanıtına dayanarak vermeyin.
+“Kamerayı aç” sistem kamerasını açar. Android’de **Yapay zekâ → Görsel → Canlı kamera** JARVIS içinde kalır. Mevcut bir fotoğrafı incelemek için “görseli yorumla” deyin. Kritik bakım kararlarını model yanıtına dayanarak vermeyin.
 
 Android'de “yetenekler” komutu mikrofon, bildirim ve kaydırma durumlarını sorgular. “mobil veriyi kapat” işlemini ağ ayarlarından elle tamamlayın. Sistem kısıtları, erişilebilirlik ve HyperOS sürümü nedeniyle uygulamalar arasında davranış farkı olabilir.
 
@@ -86,7 +106,7 @@ Android'de “yetenekler” komutu mikrofon, bildirim ve kaydırma durumlarını
 
 Android ana ekranındaki küre hazır, dinleme, düşünme, onay ve konuşma durumlarına tepki verir. Telefonun ses tanıma hizmeti düzey bilgisi sağlarsa dalga mikrofona uyar. Menü → Hareketi azalt ile hareketi kapatabilirsiniz. Pil tasarrufu açıkken yenileme hızı azalır. Windows'ta “hafif mod” ve “normal mod” komutları çizim sıklığını değiştirir. CPU ve RAM çizgileri gerçek kullanım örneklerini gösterir.
 
-“Aras Bulut İynemli kimdir?” gibi tanınan kişi sorularında önce sekiz kısa kayıt içeren çevrimdışı dizin kullanılır. Dizin Türkçe Vikipedi'deki aynı başlıklı maddelerden derlenen olgulara dayanır. Yerel kayıtta başlık yoksa uygun adlar için ağ sorgusu öncesinde izin istenir. Onaylanan başlık Türkçe Vikipedi'ye gönderilir. Başlık eşleşmezse, anlam ayrımı sayfası gelirse veya ağ yoksa bilgi doğrulanamadığı belirtilir. PC'ye yönlendirilen sorularda otomatik ağ sorgusu yapılmaz. Çevrimiçi alıntıların kaynağı [Türkçe Vikipedi](https://tr.wikipedia.org/) yazarlarıdır. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) geçerlidir. Uzun özetler 700 karakterle sınırlıdır.
+“Aras Bulut İynemli kimdir?” gibi tanınan kişi sorularında önce sekiz kısa kayıt içeren çevrimdışı dizin kullanılır. Dizin Türkçe Vikipedi'deki aynı başlıklı maddelerden derlenen olgulara dayanır. Yerel kayıtta başlık yoksa uygun adlar için ağ sorgusu öncesinde izin istenir. Onaylanan başlık Türkçe Vikipedi'ye gönderilir. Başlık eşleşmezse, anlam ayrımı sayfası gelirse veya ağ yoksa bilgi doğrulanamadığı belirtilir. PC'ye yönlendirilen sorularda otomatik ağ sorgusu yapılmaz. Çevrimiçi alıntıların kaynağı [Türkçe Vikipedi](https://tr.wikipedia.org/) yazarlarıdır. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) geçerlidir. Android konu alıntıları 1200 karakterle sınırlıdır.
 
 Metin modelinden gelen diğer yanıtlar hata içerebilir. Ayrı çevrimiçi sağlayıcıya elle gönderilen sorular bu kaynak denetiminden geçmez. Temel hesaplar ondalık sayıları, parantezleri ve işlem önceliğini destekler. Örnek komutlar “2+3*4” ve “1,25 artı 1,5”.
 
@@ -98,7 +118,7 @@ Metin modelinden gelen diğer yanıtlar hata içerebilir. Ayrı çevrimiçi sağ
 * JARVIS kendi ekran kanalında JPEG kullanır. Harici sesli yayın için PC’ye [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/) ve telefona [Moonlight](https://moonlight-stream.org/) kurulmalıdır. Telefonum → Sunshine yerel yönetim sayfasını, Android Menü → Moonlight mobil istemciyi açar. PC’yi Moonlight üzerinden ayrıca eşleştirin. Video kodeği ve donanım desteği bu uygulamalara bağlıdır. Harici oturumu Moonlight veya Sunshine üzerinden sonlandırın.
 * Menü → Kişisel hafıza, en fazla 240 karakterlik tercihleri Android Keystore ile şifreler. Boş kaydederek silin. Gömülü model kısa sorularda önceki tek yerel konuşma turundan yararlanır. “Sohbeti unut” bu geçici bağlamı temizler. Önceki mesajlar sohbet ekranında kalır.
 * Menü → Sürekli sesli sohbet, seslendirme bittikten sonra uygulama öndeyken mikrofonu yeniden açar. Durdur ile kapatın. Ses hızı ve hazır durumundaki çekirdek rengi menüden değişir.
-* Menü → Belgeden metin al, seçilen görüntüde Latin alfabesini çevrimdışı tanır. En fazla 4000 karakter gösterir. Kamerayla oku, sistem kamerasından küçük önizleme alır. Bu önizlemeyi ve Ekranı yorumla seçeneğiyle onaylanan tek kareyi yorumlamak için telefonda Ollama ve gemma3:4b gerekir. Görsel yanıtlar otomatik komut olarak çalışmaz.
+* Menü → Belgeden metin al, seçilen görüntüde Latin alfabesini çevrimdışı tanır. En fazla 4000 karakter gösterir. Kamerayla oku uygulama içindeki kamerayı açar. PC ekranında Ekranı yorumla seçeneğiyle onaylanan tek kare de telefonda işlenir. Görsel yanıtlar otomatik komut olarak çalışmaz.
 * “Çalışma modunu başlat” onaydan sonra telefonda saat, pil ve bellek bilgilerini gösterir ve takvimi açar. Windows’ta saat ve disk bilgilerini gösterir, Dosya Gezgini ile Not Defteri’ni açar. İki cihazda ayrı çalışır.
 
 ### Dosya ve pano aktarımı
@@ -168,8 +188,8 @@ Android ana ekranında JARVIS hızlı erişim bileşeni plan ve stok komutların
 
 ### Kamera ve çevrimiçi hizmetler
 
-* Android Menü → Canlı kamera ile metin okuyun veya Nesneler modunda yerel sınıflandırma etiketlerini görün. Dondur sonuç metnini tutar. İngilizce metni Türkçeye çevir seçeneği ilk seferde Wi-Fi üzerinden ML Kit dil modeli indirir. Kamera çıkışta kapanır.
-* Android Yapay zekâ → Çevrimiçi sağlayıcı, OpenAI, Gemini, Claude veya uyumlu özel HTTPS sağlayıcı ayarını seçer. Anahtarları cihazda şifreli saklar. “çevrimiçi” komutu için gönderim öncesinde hedefi kontrol edin. Windows Bilgi ve modeller menüsünde model kimliği ve anahtar her istek için girilir. API erişimi ve ücretler ilgili sağlayıcıya bağlıdır. Yerel model varsayılan olarak kullanılabilir.
+* Android Menü → Canlı kamera ile metin okuyun veya Nesneler modunda yerel sınıflandırma etiketlerini görün. Dondur sonuç metnini tutar. Türkçeye çevir seçeneği okunan İngilizce metni çevrimdışı çeviri motoruna iletir. Kamera çıkışta kapanır.
+* Android Yapay zekâ → ayarlar → Kendi hesabını bağla, OpenAI, Gemini, Claude veya uyumlu özel HTTPS sağlayıcı ayarını seçer. Anahtarları cihazda şifreli saklar. “çevrimiçi” komutu için gönderim öncesinde hedefi kontrol edin. Windows Bilgi ve modeller menüsünde model kimliği ve anahtar her istek için girilir. API erişimi ve ücretler ilgili sağlayıcıya bağlıdır. Yerel model varsayılan olarak kullanılabilir.
 * Android Menü → Home Assistant, geçerli TLS sertifikasına sahip kök sunucu adresi ve istek başına erişim anahtarı ister. light, switch ve climate varlıklarının durumunu okur veya seçilen açma/kapama isteğini gönderir. Adres ve varlık kimliği hatırlanır. Anahtar kalıcı olarak saklanmaz. Özellikle prizlerde bağlı cihazı kontrol edin.
 * Menü → Hava ve yarın, şehir adını Open-Meteo konum aramasına gönderir ve ilk eşleşme için sıcaklık, rüzgâr ve ertesi gün tahminini gösterir. Trafik ve rota, seçilen hedefi Google Haritalar bağlantısıyla açar. Hitap şekli sesli yanıtlara adınızı ekler.
 
