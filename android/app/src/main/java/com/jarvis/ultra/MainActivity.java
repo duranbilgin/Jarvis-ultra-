@@ -962,6 +962,28 @@ public class MainActivity extends Activity {
             }).start();
         }).show();
  }
+ private CallTarget pendingCall;
+ private int callTicket;
+ private void contactCommand(CallTarget target){
+    conversation=false;
+    endMic();
+    wake.stop();
+    int ticket=callTicket=generation;
+    if(checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0){
+        log.append("Rehberde aranıyor…\n");
+        ContactDial.lookup(this,target,()->ticket==generation);
+        return;
+    }
+    approval=new android.app.AlertDialog.Builder(this).setTitle("Rehberden arama")
+        .setMessage("İsimleri ve numaraları telefonunda eşleştirebilirim. İzin vermeden de bir kişiyi kendin seçebilirsin. Son arama tuşuna sen basacaksın.")
+        .setPositiveButton("İzin ver",(d,i)->{
+            if(generation!=ticket)return;
+            pendingCall=target;
+            requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},100);
+        }).setNeutralButton("Kişi seç",(d,i)->{if(generation==ticket)ContactDial.pick(this);})
+        .setNegativeButton("İptal",null).show();
+ }
+
  private void runCommand(String s){s=Router.canon(s);
  if(s.isEmpty())return;
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
@@ -969,6 +991,10 @@ public class MainActivity extends Activity {
  speechId++;if(ready)tts.stop();
  generation++;Embedded.stop();core.setState("HAZIR");
  String normalized=s.toLowerCase(Router.TR);
+ CallTarget target=CallTarget.parse(s);
+ if(target!=null){contactCommand(target);return;}
+ String phone=CallTarget.number(s);
+ if(phone!=null){ContactDial.open(this,phone);return;}
  if((normalized.equals("feneri aç")||normalized.equals("feneri kapat"))&&checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
     requestPermissions(new String[]{android.Manifest.permission.CAMERA},90);return;
  }
@@ -1082,6 +1108,10 @@ public class MainActivity extends Activity {
     speak(response);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==101){
+    if(result==RESULT_OK&&callTicket==generation&&data!=null&&data.getData()!=null)ContactDial.picked(this,data.getData());
+    return;
+ }
  if(request==95||request==96){if(result==RESULT_OK&&data!=null&&data.getData()!=null)backup(data.getData(),request==96);return;}
  if(request==94){if(result==RESULT_OK&&data!=null&&data.getData()!=null)transfer(data.getData(),null);return;}
  if(request==91){if(result==RESULT_OK&&bridge!=null&&!busy)viewDesktop();return;}
@@ -1133,6 +1163,15 @@ public class MainActivity extends Activity {
  if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
  super.onRequestPermissionsResult(request,permissions,results);
+ if(request==100){
+    CallTarget target=pendingCall;pendingCall=null;
+    if(target==null||callTicket!=generation)return;
+    if(results.length>0&&results[0]==0)contactCommand(target);
+    else approval=new android.app.AlertDialog.Builder(this).setTitle("Rehber izni verilmedi")
+        .setMessage("Yalnızca seçeceğin numara arama ekranına aktarılır.")
+        .setPositiveButton("Kişi seç",(d,i)->ContactDial.pick(this)).setNegativeButton("İptal",null).show();
+    return;
+ }
  if(request==90){log.append("Fener için kamera izninden sonra komutu tekrarlayın.\n");return;}
  if(request==88||request==89){if(results.length>0&&results[0]==0)cameraMode(request);else log.append("Kamera izni verilmedi.\n");return;}
  if(request==75){

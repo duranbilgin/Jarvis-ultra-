@@ -15,6 +15,7 @@ public final class DeviceCommands {
     boolean local=android.os.Build.VERSION.SDK_INT>=31&&android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(c);
     boolean notify=c.getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();
     return "Yerel: saat, pil, not, arıza, rutin.\nMikrofon: "+(mic?"izin var":"izin gerekli")+
+        "\nTelefon: ‘Ahmet ağabeyimi ara’, ‘annemi ara’. Son adımda arama tuşuna basın."+
         "\nCihazda tanıma: "+(local?"hizmet var, Türkçe modele bağlı":"hazır değil")+
         "\nKaydırma: "+(ScreenControlService.available()&&notify?"hizmet etkin, uygulamaya bağlı":"erişilebilirlik ve bildirim gerekli")+
         "\nHatırlatma: "+(notify?"bildirim açık":"bildirim izni gerekli")+
