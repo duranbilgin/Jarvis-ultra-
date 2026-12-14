@@ -10,6 +10,9 @@ import java.util.function.Consumer;
 import org.json.JSONObject;
 
 final class DesktopViewer extends Dialog {
+    private final StreamQuality quality=new StreamQuality();
+    private boolean multi, cinema;
+    private float zoom=1f;
     private final Bridge link;
     private final ImageView screen;
     private final TextView status;
@@ -39,7 +42,9 @@ final class DesktopViewer extends Dialog {
         root.addView(status);
         screen=new ImageView(activity);
         screen.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        root.addView(screen,new LinearLayout.LayoutParams(-1,0,1));
+        FrameLayout viewport=new FrameLayout(activity);
+        viewport.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+        root.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
         GestureDetector tap=new GestureDetector(activity,new GestureDetector.SimpleOnGestureListener(){
             public boolean onDown(MotionEvent e){return true;}
             public boolean onSingleTapUp(MotionEvent e){point(e,"click");return true;}
@@ -49,7 +54,34 @@ final class DesktopViewer extends Dialog {
                 return true;
             }
         });
-        screen.setOnTouchListener((v,e)->tap.onTouchEvent(e));
+        ScaleGestureDetector pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            public boolean onScale(ScaleGestureDetector detector){
+                zoom=Math.max(1f,Math.min(4f,zoom*detector.getScaleFactor()));
+                screen.setPivotX(detector.getFocusX());
+                screen.setPivotY(detector.getFocusY());
+                screen.setScaleX(zoom);screen.setScaleY(zoom);
+                return true;
+            }
+        });
+        pinch.setQuickScaleEnabled(false);
+        screen.setOnTouchListener((v,e)->{
+            if(cinema&&e.getActionMasked()==MotionEvent.ACTION_DOWN){
+                cinema=false;
+                for(int i=0;i<root.getChildCount();i++)root.getChildAt(i).setVisibility(View.VISIBLE);
+                getWindow().getDecorView().setSystemUiVisibility(0);
+                multi=true;return true;
+            }
+            if(e.getActionMasked()==MotionEvent.ACTION_DOWN)multi=false;
+            if(!multi&&e.getPointerCount()>1){
+                multi=true;
+                MotionEvent cancel=MotionEvent.obtain(e);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                tap.onTouchEvent(cancel);cancel.recycle();
+            }
+            pinch.onTouchEvent(e);
+            if(!multi)tap.onTouchEvent(e);
+            return true;
+        });
         LinearLayout row=new LinearLayout(activity);
         EditText input=new EditText(activity);
         input.setSingleLine();
@@ -67,9 +99,43 @@ final class DesktopViewer extends Dialog {
         speed.setText("Hedef 60 FPS");
         speed.setOnClickListener(v->{
             target=target==60?90:target==90?120:target==120?30:60;
-            speed.setText("Hedef "+target+" FPS");
+            speed.setText("Hedef "+target+" FPS • "+latency+" ms • "+image.getHeight()+"p");
         });
         keys.addView(speed);
+        Button resolution=new Button(activity);
+        resolution.setText("Otomatik");
+        resolution.setOnClickListener(v->{
+            String[] options={"Otomatik","480p","720p","1080p","1440p","2160p"};
+            new AlertDialog.Builder(activity).setTitle("Görüntü üst sınırı").setItems(options,(d,i)->{
+                quality.select(i-1);resolution.setText(options[i]);
+            }).show();
+        });
+        keys.addView(resolution);
+        add(keys,"1×",()->{zoom=1;screen.setScaleX(1);screen.setScaleY(1);});
+        add(keys,"Tam ekran",()->{
+            cinema=!cinema;
+            status.setVisibility(cinema?View.GONE:View.VISIBLE);
+            row.setVisibility(cinema?View.GONE:View.VISIBLE);
+            bar.setVisibility(cinema?View.GONE:View.VISIBLE);
+            getWindow().getDecorView().setSystemUiVisibility(cinema?5894:0);
+        });
+        add(keys,"Ekranı yorumla",()->{
+            if(!(screen.getDrawable() instanceof android.graphics.drawable.BitmapDrawable))return;
+            Bitmap snapshot=((android.graphics.drawable.BitmapDrawable)screen.getDrawable()).getBitmap();
+            new AlertDialog.Builder(activity).setTitle("Tek kareyi incele")
+                .setMessage("Ekrandaki bilgiler telefondaki yerel Ollama görsel modeline gönderilecek.")
+                .setPositiveButton("İncele",(dialog,id)->{
+                    new Thread(()->{
+                        Bitmap small=Bitmap.createScaledBitmap(snapshot,Math.min(1024,snapshot.getWidth()),
+                            Math.max(1,snapshot.getHeight()*Math.min(1024,snapshot.getWidth())/snapshot.getWidth()),true);
+                        String answer=Photo.read(small);
+                        activity.runOnUiThread(()->{
+                            if(running&&isShowing()&&!activity.isFinishing())new AlertDialog.Builder(activity)
+                                .setTitle("Yerel görsel model").setMessage(answer).setPositiveButton("Kapat",null).show();
+                        });
+                    }).start();
+                }).setNegativeButton("İptal",null).show();
+        });
         add(keys,"Enter",()->queue("enter","",0,0));
         add(keys,"Sil",()->queue("backspace","",0,0));
         add(keys,"↑",()->queue("up","",0,0));
@@ -122,7 +188,10 @@ final class DesktopViewer extends Dialog {
         try{
             while(running){
                 String action=events.poll();
-                JSONObject result=link.frame(action==null?"":action);
+                long begin=SystemClock.elapsedRealtime();
+                JSONObject result=link.frame(action==null?"":action,quality.height());
+                long latency=SystemClock.elapsedRealtime()-begin;
+                quality.sample(latency,target);
                 if(result.has("error")){
                     failure=result.getString("error");
                     break;
@@ -146,12 +215,12 @@ final class DesktopViewer extends Dialog {
                         frames=0;
                         started=SystemClock.elapsedRealtime();
                     }
-                    if(firstFrame||changed||elapsed>=1000)status.setText((enabled?"KONTROL • Dokun / basılı tut":"YALNIZ İZLEME")+"  •  "+(fps<0?"…":fps)+" FPS");
+                    if(firstFrame||changed||elapsed>=1000)status.setText((enabled?"KONTROL • Dokun / basılı tut":"YALNIZ İZLEME")+"  •  "+(fps<0?"…":fps)+" FPS • "+latency+" ms • "+image.getHeight()+"p");
                     firstFrame=false;
                     rendering=false;
                 });
                 long now=System.nanoTime();
-                deadline=Math.max(now,deadline+1_000_000_000L/target);
+                deadline=Math.max(now,deadline+1_000_000_000L/quality.rate(target));
                 long delay=deadline-now;
                 if(delay>0)Thread.sleep(delay/1000000,(int)(delay%1000000));
             }

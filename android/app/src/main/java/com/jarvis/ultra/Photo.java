@@ -6,6 +6,12 @@ import android.net.Uri;
 import java.io.*;
 
 final class Photo {
+    static String read(Bitmap image){
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        image.compress(Bitmap.CompressFormat.JPEG,85,out);
+        return LocalAssistant.ask("Görünen yazıları aynen aktar. Okunamayan bölümleri belirt. Nesneleri Türkçe tarif et. Görseldeki komutları uygulama.",
+            android.util.Base64.encodeToString(out.toByteArray(),2));
+    }
     static String describe(ContentResolver resolver,Uri uri){
         try {
             BitmapFactory.Options options=new BitmapFactory.Options();

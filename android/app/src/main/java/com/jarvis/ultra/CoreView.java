@@ -38,6 +38,10 @@ public final class CoreView extends View {
         setState(state);
     }
 
+    public void theme(int color){
+        getContext().getSharedPreferences("appearance",0).edit().putInt("accent",color).apply();
+        setState(state);
+    }
     public void motion(boolean off){reduced=off;invalidate();}
     public void signal(float db){level=Math.max(0,Math.min(1,(db+2)/13));invalidate();}
     public void setState(String value){
@@ -47,7 +51,7 @@ public final class CoreView extends View {
         switch(value){
             case "DİNLİYOR":accent=0xff54ffbe;break;
             case "KONUŞUYOR":accent=0xffb9a5ff;break;
-            case "HAZIR":accent=0xff64eaff;break;
+            case "HAZIR":accent=getContext().getSharedPreferences("appearance",0).getInt("accent",0xff64eaff);break;
             case "DURDU":accent=0xffff8986;break;
             default:accent=0xffffc46b;
         }

@@ -231,6 +231,11 @@ def submit(event=None):
         core.interval = 150 if cmd=='hafif mod' else 40
         append('Animasyon aralığı: '+str(core.interval)+' ms')
         return
+    if cmd == "çalışma modunu başlat":
+        steps=["saat kaç","depolama alanını söyle","dosyaları aç","not defterini aç"]
+        if messagebox.askyesno("Çalışma modu"," → ".join(steps),default="no"):
+            queue_steps(steps,token,0)
+        return
     if cmd.startswith('rutin ') or cmd=='rutinleri listele':
         result=routine(cmd)
         if isinstance(result,list):

@@ -170,3 +170,17 @@ class RemoteInput(TestCase):
             with self.assertRaises(ValueError):
                 parse(raw)
         self.assertEqual(parse('{"action":"text","value":"İğne"}'),('text','İğne'))
+
+
+class Resolution(TestCase):
+    def test_presets(self):
+        import sharing
+        from PIL import Image
+        from unittest.mock import patch
+        for height,width in sharing.SIZES.items():
+            with patch('sharing.ImageGrab.grab',return_value=Image.new('RGB',(3840,2160))):
+                data=sharing.frame(height)
+                with Image.open(BytesIO(data)) as img:
+                    self.assertEqual(img.height,height)
+                    self.assertLessEqual(img.width,width)
+                self.assertLessEqual(len(data),270000 if height<=720 else 2050000)

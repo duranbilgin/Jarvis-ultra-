@@ -50,16 +50,21 @@ final class Bridge {
     }
 
     JSONObject request(String op, String text) throws Exception {
-        return exchange(op,text,false);
+        return exchange(op,text,false,720);
     }
 
     JSONObject frame(String event) throws Exception {
-        return exchange("frame",event,true);
+        return frame(event,720);
     }
 
-    private JSONObject exchange(String op,String text,boolean keep) throws Exception {
+    JSONObject frame(String event,int height) throws Exception {
+        return exchange("frame",event,true,height);
+    }
+
+    private JSONObject exchange(String op,String text,boolean keep,int height) throws Exception {
         String id = UUID.randomUUID().toString();
         JSONObject req = new JSONObject().put("op", op).put("id", id).put("text", text);
+        if(keep)req.put("height",height);
         byte[] nonce = new byte[12];
         random.nextBytes(nonce);
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
@@ -82,7 +87,7 @@ final class Bridge {
             packet.reset();
             while(true){
                 int n=stream.read(chunk);
-                if(n<=0 || packet.size()+n>524289)throw new IOException();
+                if(n<=0 || packet.size()+n>(keep&&height>720?3800000:524289))throw new IOException();
                 boolean end=chunk[n-1]==10;
                 packet.write(chunk,0,end?n-1:n);
                 if(end)break;

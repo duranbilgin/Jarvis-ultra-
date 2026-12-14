@@ -11,7 +11,42 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
  private TextToSpeech tts; private boolean ready;
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
- private boolean reduced;
+ private boolean reduced,conversation;
+ private String previous="";
+ private void memory(){
+    try{
+        EditText facts=new EditText(this);
+        facts.setText(Notes.store(this,"profile",null));
+        facts.setHint("Örn. Adım Duran. Kısa cevapları tercih ederim.");
+        facts.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});
+        new android.app.AlertDialog.Builder(this).setTitle("Kişisel hafıza")
+            .setMessage("Yalnızca cihazdaki gömülü sohbet modeli kullanır. Boş kaydetmek hafızayı siler.").setView(facts)
+            .setPositiveButton("Kaydet",(d,i)->{
+                try{Notes.store(this,"profile",facts.getText().toString().trim());previous="";
+                    log.append("Hafıza güncellendi.\n");}
+                catch(Exception e){log.append("Hafıza kaydedilemedi.\n");}
+            }).setNegativeButton("İptal",null).show();
+    }catch(Exception e){log.append("Hafıza okunamadı.\n");}
+ }
+ private String contextual(String question,String history){
+    String context="";
+    try{
+        String facts=Notes.store(this,"profile",null);
+        if(!facts.isEmpty())context="Kullanıcı tercihleri: "+facts+"\n";
+    }catch(Exception ignored){}
+    String combined=context+history+"Soru: "+question;
+    return combined.length()>800||context.isEmpty()&&history.isEmpty()?question:combined;
+ }
+ private void verifyViewer(){
+    android.app.KeyguardManager manager=getSystemService(android.app.KeyguardManager.class);
+    Intent check=manager.createConfirmDeviceCredentialIntent("PC ekranı","Ekran erişimini doğrulayın");
+    if(check!=null)startActivityForResult(check,91);
+    else new android.app.AlertDialog.Builder(this).setTitle("Ekran kilidi kurulu değil")
+        .setMessage("Kimlik doğrulaması olmadan izlemeye devam edilsin mi?")
+        .setPositiveButton("İzle",(d,i)->{if(bridge!=null&&!busy)viewDesktop();})
+        .setNegativeButton("İptal",null).show();
+ }
+
  private android.speech.SpeechRecognizer recognizer;
  private int speechId;
  private boolean motion(){return !reduced&&android.animation.ValueAnimator.areAnimatorsEnabled();}
@@ -30,12 +65,18 @@ public class MainActivity extends Activity {
     tts=new TextToSpeech(this,status->{
         if(status!=TextToSpeech.SUCCESS||isDestroyed())return;
         ready=tts.setLanguage(Router.TR)>=0;
+        tts.setSpeechRate(getSharedPreferences("appearance",0).getFloat("rate",1f));
         tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
             private void update(String id,String state){
                 runOnUiThread(()->{if(!isDestroyed()&&Integer.toString(speechId).equals(id))core.setState(state);});
             }
             public void onStart(String id){update(id,"KONUŞUYOR");}
-            public void onDone(String id){update(id,"HAZIR");}
+            public void onDone(String id){
+                update(id,"HAZIR");
+                runOnUiThread(()->{
+                    if(conversation&&hasWindowFocus()&&Integer.toString(speechId).equals(id)&&!isDestroyed())listen();
+                });
+            }
             public void onError(String id){update(id,"HAZIR");}
         });
     });
@@ -73,7 +114,7 @@ public class MainActivity extends Activity {
             public void onEndOfSpeech(){if(current==recognizer)core.setState("ÇÖZÜMLÜYOR");}
             public void onError(int code){
                 if(current!=recognizer)return;
-                endMic();core.setState("HAZIR");
+                conversation=false;endMic();core.setState("HAZIR");
                 log.append(code==7||code==6?"Ses anlaşılamadı. Tekrar dene.\n":"Ses tanıma kullanılamadı. Mikrofon iznini ve Türkçe dil paketini kontrol et.\n");
             }
             public void onResults(Bundle data){
@@ -225,7 +266,33 @@ public class MainActivity extends Activity {
     }
     l.addView(panel);
     more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
-        "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt"},i->{
+        "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
+        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al"},i->{
+        if(i==20){externalVideo();return;}
+        if(i==21){
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),93);
+            return;
+        }
+        if(i==14){choices("Çekirdek rengi",new String[]{"Buz mavisi","Kırmızı","Altın","Mor"},
+            k->core.theme(new int[]{0xff64eaff,0xffff5252,0xffffce52,0xffc285ff}[k]));return;}
+        if(i==15){memory();return;}
+        if(i==16){
+            conversation=!conversation;
+            if(conversation){log.append("Sürekli sohbet açık. Bitirmek için Durdur’a bas.\n");listen();}
+            else {endMic();core.setState("HAZIR");}
+            return;
+        }
+        if(i==17){choices("Konuşma hızı",new String[]{"Yavaş","Normal","Hızlı"},k->{
+            float rate=new float[]{.8f,1f,1.25f}[k];
+            getSharedPreferences("appearance",0).edit().putFloat("rate",rate).apply();
+            if(ready)tts.setSpeechRate(rate);
+        });return;}
+        if(i==18){runCommand("çalışma modunu başlat");return;}
+        if(i==19){
+            try{startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),92);}
+            catch(Exception e){log.append("Kamera açılamadı.\n");}
+            return;
+        }
         if(i==13){
             reduced=!reduced;
             getSharedPreferences("appearance",0).edit().putBoolean("reduced",reduced).apply();
@@ -367,13 +434,42 @@ public class MainActivity extends Activity {
         }).show();
  }
 
+ private void scanPair(){
+    com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions options=
+        new com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+        .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE).build();
+    com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this,options).startScan()
+        .addOnSuccessListener(result->{
+            if(isDestroyed()||isFinishing()||bridge!=null)return;
+            String value=result.getRawValue();
+            try{
+                Bridge scanned=new Bridge(value);
+                new android.app.AlertDialog.Builder(this).setTitle("PC ile eşleştir")
+                    .setMessage(value.split("/",2)[0]+" adresine güveniyor musunuz?")
+                    .setNegativeButton("İptal",null).setPositiveButton("Eşleştir",(d,i)->{
+                        if(bridge==null){bridge=scanned;request("pair","");}
+                    }).show();
+            }catch(Exception e){log.append("QR geçerli bir JARVIS kodu içermiyor.\n");}
+        }).addOnFailureListener(e->log.append("QR okuyucu için Google Play Hizmetleri gerekli. Kodu elle girebilirsiniz.\n"));
+ }
+ private void externalVideo(){
+    new android.app.AlertDialog.Builder(this).setTitle("Harici video ve ses")
+        .setMessage("Moonlight, PC’de Sunshine ile ayrı eşleşir. İzinleri ve oturumu bu uygulamalardan yönetin. JARVIS Durdur bu yayını kapatmaz.")
+        .setPositiveButton("Moonlight aç",(d,i)->{
+            try{
+                Intent launch=getPackageManager().getLaunchIntentForPackage("com.limelight");
+                if(launch==null)launch=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://moonlight-stream.org/"));
+                startActivity(launch);
+            }catch(Exception e){log.append("Moonlight açılamadı.\n");}
+        }).setNegativeButton("İptal",null).show();
+ }
  private void computer(){
     if(bridge==null){
         EditText code=new EditText(this);
         code.setHint("Yerel veya Tailscale IP/kod");
         code.setInputType(129);
         new android.app.AlertDialog.Builder(this).setTitle("Telefonum alanındaki kodu girin")
-            .setView(code).setPositiveButton("Eşleştir",(d,w)->{
+            .setNeutralButton("QR tara",(d,i)->scanPair()).setView(code).setPositiveButton("Eşleştir",(d,w)->{
                 try{
                     bridge=new Bridge(code.getText().toString());
                     request("pair","");
@@ -387,7 +483,7 @@ public class MainActivity extends Activity {
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
             if(w==1){request("poll","");return;}
             if(w==5||w==6){syncPad(w==6);return;}
-            if(w==3){viewDesktop();return;}
+            if(w==3){verifyViewer();return;}
             EditText body=new EditText(this);
             if(w==10){
                 try{
@@ -551,7 +647,16 @@ public class MainActivity extends Activity {
  speechId++;if(ready)tts.stop();
  generation++;Embedded.stop();core.setState("HAZIR");
  String normalized=s.toLowerCase(Router.TR);
- if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ if(normalized.equals("çalışma modunu başlat")){
+    new android.app.AlertDialog.Builder(this).setTitle("Çalışma modu")
+        .setMessage("Saati, pili ve belleği gösterip takvimi açayım mı?")
+        .setPositiveButton("Başlat",(d,i)->{
+            for(String cmd:new String[]{"saat kaç","pil durumunu söyle","ram durumunu söyle","takvimi aç"})runCommand(cmd);
+        }).setNegativeButton("İptal",null).show();
+    return;
+ }
+ if(normalized.equals("sohbeti unut")){previous="";log.append("Son konuşma bağlamı temizlendi.\n");return;}
+ if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){conversation=false;speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
@@ -619,11 +724,13 @@ public class MainActivity extends Activity {
         final int token=++generation;
         log.append("Siz  ·  "+s+"\n");
         core.setState("DÜŞÜNÜYOR");
+        final String history=previous;
         new Thread(()->{
-            String answer=Embedded.chat(getApplicationContext(),prompt,ticket);
+            String answer=Embedded.chat(getApplicationContext(),contextual(prompt,history),ticket);
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed()||token!=generation)return;
                 core.setState("HAZIR");
+                previous="Önceki soru: "+prompt.substring(0,Math.min(96,prompt.length()))+"\nÖnceki yanıt: "+answer.substring(0,Math.min(160,answer.length()))+"\n";
                 log.append("Yerel model  ·  "+answer+"\n");
                 speak(answer);
             });
@@ -636,7 +743,34 @@ public class MainActivity extends Activity {
  if(ready&&!normalized.equals("arızaları listele")&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))
     speak(response);
  }
- @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");if(request==83){
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==91){if(result==RESULT_OK&&bridge!=null&&!busy)viewDesktop();return;}
+ if(request==93){
+    if(result==RESULT_OK&&data!=null&&data.getData()!=null){
+        try{
+            com.google.mlkit.vision.common.InputImage image=com.google.mlkit.vision.common.InputImage.fromFilePath(this,data.getData());
+            com.google.mlkit.vision.text.TextRecognizer reader=com.google.mlkit.vision.text.TextRecognition.getClient(
+                com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+            reader.process(image).addOnSuccessListener(this,r->{
+                String text=r.getText();
+                log.append(text.isEmpty()?"Okunabilir metin bulunamadı.\n":"Belge • "+text.substring(0,Math.min(4000,text.length()))+"\n");
+            }).addOnFailureListener(this,e->log.append("Metin tanınamadı.\n")).addOnCompleteListener(t->reader.close());
+        }catch(Exception e){log.append("Görüntü açılamadı.\n");}
+    }
+    return;
+ }
+ if(request==92){
+    if(result==RESULT_OK&&data!=null&&data.getExtras()!=null&&data.getExtras().get("data") instanceof android.graphics.Bitmap){
+        android.graphics.Bitmap photo=(android.graphics.Bitmap)data.getExtras().get("data");
+        int token=++generation;
+        new Thread(()->{
+            String text=Photo.read(photo);
+            runOnUiThread(()->{if(token==generation&&!isDestroyed())log.append("Kamera • "+text+"\n");});
+        }).start();
+    }
+    return;
+ }
+ if(request==83){
  byte[] dataBytes=file;file=null;
  if(result==RESULT_OK&&data!=null&&dataBytes!=null){
  try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
@@ -670,6 +804,6 @@ public class MainActivity extends Activity {
  wake.stop();try{startForegroundService(new Intent(this,WakeForegroundService.class));}catch(Exception e){log.append("Arka plan dinleme başlatılamadı.\n");}
  }
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);String review=intent.getStringExtra("review_command");if(review!=null)input.setText(review);}
- @Override protected void onStop(){if(recognizer!=null){endMic();core.setState("HAZIR");}if(viewer!=null)viewer.dismiss();if(wake!=null)wake.stop();super.onStop();}
+ @Override protected void onStop(){conversation=false;if(recognizer!=null){endMic();core.setState("HAZIR");}if(viewer!=null)viewer.dismiss();if(wake!=null)wake.stop();super.onStop();}
  @Override protected void onDestroy(){Embedded.stop();cancelOnline();disconnect();if(tts!=null)tts.shutdown();super.onDestroy();}
 }

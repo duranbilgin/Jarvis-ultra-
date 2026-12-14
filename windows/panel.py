@@ -11,7 +11,7 @@ class Panel:
         self.window=tk.Toplevel(root)
         self.window.withdraw()
         self.window.title('Telefonum • yerel oturum')
-        self.window.geometry('950x190')
+        self.window.geometry('950x230')
         self.window.configure(bg='#06111f')
         self.window.protocol('WM_DELETE_WINDOW',self.window.withdraw)
         row = ttk.Frame(self.window)
@@ -36,6 +36,36 @@ class Panel:
                         command=lambda: self.toggle('control')).pack(anchor='w', padx=24)
         self.indicator = tk.Label(permissions, fg='white', bg='#922c28')
         self.indicator.pack(side='right')
+
+        tools=ttk.Frame(self.window)
+        tools.pack(fill='x',padx=24,pady=5)
+        ttk.Button(tools,text='QR göster',command=self.qr).pack(side='left')
+        ttk.Button(tools,text='Sunshine • harici yayın',command=self.sunshine).pack(side='left')
+
+    def sunshine(self):
+        import webbrowser
+        if messagebox.askyesno('Sunshine', 'Harici yayın için Sunshine ve telefonda Moonlight gerekir. Sunshine zaten kuruluysa yerel yönetim panelini açmak ister misiniz?',parent=self.window):
+            webbrowser.open('https://localhost:47990')
+
+    def qr(self):
+        if not self.session or self.session.paired:
+            messagebox.showinfo('QR','Önce yeni bir eşleştirme başlatın.',parent=self.window)
+            return
+        from PIL import ImageTk
+        import qrcode
+        window=tk.Toplevel(self.window)
+        window.title('Tek kullanımlık • gizli tutun')
+        picture=ImageTk.PhotoImage(qrcode.make(self.code.get()).get_image())
+        label=tk.Label(window,image=picture)
+        label.image=picture
+        label.pack()
+        session=self.session
+        def check():
+            if self.session is not session or session.paired:
+                window.destroy()
+            else:
+                window.after(200,check)
+        check()
 
     def show(self):
         self.window.deiconify()

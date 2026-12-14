@@ -121,7 +121,10 @@ class Session:
         # Keep the stop button responsive during capture and model inference.
         try:
             if op == 'frame':
-                reply['jpeg'] = encode(sharing.frame())
+                height=req.get('height',720)
+                if type(height) is not int or height not in sharing.SIZES:
+                    raise ValueError('resolution')
+                reply['jpeg'] = encode(sharing.frame(height))
             else:
                 reply['answer'] = sharing.answer(req.get('text'))
         except Exception:
