@@ -34,3 +34,16 @@ class CenterTests(TestCase):
             self.assertNotIn(b'secret',r.data)
             self.assertEqual(json.loads(r.data)['messages'][0]['content'],'özetle')
             self.assertEqual('X-api-key' in r.headers,provider=='Claude')
+
+    def test_monitor_restrictions(self):
+        from bridge import Session
+        import sharing
+        from unittest.mock import patch
+        s=Session()
+        s.paired=True
+        s.monitor=('monitor2',(0,0,800,600))
+        self.assertTrue(s.grant('frame',True))
+        self.assertFalse(s.grant('control',True))
+        with patch('sharing.extra_monitors',return_value={}),patch('sharing.ImageGrab.grab') as grab:
+            with self.assertRaises(ValueError):sharing.frame(720,s.monitor)
+            grab.assert_not_called()

@@ -26,7 +26,7 @@ class Panel:
         permissions = ttk.Frame(self.window)
         permissions.pack(fill='x', padx=24)
         self.flags = {}
-        for op, label in [('frame','Ana ekranı telefonla paylaş'), ('chat','PC modeli'), ('pad','Ortak notu oku/yaz')]:
+        for op, label in [('frame','Ekranı telefonla paylaş'), ('chat','PC modeli'), ('pad','Ortak notu oku/yaz')]:
             flag = tk.BooleanVar()
             self.flags[op] = flag
             ttk.Checkbutton(permissions, text=label, variable=flag,
@@ -49,7 +49,32 @@ class Panel:
             ttk.Button(row,text=title,command=lambda mode=action:self.transfer(mode)).pack(side='left')
         self.transfer_label=ttk.Label(row)
         self.transfer_label.pack(side='left',padx=8)
+        self.monitor=tk.StringVar(value="Ana ekran")
+        ttk.Button(tools,textvariable=self.monitor,command=self.pick_monitor).pack(side='left')
         self.update_box()
+
+    def pick_monitor(self):
+        session=self.session
+        if not session or not session.paired or self.flags['frame'].get():
+            messagebox.showinfo('Monitör','Önce eşleştirin ve ekran paylaşımını kapatın.',parent=self.window)
+            return
+        try:
+            from sharing import extra_monitors
+            monitors=extra_monitors()
+        except Exception:
+            monitors={}
+        picker=tk.Toplevel(self.window)
+        picker.title('İkincil ekranlar yalnızca izlenebilir')
+        def select(label,monitor):
+            with session.lock:
+                if self.session is session and 'frame' not in session.permissions:
+                    session.monitor=monitor
+                    self.monitor.set(label)
+            picker.destroy()
+        ttk.Button(picker,text='Ana ekran',command=lambda:select('Ana ekran',None)).pack(fill='x')
+        for name,box in monitors.items():
+            ttk.Button(picker,text=f'{name} • {box[2]-box[0]}×{box[3]-box[1]}',
+                command=lambda n=name,b=box:select(n,(n,b))).pack(fill='x')
 
     def update_box(self):
         box=self.session.box if self.session else None
@@ -183,6 +208,10 @@ class Panel:
         if op == 'frame' and not flag.get():
             self.flags['control'].set(False)
         if op == 'control' and flag.get():
+            if self.session and self.session.monitor is not None:
+                flag.set(False)
+                messagebox.showinfo('Ekran','Kontrol yalnızca ana ekranda kullanılabilir.',parent=self.window)
+                return
             if not self.flags['frame'].get() or not messagebox.askyesno(
                 'Uzak kontrol', 'Eşleşmiş telefon açık uygulamalara yazabilir ve tıklayabilir. Yalnız güvendiğiniz telefona izin verin. Devam edilsin mi?', default='no', parent=self.window):
                 flag.set(False)
@@ -222,6 +251,7 @@ class Panel:
             messagebox.showwarning('İstek', 'Önce telefonu eşleştirin.')
 
     def stop(self):
+        self.monitor.set("Ana ekran")
         if self.session:
             self.session.close()
             self.session = None

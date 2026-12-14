@@ -6,9 +6,25 @@ from assistant import chat
 SIZES = {480:854,720:1280,1080:1920,1440:2560,2160:3840}
 
 
-def frame(height=720):
+def extra_monitors():
+    import win32api
+    result={}
+    for handle,_,_ in win32api.EnumDisplayMonitors():
+        info=win32api.GetMonitorInfo(handle)
+        if not info["Flags"] & 1:
+            result[info["Device"]]=tuple(info["Monitor"])
+    return result
+
+
+def frame(height=720,monitor=None):
     width=SIZES[height]
-    image = ImageGrab.grab()
+    if monitor is None:
+        image=ImageGrab.grab()
+    else:
+        name,bounds=monitor
+        if extra_monitors().get(name)!=bounds:
+            raise ValueError("Display changed")
+        image=ImageGrab.grab(all_screens=True,bbox=bounds)
     image.thumbnail((width, height), Image.Resampling.BILINEAR)
     if image.mode != "RGB":
         image = image.convert("RGB")

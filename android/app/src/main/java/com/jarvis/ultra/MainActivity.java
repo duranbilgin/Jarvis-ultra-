@@ -396,12 +396,12 @@ public class MainActivity extends Activity {
         }
         if(i==30){runCommand("yarınki işlerimi hazırla");return;}
         if(i==31){
-            EditText title=new EditText(this);
-            title.setHint("Örn. Duran");
-            title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
-            title.setText(getSharedPreferences("appearance",0).getString("title",""));
-            new android.app.AlertDialog.Builder(this).setTitle("Sesli hitap").setView(title)
-                .setPositiveButton("Kaydet",(d,w)->getSharedPreferences("appearance",0).edit().putString("title",title.getText().toString().trim()).apply())
+            EditText addressField=new EditText(this);
+            addressField.setHint("Örn. Duran");
+            addressField.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+            addressField.setText(getSharedPreferences("appearance",0).getString("title",""));
+            new android.app.AlertDialog.Builder(this).setTitle("Sesli hitap").setView(addressField)
+                .setPositiveButton("Kaydet",(d,w)->getSharedPreferences("appearance",0).edit().putString("title",addressField.getText().toString().trim()).apply())
                 .setNegativeButton("İptal",null).show();return;
         }
         if(i==25||i==26){

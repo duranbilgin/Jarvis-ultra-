@@ -79,7 +79,7 @@ jobs:
       - run: cmake -S native -B build/native -A x64
       - run: cmake --build build/native --config Release --target jarvis --parallel 3
       - run: pip install "pyinstaller>=6.15"
-      - run: pyinstaller --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
+      - run: pyinstaller --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
       - name: Include offline model and license notices
         shell: pwsh
         run: |

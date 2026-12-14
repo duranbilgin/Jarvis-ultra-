@@ -12,6 +12,8 @@ public final class CoreView extends View {
     private final Path wave=new Path();
     private final float d;
     private final PowerManager power;
+    private float[] land=new float[0];
+    private boolean globe;
     private final float[] sphere=new float[540*3];
     private final float[] sine=new float[180],cosine=new float[180];
     private String state="HAZIR",clock="",battery="";
@@ -35,6 +37,22 @@ public final class CoreView extends View {
             double a=i*2.39996323, y=1-(2*i+1.)/(sphere.length/3), k=Math.sqrt(1-y*y);
             sphere[i*3]=(float)(k*Math.cos(a));sphere[i*3+1]=(float)y;sphere[i*3+2]=(float)(k*Math.sin(a));
         }
+        try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(context.getAssets().open("earth.json")))){
+            org.json.JSONArray data=new org.json.JSONArray(in.readLine());
+            land=new float[data.length()*3];
+            for(int i=0;i<data.length();i++){
+                org.json.JSONArray node=data.getJSONArray(i);
+                double a=Math.toRadians(node.getDouble(0)),b=Math.toRadians(node.getDouble(1));
+                land[3*i]=(float)(Math.sin(a)*Math.cos(b));
+                land[3*i+1]=(float)-Math.sin(b);
+                land[3*i+2]=(float)(Math.cos(a)*Math.cos(b));
+            }
+            globe=context.getSharedPreferences("appearance",0).getBoolean("globe",false);
+            setContentDescription("Çekirdek ve dünya görünümü arasında geçiş");
+            setOnClickListener(v->{
+                globe=!globe;context.getSharedPreferences("appearance",0).edit().putBoolean("globe",globe).apply();invalidate();
+            });
+        }catch(Exception ignored){globe=false;}
         setState(state);
     }
 
@@ -150,10 +168,23 @@ public final class CoreView extends View {
         float f=.393f+.012f*pulse+.037f*activity;
         p.setStyle(Paint.Style.FILL);p.setShader(orb);p.setAlpha(255);
         c.drawCircle(0,0,r*f,p);p.setShader(null);
-        float cos=(float)Math.cos(t*.84),sin=(float)Math.sin(t*.84);
-        for(int i=0;i<sphere.length;i+=eco?6:3){
-            float x=sphere[i]*cos-sphere[i+2]*sin,y=sphere[i+1],z=sphere[i]*sin+sphere[i+2]*cos;
-            p.setColor(((int)(140+110*z)<<24)|(z>0?0xc4ffff:0x408ac9));
+        float[] nodes=globe?land:sphere;
+        double angle=t*.84;
+        if(globe){
+            angle=moving?(System.currentTimeMillis()%120000)*Math.PI/60000:0;
+            f=.53f;
+            p.setColor(0xff061f37);c.drawCircle(0,0,r*f,p);
+            p.setColor(0xff153e59);p.setStrokeWidth(.6f*d);
+            for(int i=-3;i<=3;i++){
+                float edge=r*f*(float)Math.sqrt(1-i*i/16f);
+                c.drawLine(-edge,r*f*i/4,edge,r*f*i/4,p);
+            }
+        }
+        float cos=(float)Math.cos(angle),sin=(float)Math.sin(angle);
+        for(int i=0;i<nodes.length;i+=eco?6:3){
+            float x=nodes[i]*cos-nodes[i+2]*sin,y=nodes[i+1],z=nodes[i]*sin+nodes[i+2]*cos;
+            if(globe&&z<0)continue;
+            p.setColor(globe?accent:((int)(140+110*z)<<24)|(z>0?0xc4ffff:0x408ac9));
             c.drawCircle(r*f*(x*.94f-y*.342f),r*f*(x*.342f+y*.94f),d*(.65f+.4f*z),p);
         }
         ring(c,f,1,accent);

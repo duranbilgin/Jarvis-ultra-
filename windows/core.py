@@ -11,6 +11,17 @@ class Core(tk.Canvas):
         self.state='HAZIR'
         self.changed=time.monotonic()
         self.speaking=False
+        self.globe=False
+        self.land=[]
+        import json
+        from pathlib import Path
+        dataset=Path(__file__).with_name("earth.json")
+        if not dataset.exists():
+            dataset=Path(__file__).resolve().parents[1]/"android/app/src/main/assets/earth.json"
+        for lon,lat in json.loads(dataset.read_text()):
+            a,b=math.radians(lon),math.radians(lat)
+            self.land.append((math.sin(a)*math.cos(b),-math.sin(b),math.cos(a)*math.cos(b)))
+        self.bind("<Button-1>",lambda e:setattr(self,"globe",not self.globe))
         self.cloud=[]
         self.traces=[[0.0]*28,[0.0]*28]
         for i in range(320):
@@ -76,14 +87,21 @@ class Core(tk.Canvas):
         size=r*(.405+.012*math.sin(t*2))
         for i,fill in enumerate(('#092c62','#063d7d','#025dc3','#057ee1','#0baae7','#25cfea','#61f3ff','#c5ffff','#ffffff')):
             self.create_oval(*box(size*(1-i*.111)),fill=fill,outline='')
+        if self.globe:
+            size=r*.53
+            self.create_oval(*box(size),fill='#061f37',outline=color,width=2)
+            for ratio in (-.75,-.5,-.25,0,.25,.5,.75):
+                edge=size*math.sqrt(1-ratio**2)
+                self.create_line(x-edge,y+size*ratio,x+edge,y+size*ratio,fill='#10394d')
+            t=time.time() % 120 * math.pi/60
         si,co=math.sin(t),math.cos(t)
-        for u,v,z in self.cloud[::2 if self.interval>100 else 1]:
+        for u,v,z in (self.land if self.globe else self.cloud)[::2 if self.interval>100 else 1]:
             a,b=u*co-z*si,u*si+z*co
             if b<-.12:
                 continue
             xx=x+size*(a*.94-v*.342)
             yy=y+size*(a*.342+v*.94)
-            self.create_line(xx,yy,xx+1.7,yy,fill='#ddffff' if b>.55 else '#6bcef5',width=1.6)
+            self.create_line(xx,yy,xx+1.7,yy,fill=color if self.globe else '#ddffff' if b>.55 else '#6bcef5',width=2 if self.globe else 1.6)
         for k in range(3):
             angle=t*(.32 if k%2==0 else -.28)+k*math.pi/3
             si,co=math.sin(angle),math.cos(angle)

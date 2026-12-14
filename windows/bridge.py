@@ -38,6 +38,7 @@ class Session:
         self.pending = None
         self.seen = set()
         self.permissions = {}
+        self.monitor=None
         self.documents = 0
         self.lock = threading.Lock()
 
@@ -45,7 +46,7 @@ class Session:
         with self.lock:
             if op not in ('frame', 'chat', 'pad', 'control') or not self.paired or time.monotonic() >= self.until:
                 return False
-            if enabled and op == 'control' and 'frame' not in self.permissions:
+            if enabled and op == 'control' and ('frame' not in self.permissions or self.monitor is not None):
                 return False
             if not enabled and op == 'frame':
                 self.permissions.pop('control', None)
@@ -108,6 +109,7 @@ class Session:
                 if not permission:
                     reply['error'] = 'PC üzerinden bu işlem için izin verin.'
                 if op == 'frame' and permission:
+                    monitor=self.monitor
                     reply['control'] = 'control' in self.permissions
                     if req.get('text'):
                         if not reply['control']:
@@ -132,7 +134,7 @@ class Session:
                 height=req.get('height',720)
                 if type(height) is not int or height not in sharing.SIZES:
                     raise ValueError('resolution')
-                reply['jpeg'] = encode(sharing.frame(height))
+                reply['jpeg'] = encode(sharing.frame(height,monitor))
             else:
                 reply['answer'] = sharing.answer(req.get('text'))
         except Exception:

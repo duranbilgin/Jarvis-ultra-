@@ -11,7 +11,12 @@ import org.json.JSONObject;
 
 final class DesktopViewer extends Dialog {
     private final StreamQuality quality=new StreamQuality();
-    private boolean multi, cinema;
+    private boolean multi, cinema,pad;
+    private float pointerX=.5f,pointerY=.5f;
+    private TextView cursor;
+    private boolean scan,busyScan;
+    private long lastScan;
+    private com.google.mlkit.vision.text.TextRecognizer ocr;
     private float zoom=1f;
     private final Bridge link;
     private final ImageView screen;
@@ -44,18 +49,28 @@ final class DesktopViewer extends Dialog {
         screen.setScaleType(ImageView.ScaleType.FIT_CENTER);
         FrameLayout viewport=new FrameLayout(activity);
         viewport.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+        cursor=new TextView(activity);
+        cursor.setText("⊕");cursor.setTextSize(24);cursor.setTextColor(Color.CYAN);
+        cursor.setShadowLayer(5,1,1,Color.BLACK);cursor.setVisibility(View.GONE);
+        viewport.addView(cursor,new FrameLayout.LayoutParams(-2,-2));
         root.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
         GestureDetector tap=new GestureDetector(activity,new GestureDetector.SimpleOnGestureListener(){
             public boolean onDown(MotionEvent e){return true;}
             public boolean onSingleTapUp(MotionEvent e){point(e,"click");return true;}
             public void onLongPress(MotionEvent e){point(e,"right");}
             public boolean onScroll(MotionEvent a,MotionEvent b,float dx,float dy){
-                if(events.isEmpty())point(b,"move");
+                if(pad){
+                    pointerX=Math.min(1f,Math.max(0f,pointerX-dx/Math.max(1,screen.getWidth())));
+                    pointerY=Math.min(1f,Math.max(0f,pointerY-dy/Math.max(1,screen.getHeight())));
+                    positionCursor();
+                }
+                if(events.isEmpty()&&enabled)point(b,"move");
                 return true;
             }
         });
         ScaleGestureDetector pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             public boolean onScale(ScaleGestureDetector detector){
+                if(pad)return false;
                 zoom=Math.max(1f,Math.min(4f,zoom*detector.getScaleFactor()));
                 screen.setPivotX(detector.getFocusX());
                 screen.setPivotY(detector.getFocusY());
@@ -68,6 +83,7 @@ final class DesktopViewer extends Dialog {
             if(cinema&&e.getActionMasked()==MotionEvent.ACTION_DOWN){
                 cinema=false;
                 for(int i=0;i<root.getChildCount();i++)root.getChildAt(i).setVisibility(View.VISIBLE);
+                caption.setVisibility(scan?View.VISIBLE:View.GONE);
                 getWindow().getDecorView().setSystemUiVisibility(0);
                 multi=true;return true;
             }
@@ -136,6 +152,29 @@ final class DesktopViewer extends Dialog {
                     }).start();
                 }).setNegativeButton("İptal",null).show();
         });
+        Button padToggle=new Button(activity);
+        padToggle.setText("Dokunmatik yüzey");
+        padToggle.setOnClickListener(v->{
+            pad=!pad;zoom=1;screen.setScaleX(1);screen.setScaleY(1);
+            cursor.setVisibility(pad?View.VISIBLE:View.GONE);
+            padToggle.setText(pad?"Doğrudan dokun":"Dokunmatik yüzey");
+            cursor.post(this::positionCursor);
+        });
+        keys.addView(padToggle);
+        caption=new TextView(activity);
+        caption.setTextColor(Color.WHITE);caption.setMaxLines(3);caption.setVisibility(View.GONE);
+        root.addView(caption);
+        Button reading=new Button(activity);
+        reading.setText("Canlı metin");
+        reading.setOnClickListener(v->{
+            scan=!scan;
+            reading.setText(scan?"Okumayı durdur":"Canlı metin");
+            caption.setVisibility(scan?View.VISIBLE:View.GONE);
+            caption.setText(scan?"Yerel metin tanıma…":"");
+            if(scan&&ocr==null)ocr=com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+        });
+        keys.addView(reading);
+
         add(keys,"Enter",()->queue("enter","",0,0));
         add(keys,"Sil",()->queue("backspace","",0,0));
         add(keys,"↑",()->queue("up","",0,0));
@@ -145,6 +184,7 @@ final class DesktopViewer extends Dialog {
         setContentView(root);
         setOnDismissListener(d->{
             running=false;
+            if(ocr!=null)ocr.close();
             link.close();
             events.clear();
             screen.setImageDrawable(null);
@@ -160,7 +200,17 @@ final class DesktopViewer extends Dialog {
         row.addView(button);
     }
 
+    private TextView caption;
+    private void positionCursor(){
+        if(!pad||screen.getDrawable()==null)return;
+        float[] p={pointerX*screen.getDrawable().getIntrinsicWidth(),pointerY*screen.getDrawable().getIntrinsicHeight()};
+        screen.getImageMatrix().mapPoints(p);
+        cursor.setX(p[0]-cursor.getWidth()/2f);
+        cursor.setY(p[1]-cursor.getHeight()/2f);
+    }
+
     private void point(MotionEvent event,String action){
+        if(pad){queue(action,"",pointerX,pointerY);return;}
         if(screen.getDrawable()==null)return;
         Matrix inverse=new Matrix();
         if(!screen.getImageMatrix().invert(inverse))return;
@@ -208,6 +258,13 @@ final class DesktopViewer extends Dialog {
                 activity.runOnUiThread(()->{
                     if(!running)return;
                     screen.setImageBitmap(image);
+                    if(pad)positionCursor();
+                    if(scan&&!busyScan&&SystemClock.elapsedRealtime()-lastScan>1500){
+                        busyScan=true;lastScan=SystemClock.elapsedRealtime();
+                        ocr.process(com.google.mlkit.vision.common.InputImage.fromBitmap(image,0))
+                            .addOnSuccessListener(t->{if(running&&scan)caption.setText(t.getText().isEmpty()?"Metin bulunamadı.":t.getText());})
+                            .addOnCompleteListener(t->busyScan=false);
+                    }
                     boolean changed=enabled!=result.optBoolean("control");
                     enabled=result.optBoolean("control");
                     if(!enabled)events.clear();
