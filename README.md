@@ -41,7 +41,9 @@ Arıza türleri elektrik, tesisat, marangozluk ve iklimlendirme. Not metinleri A
 
 PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri yalnızca güvendiğiniz telefon için açın. Eşleşme kodunu mesajla paylaşmayın.
 
-* **Ana ekranı telefonla paylaş** seçildiğinde telefonda Bilgisayarım → Ana ekranı izle kullanılabilir. PC'nin ana monitörü, bildirimler dahil, en fazla 1280×720 görüntülerle saniyede yaklaşık iki kez yenilenir. Hassas pencereleri önce kapatın. İzni kaldırmak yeni kareleri keser. Telefon penceresini kapatmak görüntü isteğini sonlandırır. Ses ve uzaktan tıklama yoktur.
+* **Ana ekranı telefonla paylaş** seçildikten sonra Android’de Bilgisayarım → PC ekranı ve kontrol seçin. Ana monitör bildirimlerle birlikte görünür. Hassas pencereleri kapatın. Ses aktarılmaz. 1280×720 ve 30 FPS üst hedeftir. Ağ gecikmesi ve işlemci hızı gerçek kare hızını etkiler.
+* PC’de **Fare ve klavyeye izin ver** onayı, açık uygulamalarda işlem yapma yetkisi verir. Dokunma sol tık, uzun basma sağ tık, parmağı kaydırma imleç hareketidir. Oklar sayfayı kaydırır. Yaz düğmesi odaktaki alana en fazla 128 karakter yollar. Bitir görüntü akışını kapatır. PC’de ekran paylaşımını kapatarak kontrol iznini de kaldırın.
+* Farklı ağlar için iki cihazda da Tailscale kurup aynı özel ağa bağlanın. Windows eşleştirmesinde PC’nin Tailscale IPv4 adresini kullanın (100.64.0.0/10). Yalnızca kendi telefonunuza TCP 47821 erişimi verin. Modemden port açmayın. Tailscale ayrı kurulur.
 * **PC modeli** açıldığında Bilgisayarım → PC modeline sor yerel Ollama'ya gider. Model yanıtı beklenirken aynı oturumdaki diğer istekler bekler.
 * **Ortak notu oku/yaz** tek bir ayrı notu paylaşır. Windows'ta Ortak not düğmesini kullanın. Android'de “ortak not” ile çevrimdışı taslak kaydedin. Bilgisayarım menüsünden almayı veya göndermeyi seçin. Boş metin notu siler. Çakışmada PC sürümünü alın veya taslağınızı yeniden onaylayın. Kişisel notlar aktarılmaz.
 * **Arıza raporunu Excel’e aktar** Android kayıtlarını önizleme sonrası PC'ye gönderir. İçeriği ve kayıt konumunu kontrol edin. Her gönderim en fazla 4000 karakterdir. Otomatik kurum sistemi erişimi yoktur.

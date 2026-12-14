@@ -135,3 +135,38 @@ class Service(TestCase):
             self.assertIn('Musluk', execute('arızaları listele'))
             self.assertIn('kapatıldı', execute('arıza kapat 1'))
             self.assertIn('yok', execute('arıza kapat 1'))
+
+
+class RemoteInput(TestCase):
+    def test_control(self):
+        from unittest.mock import patch
+        exchange = Exchange()
+        exchange.setUp()
+        self.addCleanup(exchange.doCleanups)
+        exchange.pair()
+        session = exchange.session
+        command = '{"action":"click","x":0.25,"y":0.8}'
+        def send():
+            return exchange.send(exchange.packet('frame',text=command))
+        with patch('sharing.frame',return_value=b'jpeg'), patch('desktop.dispatch') as apply:
+            self.assertFalse(session.grant('control',True))
+            session.grant('frame', True)
+            self.assertIn('warning',send())
+            apply.assert_not_called()
+            self.assertTrue(session.grant('control',True))
+            self.assertTrue(send()['control'])
+            session.grant('frame',False)
+            self.assertIn('error',send())
+            session.grant('frame',True)
+            self.assertFalse(send()['control'])
+            apply.assert_called_once_with(command)
+
+    def test_boundaries(self):
+        from bridge import allowed, ipaddress
+        from desktop import parse
+        self.assertTrue(allowed(ipaddress.IPv4Address('100.127.255.254')))
+        self.assertFalse(allowed(ipaddress.IPv4Address('100.128.0.1')))
+        for raw in ('{"action":"click","x":2,"y":0}', '{"action":"text","value":"a\\n"}','{"action":"other"}'):
+            with self.assertRaises(ValueError):
+                parse(raw)
+        self.assertEqual(parse('{"action":"text","value":"İğne"}'),('text','İğne'))

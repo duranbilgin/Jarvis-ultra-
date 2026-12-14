@@ -19,6 +19,11 @@ public class InteropTest {
             Bridge client=new Bridge(code);
             assertTrue(client.request("pair","").has("key"));
             assertTrue(client.request("frame","").has("error"));
+            Bridge video=client.channel();
+            for(int i=0;i<3;i++)assertTrue(video.frame("").has("error"));
+            video.close();
+            new Bridge(code.replace("127.0.0.1","100.64.0.1"));
+            assertThrows(IOException.class,()->new Bridge(code.replace("127.0.0.1","100.128.0.1")));
             assertTrue(client.request("pad","").has("error"));
             assertTrue(client.request("chat","test").has("error"));
             byte[] doc=Base64.getDecoder().decode(client.request("word","İşlem").getString("file"));

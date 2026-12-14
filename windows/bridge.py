@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from documents import save
 import sharing
+import desktop
 import pad
 
 
@@ -40,8 +41,12 @@ class Session:
 
     def grant(self, op, enabled):
         with self.lock:
-            if op not in ('frame', 'chat', 'pad') or not self.paired or time.monotonic() >= self.until:
+            if op not in ('frame', 'chat', 'pad', 'control') or not self.paired or time.monotonic() >= self.until:
                 return False
+            if enabled and op == 'control' and 'frame' not in self.permissions:
+                return False
+            if not enabled and op == 'frame':
+                self.permissions.pop('control', None)
             if enabled:
                 self.permissions[op] = object()
             else:
@@ -69,7 +74,7 @@ class Session:
             key = self.key
             req = unpack(key, line, b'J1/request')
             task = str(UUID(req['id']))
-            if task in self.seen or len(self.seen) >= 3000:
+            if task in self.seen or len(self.seen) >= 32000:
                 raise ValueError('duplicate or full')
             op = req['op']
             reply = {'id': task}
@@ -94,6 +99,17 @@ class Session:
                 permission = self.permissions.get(op)
                 if not permission:
                     reply['error'] = 'PC üzerinden bu işlem için izin verin.'
+                if op == 'frame' and permission:
+                    reply['control'] = 'control' in self.permissions
+                    if req.get('text'):
+                        if not reply['control']:
+                            reply['warning'] = 'PC üzerinden fare ve klavye izni verin.'
+                        else:
+                            self.seen.add(task)
+                            try:
+                                desktop.dispatch(req['text'])
+                            except Exception:
+                                reply['warning'] = 'Girdi uygulanamadı.'
             elif self.paired and op == 'poll':
                 reply['settings'] = self.pending or ''
                 self.pending = None
@@ -116,9 +132,14 @@ class Session:
             return seal(key, reply, b'J1/response')
 
 
+def allowed(address):
+    return address.is_loopback or any(address in ipaddress.IPv4Network(net) for net in
+        ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','100.64.0.0/10'))
+
+
 def listen(host, session, status):
     address = ipaddress.IPv4Address(host)
-    if not address.is_private or address.is_unspecified or address.is_multicast:
+    if not allowed(address):
         raise ValueError('Özel yerel IP gerekli')
     server = socket.socket()
     try:
@@ -139,14 +160,16 @@ def listen(host, session, status):
                 with conn:
                     conn.settimeout(4)
                     try:
+                        conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                         with conn.makefile('rb') as stream:
-                            line = stream.readline(65537)
-                        if not line.endswith(b'\n'):
-                            continue
-                        response = session.process(line[:-1])
-                        conn.sendall(response.encode() + b'\n')
-                        if len(session.seen) == 1:
-                            status('Telefon eşleşti')
+                            while time.monotonic() < session.until:
+                                line = stream.readline(65537)
+                                if not line.endswith(b'\n'):
+                                    break
+                                response = session.process(line[:-1])
+                                conn.sendall(response.encode() + b'\n')
+                                if len(session.seen) == 1:
+                                    status('Telefon eşleşti')
                     except Exception:
                         continue
         session.close()

@@ -1,11 +1,13 @@
 from io import BytesIO
-from PIL import ImageGrab
+from PIL import ImageGrab, Image
 from assistant import chat
 
 
 def frame():
-    image = ImageGrab.grab().convert('RGB')
-    image.thumbnail((1280, 720))
+    image = ImageGrab.grab()
+    image.thumbnail((1280, 720), Image.Resampling.BILINEAR)
+    if image.mode != "RGB":
+        image = image.convert("RGB")
     for quality in (65, 40, 25):
         buffer = BytesIO()
         image.save(buffer, format='JPEG', quality=quality)

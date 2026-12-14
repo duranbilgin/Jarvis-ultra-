@@ -290,17 +290,15 @@ public class MainActivity extends Activity {
  private android.app.AlertDialog approval;
  private Button pc;
 
- private android.app.AlertDialog viewer;
- private ImageView preview;
+ private DesktopViewer viewer;
 
  private void viewDesktop(){
-    preview=new ImageView(this);
-    preview.setAdjustViewBounds(true);
-    viewer=new android.app.AlertDialog.Builder(this).setTitle("PC • ana ekran")
-        .setView(preview).setNegativeButton("İzlemeyi durdur",null).create();
-    viewer.setOnDismissListener(d->{preview=null;viewer=null;});
+    if(viewer!=null)return;
+    viewer=new DesktopViewer(this,bridge.channel(),message->{
+        viewer=null;
+        if(!message.isEmpty())log.append(message+"\n");
+    });
     viewer.show();
-    request("frame","");
  }
 
  private void disconnect(){
@@ -372,7 +370,7 @@ public class MainActivity extends Activity {
  private void computer(){
     if(bridge==null){
         EditText code=new EditText(this);
-        code.setHint("PC adresi/kod");
+        code.setHint("Yerel veya Tailscale IP/kod");
         code.setInputType(129);
         new android.app.AlertDialog.Builder(this).setTitle("Telefonum alanındaki kodu girin")
             .setView(code).setPositiveButton("Eşleştir",(d,w)->{
@@ -384,7 +382,7 @@ public class MainActivity extends Activity {
         return;
     }
     new android.app.AlertDialog.Builder(this).setTitle("Bilgisayarım")
-        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","Ana ekranı izle","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar"},(d,w)->{
+        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar"},(d,w)->{
             if(w==2){disconnect();return;}
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
             if(w==1){request("poll","");return;}
@@ -417,8 +415,6 @@ public class MainActivity extends Activity {
     new Thread(()->{
         try{
             org.json.JSONObject result=current.request(op,text);
-            byte[] bytes=result.has("jpeg")?android.util.Base64.decode(result.getString("jpeg"),2):null;
-            android.graphics.Bitmap bitmap=bytes==null?null:android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
             runOnUiThread(()->{
                 if(current!=bridge)return;
                 busy=false;
@@ -428,14 +424,6 @@ public class MainActivity extends Activity {
                         if(viewer!=null)viewer.dismiss();
                         log.append(result.getString("error")+"\n");
                     }else if(op.equals("pad")){receivePad(result);
-                    }else if(op.equals("frame")){
-                        if(viewer==null||!viewer.isShowing())return;
-                        if(bitmap==null){viewer.dismiss();log.append("Görüntü okunamadı.\n");return;}
-                        ImageView target=preview;
-                        target.setImageBitmap(bitmap);
-                        target.postDelayed(()->{
-                            if(current==bridge&&preview==target&&viewer.isShowing()&&!busy)request("frame","");
-                        },500);
                     }else if(op.equals("chat")){
                         log.append("Siz: "+text+"\nPC: "+result.getString("answer")+"\n");
                     }else if(op.equals("pair"))log.append("PC eşleşti. Oturum en fazla 15 dakika.\n");

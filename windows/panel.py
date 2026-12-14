@@ -11,7 +11,7 @@ class Panel:
         self.window=tk.Toplevel(root)
         self.window.withdraw()
         self.window.title('Telefonum • yerel oturum')
-        self.window.geometry('820x150')
+        self.window.geometry('950x190')
         self.window.configure(bg='#06111f')
         self.window.protocol('WM_DELETE_WINDOW',self.window.withdraw)
         row = ttk.Frame(self.window)
@@ -31,6 +31,9 @@ class Panel:
             ttk.Checkbutton(permissions, text=label, variable=flag,
                             command=lambda action=op: self.toggle(action)).pack(side='left')
         ttk.Button(permissions, text='Ortak not', command=self.edit_pad).pack(side='left')
+        control = self.flags['control'] = tk.BooleanVar()
+        ttk.Checkbutton(self.window, text='Fare ve klavyeye izin ver', variable=control,
+                        command=lambda: self.toggle('control')).pack(anchor='w', padx=24)
         self.indicator = tk.Label(permissions, fg='white', bg='#922c28')
         self.indicator.pack(side='right')
 
@@ -41,6 +44,8 @@ class Panel:
     def refresh_summary(self):
         if self.session is None:
             self.summary.set('Bağlantı kapalı')
+        elif self.flags['control'].get():
+            self.summary.set('● UZAK KONTROL AÇIK')
         elif self.flags['frame'].get():
             self.summary.set('● EKRAN PAYLAŞIMI AÇIK')
         elif self.session.paired:
@@ -78,6 +83,13 @@ class Panel:
 
     def toggle(self, op):
         flag = self.flags[op]
+        if op == 'frame' and not flag.get():
+            self.flags['control'].set(False)
+        if op == 'control' and flag.get():
+            if not self.flags['frame'].get() or not messagebox.askyesno(
+                'Uzak kontrol', 'Eşleşmiş telefon açık uygulamalara yazabilir ve tıklayabilir. Yalnız güvendiğiniz telefona izin verin. Devam edilsin mi?', default='no', parent=self.window):
+                flag.set(False)
+                return
         if not self.session or not self.session.grant(op, flag.get()):
             flag.set(False)
             messagebox.showwarning('İzin', 'Önce telefonu eşleştirin.')
@@ -87,7 +99,7 @@ class Panel:
     def start(self):
         if self.session:
             return
-        ip = simpledialog.askstring('Telefonum', 'Güvenilir ağdaki PC IPv4 adresi\nEşleşen telefon 15 dakika boyunca Word, Excel, PDF ve sunum dosyaları oluşturup alabilir.')
+        ip = simpledialog.askstring('Telefonum', 'PC yerel IPv4 veya Tailscale IPv4 adresi\nEşleşen telefon 15 dakika boyunca Word, Excel, PDF ve sunum dosyaları oluşturup alabilir.')
         if not ip:
             return
         session = bridge.Session()

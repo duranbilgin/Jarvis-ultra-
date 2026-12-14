@@ -20,10 +20,19 @@ final class Bridge {
         String[] parts = code.trim().split("/", 2);
         if (!parts[0].matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) throw new IOException();
         host = InetAddress.getByName(parts[0]);
-        if (!host.isSiteLocalAddress() && !host.isLoopbackAddress()) throw new IOException();
+        byte[] ip=host.getAddress();
+        boolean vpn=ip[0]==100 && (ip[1]&192)==64;
+        if (!host.isSiteLocalAddress() && !host.isLoopbackAddress() && !vpn) throw new IOException();
         key = Base64.getDecoder().decode(parts[1]);
         if (key.length != 32) throw new IOException();
     }
+
+    private Bridge(Bridge other){
+        host=other.host;
+        key=other.key.clone();
+    }
+    Bridge channel(){return new Bridge(this);}
+    private BufferedInputStream stream;
 
     void close() {
         closed = true;
@@ -39,6 +48,14 @@ final class Bridge {
     }
 
     JSONObject request(String op, String text) throws Exception {
+        return exchange(op,text,false);
+    }
+
+    JSONObject frame(String event) throws Exception {
+        return exchange("frame",event,true);
+    }
+
+    private JSONObject exchange(String op,String text,boolean keep) throws Exception {
         String id = UUID.randomUUID().toString();
         JSONObject req = new JSONObject().put("op", op).put("id", id).put("text", text);
         byte[] nonce = new byte[12];
@@ -47,20 +64,27 @@ final class Bridge {
         packet.write(nonce);
         packet.write(cipher(Cipher.ENCRYPT_MODE, nonce, "request")
                 .doFinal(req.toString().getBytes(StandardCharsets.UTF_8)));
-        try (Socket socket = new Socket()) {
+        Socket socket=active==null?new Socket():active;
+        try {
             active = socket;
             if (closed) throw new IOException();
-            socket.connect(new InetSocketAddress(host, 47821), 4000);
+            if(!socket.isConnected()){
+                socket.connect(new InetSocketAddress(host, 47821), 4000);
+                socket.setTcpNoDelay(true);
+                stream=new BufferedInputStream(socket.getInputStream(),65536);
+            }
             socket.setSoTimeout("chat".equals(op)?100000:8000);
             OutputStream out = socket.getOutputStream();
             out.write(Base64.getEncoder().encode(packet.toByteArray()));
             out.write(10);
-            BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
             packet.reset();
-            int b;
-            while ((b = in.read()) != 10) {
-                if (b < 0 || packet.size() >= 524288) throw new IOException();
-                packet.write(b);
+            byte[] chunk=new byte[16384];
+            while(true){
+                int n=stream.read(chunk);
+                if(n<=0 || packet.size()+n>524289)throw new IOException();
+                boolean end=chunk[n-1]==10;
+                packet.write(chunk,0,end?n-1:n);
+                if(end)break;
             }
             byte[] reply = Base64.getDecoder().decode(packet.toByteArray());
             byte[] plain = cipher(Cipher.DECRYPT_MODE, reply, "response")
@@ -69,6 +93,6 @@ final class Bridge {
             if (closed || !id.equals(result.getString("id"))) throw new IOException();
             if ("pair".equals(op)) key = Base64.getDecoder().decode(result.getString("key"));
             return result;
-        } finally { active = null; }
+        } finally { if(!keep){active=null;socket.close();} }
     }
 }
