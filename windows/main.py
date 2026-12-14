@@ -98,6 +98,10 @@ tools_menu=ttk.Menubutton(header,text='Araçlar')
 tools_menu.pack(side='right')
 tool_items=tk.Menu(tools_menu,tearoff=False,bg='#0c2232',fg='white')
 tools_menu.configure(menu=tool_items)
+def open_skills():
+    from skills_local import launch
+    launch(root)
+tool_items.add_command(label="Beceri merkezi",command=open_skills)
 center_actions={'kaynak ekle':'','kaynaklar':'','kaynak ara':'kelime','kaynak sil':'tam kaynak adı',
     'demirbaş ekle':'M1;Pompa;B blok;30','demirbaşlar':'','bakım tamamla':'M1;Ayşe;Filtre temizlendi',
     'bakım geçmişi':'M1','etiket oluştur':'M1','personel raporu':'','teklif oluştur':'ampul;2|kablo;10',
@@ -232,6 +236,15 @@ def submit(event=None):
         stop()
         return
     cmd=normalize(text)
+    if ' kaç ' in cmd or ' kac ' in cmd:
+        from skills_local import quick
+        converted=quick(text)
+        if converted:
+            append(converted)
+            return
+    if cmd in ("beceri merkezi","beceriler","hesaplama araçları"):
+        open_skills()
+        return
     if cmd=='fotoğraflı tutanak':
         from tkinter import simpledialog
         from center import center,service_pdf
@@ -295,10 +308,10 @@ def submit(event=None):
                 path=filedialog.asksaveasfilename(title='Yalnız aynı Windows hesabında açılır',defaultextension='.jvw',initialfile='Jarvis.jvw')
                 if path:
                     export_private(path)
-                    append('Not, atölye ve kayıtlı sohbet yedeği yazıldı.')
+                    append('Not, atölye, kişisel defter ve kayıtlı sohbet yedeği yazıldı.')
             else:
                 path=filedialog.askopenfilename(filetypes=[('Windows yedeği','*.jvw')])
-                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan not, sohbet ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
+                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan not, sohbet, kişisel defter ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
                     restore_private(path)
                     archive=conversations()
                     history[:]=archive or []

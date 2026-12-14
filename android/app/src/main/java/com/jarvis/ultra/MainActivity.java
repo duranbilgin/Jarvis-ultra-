@@ -13,14 +13,14 @@ public class MainActivity extends Activity {
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  private boolean reduced,conversation;
  private String previous="";
- private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad"};
- private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not"};
+ private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad","personal","aliases"};
+ private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not","Kişisel defter","Kişi lakapları"};
  private void backup(android.net.Uri uri,boolean restore){
     EditText pass=new EditText(this);
     pass.setInputType(129);
     pass.setHint("En az 12 karakter");
     new android.app.AlertDialog.Builder(this).setTitle(restore?"Yedeği aç":"Şifreli Android yedeği")
-        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler ve ortak not. Parolanızı kaybederseniz yedek açılamaz.")
+        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler, ortak not, kişisel defter ve kişi lakapları. Parolanızı kaybederseniz yedek açılamaz.")
         .setView(pass).setNegativeButton("İptal",null)
         .setPositiveButton(restore?"Aç":"Kaydet",(d,i)->{
             char[] password=pass.getText().toString().toCharArray();
@@ -384,7 +384,9 @@ public class MainActivity extends Activity {
     l.addView(panel);
     more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
         "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
-        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle","Canlı kamera","Home Assistant","Bildirim başlıklarını PC’ye gönder","Yarınki işlerim","Hitap şekli","Hava ve yarın","Trafik ve rota"},i->{
+        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle","Canlı kamera","Home Assistant","Bildirim başlıklarını PC’ye gönder","Yarınki işlerim","Hitap şekli","Hava ve yarın","Trafik ve rota","Beceri merkezi","Kişi lakapları"},i->{
+        if(i==34){openSkills();return;}
+        if(i==35){Aliases.manage(this);return;}
         if(i==32||i==33){
             EditText place=new EditText(this);
             place.setHint(i==32?"Şehir":"Hedef adres");
@@ -964,11 +966,15 @@ public class MainActivity extends Activity {
  }
  private CallTarget pendingCall;
  private int callTicket;
+ private void openSkills(){
+    try{new SkillHub(this);}catch(Exception e){log.append("Beceri merkezi açılamadı.\n");}
+ }
  private void contactCommand(CallTarget target){
     conversation=false;
     endMic();
     wake.stop();
     int ticket=callTicket=generation;
+    if(Aliases.show(this,target.key()))return;
     if(checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0){
         log.append("Rehberde aranıyor…\n");
         ContactDial.lookup(this,target,()->ticket==generation);
@@ -991,6 +997,14 @@ public class MainActivity extends Activity {
  speechId++;if(ready)tts.stop();
  generation++;Embedded.stop();core.setState("HAZIR");
  String normalized=s.toLowerCase(Router.TR);
+ if(normalized.contains(" kaç ")||normalized.contains(" kac ")){
+    try{
+        String converted=SkillHub.load(this).quick(s);
+        if(converted!=null){log.append("JARVIS • "+converted+"\n");speak(converted);return;}
+    }catch(Exception e){log.append("Dönüşüm için sayıyı ve birimleri kontrol edin.\n");return;}
+ }
+ if(normalized.matches("beceri merkezi(ni aç)?|beceriler|hesaplama araçları")){openSkills();return;}
+ if(normalized.equals("kişi lakapları")||normalized.equals("lakap ekle")){Aliases.manage(this);return;}
  CallTarget target=CallTarget.parse(s);
  if(target!=null){contactCommand(target);return;}
  String phone=CallTarget.number(s);
@@ -1108,6 +1122,10 @@ public class MainActivity extends Activity {
     speak(response);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==102){
+    if(result==RESULT_OK&&data!=null&&data.getData()!=null)Aliases.picked(this,data.getData());
+    return;
+ }
  if(request==101){
     if(result==RESULT_OK&&callTicket==generation&&data!=null&&data.getData()!=null)ContactDial.picked(this,data.getData());
     return;

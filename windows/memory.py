@@ -65,7 +65,7 @@ def export_private(path):
     with closing(connect()) as db:
         tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         result={}
-        for name,column in [('notes','text'),('chat_cache','data'),('workshop','data')]:
+        for name,column in [('notes','text'),('chat_cache','data'),('workshop','data'),('personal','data')]:
             if name in tables:
                 result[name]=[base64.b64encode(r[0]).decode() for r in db.execute(f'SELECT {column} FROM {name} ORDER BY id')]
     payload=protect('JARVIS-WIN-1\n'+json.dumps(result))
@@ -85,7 +85,7 @@ def restore_private(path):
     if head!='JARVIS-WIN-1':raise ValueError()
     result=json.loads(body)
     with closing(connect()) as db,db:
-        for name,column in [('notes','text'),('chat_cache','data'),('workshop','data')]:
+        for name,column in [('notes','text'),('chat_cache','data'),('workshop','data'),('personal','data')]:
             if name not in result:continue
             if name!='notes':
                 db.execute(f'CREATE TABLE IF NOT EXISTS {name}(id INTEGER PRIMARY KEY, data BLOB NOT NULL)')

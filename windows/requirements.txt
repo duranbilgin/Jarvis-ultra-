@@ -8,3 +8,4 @@ Pillow>=11
 psutil>=6.1
 qrcode>=8,<9
 pypdf>=6.10
+tzdata>=2025.2

@@ -63,6 +63,8 @@ final class CallTarget {
         return !part.isEmpty()&&(" "+contact+" ").contains(" "+part+" ");
     }
 
+    String key(){return query;}
+
     int score(String display){
         if(display==null)return 0;
         String contact=canonical(display);
