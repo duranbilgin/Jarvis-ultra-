@@ -184,3 +184,13 @@ class Resolution(TestCase):
                     self.assertEqual(img.height,height)
                     self.assertLessEqual(img.width,width)
                 self.assertLessEqual(len(data),270000 if height<=720 else 2050000)
+
+    def test_large_frame_limit(self):
+        import sharing
+        from PIL import Image
+        from unittest.mock import patch
+        image=Image.effect_noise((3840,2160),65).convert('RGB')
+        with patch('sharing.ImageGrab.grab',return_value=image):
+            data=sharing.frame(2160)
+        self.assertLessEqual(len(data),2050000)
+        self.assertGreaterEqual(Image.open(BytesIO(data)).height,1080)

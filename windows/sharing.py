@@ -12,15 +12,18 @@ def frame(height=720):
     image.thumbnail((width, height), Image.Resampling.BILINEAR)
     if image.mode != "RGB":
         image = image.convert("RGB")
-    for quality in (65, 40, 25):
-        buffer = BytesIO()
-        image.save(buffer, format='JPEG', quality=quality)
-        if buffer.tell() <= (270000 if height<=720 else 2050000):
-            return buffer.getvalue()
-    image.thumbnail((854,480))
-    buffer=BytesIO()
-    image.save(buffer,format='JPEG',quality=35)
-    return buffer.getvalue()
+    limit=270000 if height<=720 else 2050000
+    for candidate in sorted(SIZES,reverse=True):
+        if candidate>height:
+            continue
+        if candidate<height:
+            image.thumbnail((SIZES[candidate],candidate),Image.Resampling.BILINEAR)
+        for quality in (65,40,25):
+            buffer=BytesIO()
+            image.save(buffer,format='JPEG',quality=quality)
+            if buffer.tell()<=limit:
+                return buffer.getvalue()
+    raise ValueError('frame too large')
 
 
 def answer(text):

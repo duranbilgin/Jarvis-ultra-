@@ -99,7 +99,7 @@ final class DesktopViewer extends Dialog {
         speed.setText("Hedef 60 FPS");
         speed.setOnClickListener(v->{
             target=target==60?90:target==90?120:target==120?30:60;
-            speed.setText("Hedef "+target+" FPS • "+latency+" ms • "+image.getHeight()+"p");
+            speed.setText("Hedef "+target+" FPS");
         });
         keys.addView(speed);
         Button resolution=new Button(activity);
