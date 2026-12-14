@@ -2,6 +2,8 @@
 
 Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümün durumu](KABUL.md) ve [ortak protokol](PROTOKOL.md).
 
+[Beceri merkezi • tam araç listesi ve örnekler](BECERILER.md)
+
 ## Kurulum
 
 Normal push işlemleri test içindir. Paket yüklemeleri yalnızca elle başlatılan Jarvis build çalışmasında etkinleşir. Jarvis-Android test anahtarıyla imzalı debug APK'dır. Farklı derlemelerin test anahtarları değişebilir. Uygulamayı kaldırmak yerel verileri siler. Jarvis-Windows taşınabilir EXE, Jarvis-Installer kullanıcı hesabına kurulan MSI hedefidir. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
@@ -109,8 +111,8 @@ Android ile Windows uygulamasını birlikte güncelleyin ve eşleştirin. Her y�
 ### Geçmiş, yedek ve yerel belgeler
 
 * Android Menü → Sohbet geçmişi altında isteğe bağlı kayıt, görüntüleme ve silme bulunur. En fazla 20 gömülü model turu kaydedilir. Yanıt başına 2000 karakter sınırı vardır. Windows Araçlar → Geçmişi aç sonraki 50 metin sohbetini saklar. Geçmişi sil kaydı kapatır. Modeller tüm arşivi aynı anda kullanmaz.
-* Android Menü → Şifreli yedek, seçilen konuma .jva dosyası yazar. En az 12 karakterli benzersiz bir parola seçin ve güvenli yerde saklayın. Parola olmadan kurtarma yoktur. Notlar, kişisel tercihler, atölye, arıza kayıtları, sohbetler ve ortak not desteklenir. Geri yüklerken bir seferde bir bölüm seçilir. Bu bölümün önceki içeriği değiştirilir.
-* Windows Araçlar → Şifreli yedek ile yeni bir .jvw dosyası oluşturun. Notlar, atölye ve kayıtlı sohbetler aynı Windows profiline bağlı DPAPI ile korunur. Profil silinirse erişim kaybolabilir. Yedeği geri yükle, dosyada bulunan bölümleri onay sonrası değiştirir. Android ve Windows yedek dosyaları birbirine aktarılamaz.
+* Android Menü → Şifreli yedek, seçilen konuma .jva dosyası yazar. En az 12 karakterli benzersiz bir parola seçin ve güvenli yerde saklayın. Parola olmadan kurtarma yoktur. Notlar, kişisel tercihler, atölye, arıza kayıtları, sohbetler, ortak not, kişi lakapları ve kişisel defter desteklenir. Geri yüklerken bir seferde bir bölüm seçilir. Bu bölümün önceki içeriği değiştirilir.
+* Windows Araçlar → Şifreli yedek ile yeni bir .jvw dosyası oluşturun. Notlar, atölye, kişisel defter ve kayıtlı sohbetler aynı Windows profiline bağlı DPAPI ile korunur. Profil silinirse erişim kaybolabilir. Yedeği geri yükle, dosyada bulunan bölümleri onay sonrası değiştirir. Android ve Windows yedek dosyaları birbirine aktarılamaz.
 * Araçlar → Belgeyi oku ile Windows’ta PDF (ilk 10 sayfa), DOCX (paragraflar), XLSX (etkin sayfanın ilk 150 satır ve 20 sütunu), PPTX, UTF-8 TXT veya CSV önizlemesi alın. Dosya boyutu en fazla 16 MiB, önizleme 8000 karakterdir. Belgeyi özetle ilk 650 karakteri yerel modele verir. Taranmış PDF'ler için OCR uygulanmaz.
 
 ### Atölye ve cihazlar
