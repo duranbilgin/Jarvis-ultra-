@@ -20,7 +20,8 @@ public final class CoreView extends View {
     private int accent=0xff57e7ff;
     private float amplitude,level;
     private long change,lastSample,now;
-    private boolean reduced,eco;
+    private boolean reduced,eco,compact;
+    private java.util.function.Consumer<String> observer;
     private Shader halo,orb;
     private float r;
     private final java.text.SimpleDateFormat time=new java.text.SimpleDateFormat("HH:mm",java.util.Locale.ROOT);
@@ -60,10 +61,18 @@ public final class CoreView extends View {
         getContext().getSharedPreferences("appearance",0).edit().putInt("accent",color).apply();
         setState(state);
     }
+    void observe(java.util.function.Consumer<String> onChange){observer=onChange;observer.accept(state);}
+    void preview(boolean earth){
+        compact=true;globe=earth;
+        setOnClickListener(null);setClickable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        invalidate();
+    }
     public void motion(boolean off){reduced=off;invalidate();}
     public void signal(float db){level=Math.max(0,Math.min(1,(db+2)/13));invalidate();}
     public void setState(String value){
         state=value;
+        if(observer!=null)observer.accept(state);
         level=0;
         change=SystemClock.uptimeMillis();
         switch(value){
@@ -78,7 +87,7 @@ public final class CoreView extends View {
     }
 
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
-        r=Math.max(1,Math.min(w*.32f,(h-24*d)*.46f));
+        r=Math.max(1,Math.min(w*.32f,(h-(compact?0:24*d))*.46f));
         halo=new RadialGradient(0,0,r*1.36f,new int[]{0x995adfff,0x382b90ff,0x170ea1ee,0x000050ff},
                 new float[]{0,.35f,.68f,1},Shader.TileMode.CLAMP);
         orb=new RadialGradient(-.05f*r,-.08f*r,.45f*r,
@@ -119,11 +128,11 @@ public final class CoreView extends View {
         level*=.95f;
         float pulse=moving?(float)Math.sin(t*2.2f):0;
         float activity=state.equals("DİNLİYOR")?amplitude:working?.44f+.22f*pulse:.11f;
-        float cx=getWidth()/2f,cy=(getHeight()-24*d)/2;
+        float cx=getWidth()/2f,cy=(getHeight()-(compact?0:24*d))/2;
         c.save();c.translate(cx,cy);
         p.setStyle(Paint.Style.FILL);p.setShader(halo);p.setAlpha(210+(int)(30*pulse));
         c.drawCircle(0,0,r*1.35f,p);p.setShader(null);
-        if(cx-r>61*d&&r>54*d){
+        if(!compact&&cx-r>61*d&&r>54*d){
             for(int side=-1;side<=1;side+=2){
                 float mid=side*(cx+r)/2;
                 p.setTypeface(Typeface.MONOSPACE);
@@ -197,7 +206,7 @@ public final class CoreView extends View {
         }
         c.restore();
         p.setTypeface(Typeface.DEFAULT_BOLD);
-        label(c,state,cx,getHeight()-6*d,12,accent);
+        if(!compact)label(c,state,cx,getHeight()-6*d,12,accent);
         if(isShown()&&getWindowVisibility()==VISIBLE)
             postInvalidateDelayed(!moving?5000:eco?92:working?16:32);
     }

@@ -32,7 +32,7 @@ def wait(test,seconds=35):
         except (ET.ParseError, subprocess.CalledProcessError):
             pass
         time.sleep(1)
-    raise RuntimeError('UI condition timed out')
+    raise RuntimeError('UI condition timed out: '+texts(locals().get('nodes', []))[-500:])
 
 
 def texts(nodes):
@@ -82,6 +82,37 @@ def send(command):
     tap(next(n for n in keyboard if n['text']=='Gönder'))
 
 
+def click(label):
+    def matches(node):
+        return node['text']==label or node['content-desc']==label
+    nodes=wait(lambda ns:any(matches(n) for n in ns))
+    tap(next(n for n in nodes if matches(n)))
+
+
+def workspace():
+    click('Yapay zekâ')
+    ns=wait(lambda ns:'Metin özetle' in texts(ns))
+    assert not any(key in texts(ns) for key in ['API anahtarı','Çevrimiçi sağlayıcı','Yerel kopyayı kaldır'])
+    assert all(label in texts(ns) for label in ['Sohbet','İnternet','Görsel','Gönder'])
+    capture('assistant-chat')
+    click('Görsel')
+    wait(lambda ns:'Fotoğraf seç' in texts(ns) and 'Canlı kamera' in texts(ns))
+    capture('assistant-vision')
+    click('İnternet')
+    wait(lambda ns:'Döviz hesapla' in texts(ns))
+    capture('assistant-internet')
+    send('100 euro')
+    ns=wait(lambda ns:'Frankfurter' in texts(ns) and 'Vazgeç' in texts(ns))
+    assert '100 EUR' in texts(ns) and 'API anahtarı' not in texts(ns)
+    capture('assistant-approval')
+    click('Vazgeç')
+    ns=wait(lambda ns:'araştır 100 euro' in texts(ns))
+    assert 'oyuncudur' in texts(ns)
+    click('Geri')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    print('In-app AI, shared history and cancellation OK',flush=True)
+
+
 if adb('shell','getprop','ro.kernel.qemu')!='1':
     raise RuntimeError('CI emulator required')
 apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug').glob('*.apk'))
@@ -128,5 +159,6 @@ try:
     send('sohbet What is the capital of France')
     result=wait(lambda ns:'Paris' in texts(ns),300)
     print('Embedded inference OK',flush=True)
+    workspace()
 finally:
     print(adb('logcat','-b','crash','-d')[-3000:])

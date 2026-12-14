@@ -1,0 +1,368 @@
+package com.jarvis.ultra;
+
+import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.*;
+import org.json.JSONObject;
+
+import static com.jarvis.ultra.Hud.*;
+
+/** An alternate layout of the main screen: the transcript, microphone and composer stay shared. */
+final class AssistantPanel {
+    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6;
+    static final int CHAT=0,WEB=1,VISUAL=2;
+    private final MainActivity app;
+    private final Hud h;
+    private final View dashboard,shortcuts,chat,controls;
+    private final CoreView core,orb;
+    private final TextView log,caption,title,state;
+    private final EditText input;
+    private final LinearLayout bar,navigation,tabs,body,actions;
+    private final ScrollView page,transcript;
+    private final TextView[] switches=new TextView[3];
+    private final ImageButton settings,history;
+    private int screen,mode;
+    private boolean reduced;
+    private String status="HAZIR";
+    private Runnable decline;
+    private static final String[] NAMES={"OpenAI","Gemini","Claude","Özel bağlantı"};
+    private static final String[] ENDPOINTS={"https://api.openai.com/v1/chat/completions",
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","https://api.anthropic.com/v1/messages",""};
+
+    AssistantPanel(MainActivity app,LinearLayout root,View dashboard,View shortcuts,CoreView core,
+                   View chat,TextView caption,ScrollView transcript,TextView log,EditText input,View controls,boolean reduced){
+        this.app=app;h=new Hud(app);
+        this.dashboard=dashboard;this.shortcuts=shortcuts;this.core=core;this.chat=chat;
+        this.log=log;this.caption=caption;this.transcript=transcript;this.input=input;this.controls=controls;
+        this.reduced=reduced;
+        navigation=h.stack();bar=h.row();
+        bar.addView(icon(10,"Geri",this::back));
+        LinearLayout identity=h.stack();
+        title=h.text("Yapay zekâ",19,WHITE,true);title.setMaxLines(1);
+        state=h.text("HAZIR",10,MINT,true);state.setLetterSpacing(.1f);
+        identity.addView(title);identity.addView(state,h.space(3));
+        bar.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        history=icon(11,"Sohbete dön",this::thread);
+        settings=icon(14,"Yapay zekâ ayarları",this::preferences);
+        bar.addView(history);bar.addView(settings);navigation.addView(bar);
+        tabs=h.row();tabs.setBackground(h.shape(0xff081a2b,EDGE,16));tabs.setPadding(dp(4),dp(4),dp(4),dp(4));
+        for(int i=0;i<3;i++){
+            int index=i;
+            TextView tab=switches[i]=h.text(new String[]{"Sohbet","İnternet","Görsel"}[i],14,WHITE,true);
+            tab.setGravity(Gravity.CENTER);tab.setSingleLine();tab.setMinHeight(dp(46));
+            tab.setPadding(dp(7),0,dp(6),0);
+            tab.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            tab.setFocusable(true);tab.setOnClickListener(v->tools(index));
+            tabs.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        navigation.addView(tabs,h.space(9));
+        root.addView(navigation,0);
+        body=h.stack();page=new ScrollView(app);page.setFillViewport(true);page.setVerticalScrollBarEnabled(false);
+        page.addView(body);root.addView(page,root.indexOfChild(chat),new LinearLayout.LayoutParams(-1,0,1));
+        actions=h.row();root.addView(actions,root.indexOfChild(input),h.space(5));
+        orb=new CoreView(app);orb.motion(reduced);
+        core.observe(value->{status=value;updateState();});
+        home();
+    }
+    private int dp(float value){return h.dp(value);}
+    private ImageButton icon(int glyph,String description,Runnable action){
+        ImageButton b=new ImageButton(app);b.setContentDescription(description);
+        b.setBackground(h.tap(0,0,24));
+        b.setImageDrawable(new Glyph(glyph,dp(22),CYAN));
+        b.setScaleType(ImageView.ScaleType.CENTER);
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        b.setOnClickListener(v->action.run());return b;
+    }
+    private void updateState(){
+        state.setText("JARVIS  /  "+status);
+        state.setTextColor(status.equals("HAZIR")?MINT:CYAN);
+    }
+    void motion(boolean off){reduced=off;orb.motion(off);}
+    boolean open(){return screen!=HOME;}
+    boolean web(){return screen==TOOLS&&mode==WEB;}
+    boolean acceptsInput(){return screen==HOME||screen==THREAD||screen==TOOLS;}
+    void layout(int height){
+        boolean main=screen==HOME;
+        shortcuts.setVisibility(main&&height>=dp(555)?View.VISIBLE:View.GONE);
+        core.setVisibility(main&&height>=dp(450)?View.VISIBLE:View.GONE);
+        int size=height<dp(615)?dp(104):Math.min(dp(255),height-dp(486));
+        if(core.getLayoutParams().height!=size){core.getLayoutParams().height=size;core.requestLayout();}
+        caption.setVisibility(height<dp(270)?View.GONE:View.VISIBLE);
+        tabs.setVisibility((screen==TOOLS||screen==THREAD)&&height>=dp(355)?View.VISIBLE:View.GONE);
+        bar.setVisibility(height<dp(230)&&acceptsInput()?View.GONE:View.VISIBLE);
+        actions.setVisibility(screen==THREAD&&actions.getChildCount()!=0&&height>=dp(330)?View.VISIBLE:View.GONE);
+        if(orb.getParent()!=null){
+            int preferred=Math.max(dp(78),Math.min(dp(180),height-dp(565)));
+            if(orb.getLayoutParams().height!=preferred){orb.getLayoutParams().height=preferred;orb.requestLayout();}
+            orb.setVisibility(height<dp(505)?View.GONE:View.VISIBLE);
+        }
+    }
+    private void hideKeyboard(){
+        app.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
+        input.clearFocus();
+    }
+    private void show(int next,String heading){
+        if(next!=REVIEW)decline=null;
+        screen=next;
+        boolean main=next==HOME,writing=acceptsInput(),dialogue=main||next==THREAD;
+        title.setText(heading);
+        navigation.setVisibility(main?View.GONE:View.VISIBLE);
+        history.setVisibility(next==TOOLS?View.VISIBLE:View.GONE);
+        settings.setVisibility(next==THREAD||next==TOOLS?View.VISIBLE:View.GONE);
+        dashboard.setVisibility(main?View.VISIBLE:View.GONE);
+        page.setVisibility(dialogue?View.GONE:View.VISIBLE);
+        chat.setVisibility(dialogue?View.VISIBLE:View.GONE);
+        caption.setText(main?"SOHBET  /  KOMUT":"SOHBET");
+        input.setVisibility(writing?View.VISIBLE:View.GONE);
+        controls.setVisibility(writing?View.VISIBLE:View.GONE);
+        input.setHint(web()?"Konu, şehir veya kur sor":"Mesaj veya komut yaz");
+        for(int i=0;i<3;i++){
+            TextView t=switches[i];boolean selected=mode==i;
+            int color=selected?INK:SOFT;
+            t.setSelected(selected);t.setTextColor(color);
+            t.setBackground(h.tap(selected?CYAN:0,0,12));
+            t.setCompoundDrawables(new Glyph(i+11,dp(16),color),null,null,null);
+            t.setCompoundDrawablePadding(dp(3));
+        }
+        body.removeAllViews();body.setPadding(dp(3),dp(6),dp(3),dp(8));
+        if(!writing||next==TOOLS||next==THREAD)hideKeyboard();
+        if(dialogue)transcript.post(()->transcript.scrollTo(0,log.getHeight()));
+        else page.post(()->page.scrollTo(0,0));
+        if(!dialogue&&!reduced&&android.animation.ValueAnimator.areAnimatorsEnabled()){
+            body.animate().cancel();body.setTranslationY(dp(9));body.setAlpha(.35f);
+            body.animate().translationY(0).alpha(1f).setDuration(195).start();
+        }
+        navigation.requestLayout();
+    }
+    void home(){mode=CHAT;show(HOME,"Yapay zekâ");}
+    void thread(){mode=CHAT;show(THREAD,"Yapay zekâ");}
+    void submitted(){
+        clearActions();
+        if(open()&&screen!=THREAD)thread();
+    }
+    void clearActions(){actions.removeAllViews();actions.setVisibility(View.GONE);}
+    void actions(String first,Runnable action,String second,Runnable alternative){
+        clearActions();
+        h.split(actions,h.action(first,false,action),h.action(second,false,alternative));
+        if(screen==THREAD)actions.setVisibility(View.VISIBLE);
+    }
+    boolean back(){
+        switch(screen){
+            case HOME:return false;
+            case FORM:providers();break;
+            case PROVIDERS:preferences();break;
+            case SETTINGS:tools(CHAT);break;
+            case REVIEW:
+                Runnable cancel=decline;
+                thread();
+                if(cancel!=null)cancel.run();
+                break;
+            default:hideKeyboard();home();
+        }
+        return true;
+    }
+    private void centered(String heading,String detail){
+        TextView headline=h.text(heading,21,WHITE,true);headline.setGravity(Gravity.CENTER);
+        body.addView(headline,h.space(9));
+        TextView message=h.text(detail,14,SOFT,false);message.setGravity(Gravity.CENTER);message.setLineSpacing(dp(2),1);
+        body.addView(message,h.space(6));
+    }
+    private TextView note(String label){
+        TextView text=h.text(label,15,SOFT,false);text.setLineSpacing(dp(4),1);
+        body.addView(text,h.space(13));return text;
+    }
+    private void section(String name){
+        TextView label=h.text(name,11,CYAN,true);label.setLetterSpacing(.13f);body.addView(label,h.space(17));
+    }
+    private void tile(int glyph,int color,String label,String detail,Runnable run){
+        LinearLayout row=h.row();row.setPadding(dp(12),dp(10),dp(10),dp(10));row.setMinimumHeight(dp(59));
+        row.setBackground(h.tap(PANEL,EDGE,16));
+        ImageView mark=new ImageView(app);mark.setScaleType(ImageView.ScaleType.CENTER);
+        mark.setImageDrawable(new Glyph(glyph,dp(20),color));mark.setBackground(h.shape((color&0xffffff)|0x18000000,0,11));
+        row.addView(mark,new LinearLayout.LayoutParams(dp(36),dp(36)));
+        LinearLayout labels=h.stack();labels.setPadding(dp(11),0,dp(5),0);
+        labels.addView(h.text(label,15,WHITE,true));
+        if(!detail.isEmpty())labels.addView(h.text(detail,12,SOFT,false),h.space(3));
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView chevron=new ImageView(app);chevron.setImageDrawable(new Glyph(22,dp(16),SOFT));chevron.setScaleType(ImageView.ScaleType.CENTER);
+        row.addView(chevron,new LinearLayout.LayoutParams(dp(18),dp(18)));
+        row.setFocusable(true);row.setOnClickListener(v->run.run());
+        body.addView(row,h.space(8));
+    }
+    private void draft(String text){
+        if(input.length()>0&&!input.getText().toString().equals(text)){
+            int requested=mode;
+            review("Taslağı değiştir",text,"Mesaj kutusundaki yazının yerine bu taslak gelsin mi?","Değiştir",()->{
+                tools(requested);fill(text);
+            },null);
+            return;
+        }
+        fill(text);
+    }
+    void fill(String text){
+        input.setText(text);input.setSelection(input.length());input.requestFocus();
+        input.post(()->app.getSystemService(InputMethodManager.class).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT));
+    }
+    void start(){tools(CHAT);}
+    void tools(int index){
+        mode=index;show(TOOLS,"Yapay zekâ");
+        body.setGravity(Gravity.CENTER_VERTICAL);
+        orb.preview(index==WEB);
+        body.addView(orb,new LinearLayout.LayoutParams(-1,dp(118)));
+        if(index==CHAT){
+            centered("Nasıl yardımcı olayım?","Sohbet modeli telefonunda çalışır.");
+            section("HIZLI BAŞLA");
+            tile(15,CYAN,"Metin özetle","Uzun bir metni kısalt",()->draft("Şu metni kısaca özetle: "));
+            tile(17,VIOLET,"Çeviri yap","Türkçeye çevir veya dili değiştir",()->draft("Şunu Türkçeye çevir: "));
+            tile(16,MINT,"Plan hazırla","Adım adım bir yol öner",()->draft("Şu hedef için kısa bir plan hazırla: "));
+        }else if(index==WEB){
+            centered("İnternetten araştır","Kaynakları sohbetinde gör. Hesap gerekmez.");
+            section("BİLGİ KAYNAKLARI");
+            tile(18,CYAN,"Bir konuyu araştır","Türkçe Vikipedi",()->draft("Güneş sistemi nedir?"));
+            tile(19,MINT,"Hava durumu","Bugün ve yarın  ·  Open-Meteo",()->draft("Hava durumu "));
+            tile(20,VIOLET,"Döviz hesapla","Referans kurlar  ·  Frankfurter",()->draft("100 euro kaç TL?"));
+        }else{
+            centered("Görseli incele","Metin ve nesneler telefonunda tanınır.");
+            section("GÖRÜNTÜ SEÇ");
+            tile(21,CYAN,"Canlı kamera","Yazıyı oku veya nesneleri tanı",()->app.cameraMode(88));
+            tile(13,VIOLET,"Fotoğraf seç","Galeri veya ekran görüntüsü",()->app.runCommand("görseli yorumla"));
+            tile(15,MINT,"Belgeden metin al","Yazıyı çıkar ve düzenle",()->app.pickDocument());
+        }
+    }
+    void review(String heading,String value,String detail,String ok,Runnable confirm,Runnable cancel){
+        decline=cancel;show(REVIEW,heading);body.setGravity(Gravity.CENTER_VERTICAL);
+        section("ÖNİZLEME");
+        TextView preview=note(value);preview.setTextColor(WHITE);preview.setBackground(h.shape(PANEL,EDGE,14));
+        preview.setPadding(dp(14),dp(16),dp(14),dp(16));preview.setTextIsSelectable(true);
+        note(detail);
+        LinearLayout row=h.row();
+        h.split(row,h.action("Vazgeç",false,this::back),h.action(ok,true,()->{
+            if(screen!=REVIEW)return;
+            thread();confirm.run();
+        }));
+        body.addView(row,h.space(22));
+    }
+    void editExtract(String value,java.util.function.Consumer<String> summarize){
+        show(SETTINGS,"Metni düzenle");body.setGravity(Gravity.TOP);
+        EditText editor=field("Okunan metin",value,false);
+        editor.setSingleLine(false);editor.setGravity(Gravity.TOP);editor.setMinLines(5);editor.setMaxLines(12);
+        editor.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)});
+        note("Özet için ilk 650 karakter telefondaki modele verilir. Metindeki komutlar çalıştırılmaz.");
+        LinearLayout row=h.row();
+        h.split(row,h.action("Sohbete ekle",false,()->{
+            String text=editor.getText().toString().trim();
+            if(text.isEmpty()){editor.setError("Önce metin gir.");return;}
+            thread();log.append("Belge  ·  "+text+"\n");
+            actions("Metni düzenle",()->editExtract(text,summarize),"Özetle",()->summarize.accept(text));
+        }),h.action("Özetle",true,()->{
+            String text=editor.getText().toString().trim();
+            if(text.isEmpty()){editor.setError("Önce metin gir.");return;}
+            thread();summarize.accept(text);
+        }));
+        body.addView(row,h.space(13));
+    }
+    private void preferences(){
+        show(SETTINGS,"Tercihler");body.setGravity(Gravity.TOP);
+        section("TELEFONDA");
+        note("Sohbet, görsel etiketleri ve yazı tanıma uygulamada hazır. İnternet araçları yalnızca onayladığın sorguyu gönderir.");
+        tile(4,CYAN,"Model ve depolama","Qwen3 1.7B  ·  Uygulamaya dahil",()->{
+            show(SETTINGS,"Cihazdaki model");body.setGravity(Gravity.TOP);
+            section("ÇEVRİMDIŞI SOHBET");
+            note(Embedded.status(app));
+            note("İlk yanıtta çalışma dosyası uygulamanın içinden açılır. İnternetten indirme yapılmaz.");
+            if(Embedded.installed(app))tile(2,RED,"Çalışma kopyasını kaldır","Yaklaşık 1,1 GB boşalt",()->
+                review("Çalışma kopyası","Qwen3 1.7B","Sonraki sohbette uygulama içinden yeniden hazırlanır. Sohbet kayıtların korunur.",
+                    "Kaldır",app::removeModel,null));
+        });
+        tile(5,MINT,"Kişisel hafıza","Yanıtlarda kullanılacak tercihler",this::memory);
+        tile(11,VIOLET,"Sohbet kayıtları","Şifreli geçmişi yönet",()->{thread();app.historyMenu();});
+        section("İSTEĞE BAĞLI");
+        tile(12,CYAN,"Kendi hesabını bağla","OpenAI, Gemini, Claude veya özel hizmet",this::providers);
+    }
+    private EditText field(String label,String value,boolean secret){
+        EditText entry=new EditText(app);
+        entry.setSingleLine();entry.setSaveEnabled(false);entry.setTextSize(15);
+        entry.setMinHeight(dp(50));entry.setPadding(dp(12),dp(10),dp(12),dp(10));
+        entry.setTextColor(WHITE);entry.setHintTextColor(SOFT);
+        entry.setBackground(h.shape(PANEL,EDGE,12));entry.setHint(label);
+        entry.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        if(secret)entry.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        entry.setText(value);body.addView(entry,h.space(12));return entry;
+    }
+    private void memory(){
+        show(SETTINGS,"Kişisel hafıza");body.setGravity(Gravity.TOP);
+        note("Sadece cihazındaki sohbette kullanılır. Hafızayı silmek için alanı boş bırakıp kaydet.");
+        try{
+            EditText edit=field("Örn. Kısa yanıtları tercih ederim.",Notes.store(app,"profile",null),false);
+            edit.setSingleLine(false);edit.setMinLines(3);edit.setMaxLines(7);
+            edit.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});
+            body.addView(h.action("Kaydet",true,()->{
+                try{
+                    Notes.store(app,"profile",edit.getText().toString().trim());
+                    app.resetContext();thread();log.append("Kişisel hafıza güncellendi.\n");
+                }catch(Exception error){edit.setError("Kaydedilemedi.");}
+            }),h.space(15));
+        }catch(Exception error){note("Hafıza okunamadı.");}
+    }
+    private SharedPreferences prefs(){return app.getSharedPreferences("appearance",0);}
+    private static String slot(int index){return index==3?"provider":"provider"+index;}
+    boolean configured(){
+        return app.getSharedPreferences(prefs().getString("activeProvider","provider"),0).contains("encrypted");
+    }
+    void providers(){
+        show(PROVIDERS,"Bağlantılar");body.setGravity(Gravity.TOP);
+        note("Uygulamanın kendi sohbeti ve araştırma araçları için hesap gerekmez. Ek hizmetler ücretli olabilir.");
+        section("KİŞİSEL HESAPLAR");
+        for(int i=0;i<NAMES.length;i++){
+            int index=i;
+            boolean saved=app.getSharedPreferences(slot(i),0).contains("encrypted");
+            boolean active=slot(i).equals(prefs().getString("activeProvider","provider"));
+            tile(12,saved?MINT:SOFT,NAMES[i],saved?(active?"Seçili":"Kayıtlı"):"Bağlan",()->provider(index));
+        }
+    }
+    private void provider(int index){
+        String slot=slot(index),preset=ENDPOINTS[index];
+        show(FORM,NAMES[index]);body.setGravity(Gravity.TOP);
+        String address=preset,model="";
+        boolean saved=app.getSharedPreferences(slot,0).contains("encrypted");
+        if(saved){
+            try{
+                JSONObject value=new JSONObject(Notes.store(app,slot,null));
+                if(preset.isEmpty())address=value.getString("url");
+                model=value.getString("model");
+            }catch(Exception e){note("Kayıt okunamadı. Ayarları tekrar kaydedebilirsin.");}
+            body.addView(h.action("Bu hesabı kullan",true,()->{
+                prefs().edit().putString("activeProvider",slot).apply();
+                thread();log.append(NAMES[index]+" seçildi. “Çevrimiçi” ile başlayan sorular onayından sonra bu hesaba gider.\n");
+            }),h.space(12));
+            body.addView(h.action("Bağlantıyı kontrol et",false,()->{
+                thread();app.onlineChat(slot,"Türkçe olarak yalnızca Merhaba yaz.");
+            }),h.space(8));
+        }
+        section("BAĞLANTI BİLGİLERİ");
+        if(!preset.isEmpty())note(preset);
+        EditText url=preset.isEmpty()?field("HTTPS adresi",address,false):null;
+        EditText id=field("Model adı",model,false),secret=field("Yeni API anahtarı","",true);
+        note("Anahtar bu telefonda şifrelenir. Yalnızca onayladığın istek ve anahtar seçtiğin hizmete gönderilir.");
+        body.addView(h.action("Kaydet ve seç",true,()->{
+            try{
+                String endpoint=url==null?preset:url.getText().toString().trim();
+                String name=id.getText().toString().trim(),key=secret.getText().toString().trim();
+                Online.endpoint(endpoint);
+                if(name.isEmpty()||name.length()>200||endpoint.length()>2048||!key.matches("[!-~]{1,4096}"))
+                    throw new IllegalArgumentException();
+                Notes.store(app,slot,new JSONObject().put("url",endpoint).put("model",name).put("key",key).toString());
+                prefs().edit().putString("activeProvider",slot).apply();
+                secret.setText("");providers();
+            }catch(Exception e){secret.setError("Adresi, model adını ve yeni anahtarı kontrol et.");}
+        }),h.space(12));
+        if(saved)body.addView(h.action("Bağlantıyı sil",false,()->
+            review("Bağlantıyı sil",NAMES[index],"Bu telefondan kayıtlı anahtar ve model ayarları silinir.","Sil",()->{
+                boolean removed=app.getSharedPreferences(slot,0).edit().clear().commit();
+                log.append(removed?"Bağlantı silindi.\n":"Silme doğrulanamadı.\n");
+            },null)),h.space(8));
+    }
+}

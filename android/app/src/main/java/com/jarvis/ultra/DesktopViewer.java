@@ -139,7 +139,7 @@ final class DesktopViewer extends Dialog {
             if(!(screen.getDrawable() instanceof android.graphics.drawable.BitmapDrawable))return;
             Bitmap snapshot=((android.graphics.drawable.BitmapDrawable)screen.getDrawable()).getBitmap();
             new AlertDialog.Builder(activity).setTitle("Tek kareyi incele")
-                .setMessage("Ekrandaki bilgiler telefondaki yerel Ollama görsel modeline gönderilecek.")
+                .setMessage("Yalnızca bu karedeki metin ve nesneler telefonda işlenecek.")
                 .setPositiveButton("İncele",(dialog,id)->{
                     new Thread(()->{
                         Bitmap small=Bitmap.createScaledBitmap(snapshot,Math.min(1024,snapshot.getWidth()),
@@ -147,7 +147,7 @@ final class DesktopViewer extends Dialog {
                         String answer=Photo.read(small);
                         activity.runOnUiThread(()->{
                             if(running&&isShowing()&&!activity.isFinishing())new AlertDialog.Builder(activity)
-                                .setTitle("Yerel görsel model").setMessage(answer).setPositiveButton("Kapat",null).show();
+                                .setTitle("Cihazda görsel analizi").setMessage(answer).setPositiveButton("Kapat",null).show();
                         });
                     }).start();
                 }).setNegativeButton("İptal",null).show();

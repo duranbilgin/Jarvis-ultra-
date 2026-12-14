@@ -1,7 +1,6 @@
 package com.jarvis.ultra;
 
 import android.os.Bundle;
-import com.google.mlkit.nl.translate.*;
 import android.os.SystemClock;
 import android.widget.*;
 import androidx.activity.ComponentActivity;
@@ -16,10 +15,15 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 public final class VisionActivity extends ComponentActivity {
     private final ImageLabeler labels=ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS);
     private final TextRecognizer reader=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
-    private boolean text=true,paused,translate;
-    private Translator translator;
+    private boolean text=true,paused;
     private long last;
-    private TextView result;
+    private TextView result,send,translate;
+    private String lastValue="";
+    private void output(String text){
+        lastValue=text;result.setText(text.isEmpty()?"Okunabilir metin veya etiket bulunamadı.":text);
+        translate.setEnabled(!text.isEmpty()&&this.text);translate.setAlpha(translate.isEnabled()?1:.45f);
+        send.setEnabled(!text.isEmpty());send.setAlpha(text.isEmpty()?.45f:1);
+    }
     private LifecycleCameraController camera;
 
     @Override public void onCreate(Bundle b){
@@ -27,7 +31,16 @@ public final class VisionActivity extends ComponentActivity {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff061727);
+        Hud h=new Hud(this);
+        root.setBackgroundColor(Hud.INK);
+        root.setOnApplyWindowInsetsListener((v,in)->{
+            int gap=h.dp(10);
+            v.setPadding(in.getSystemWindowInsetLeft()+gap,in.getSystemWindowInsetTop()+gap,
+                in.getSystemWindowInsetRight()+gap,in.getSystemWindowInsetBottom()+gap);
+            return in;
+        });
+        TextView title=h.text("JARVIS   /   KAMERA",13,Hud.CYAN,true);
+        title.setLetterSpacing(.12f);title.setPadding(h.dp(4),0,0,h.dp(10));root.addView(title);
         PreviewView preview=new PreviewView(this);
         root.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
         result=new TextView(this);
@@ -36,33 +49,23 @@ public final class VisionActivity extends ComponentActivity {
         result.setText("Kamera başlatılıyor…");
         result.setTextIsSelectable(true);
         root.addView(result);
-        LinearLayout controls=new LinearLayout(this);
-        Button mode=new Button(this),hold=new Button(this),close=new Button(this);
-        for(Button item:new Button[]{mode,hold,close})controls.addView(item,new LinearLayout.LayoutParams(0,-2,1));
-        mode.setText("Nesneler");hold.setText("Dondur");close.setText("Kapat");
-        mode.setOnClickListener(v->{text=!text;mode.setText(text?"Nesneler":"Metin");paused=false;hold.setText("Dondur");});
+        LinearLayout controls=h.row();
+        TextView mode=h.action("Nesneler",false,()->{}),hold=h.action("Dondur",false,()->{});
+        h.split(controls,mode,hold,h.action("Kapat",false,this::finish));
+        mode.setOnClickListener(v->{text=!text;mode.setText(text?"Nesneler":"Metin");paused=false;hold.setText("Dondur");output("");});
         hold.setOnClickListener(v->{paused=!paused;hold.setText(paused?"Devam":"Dondur");});
-        close.setOnClickListener(v->finish());
         root.addView(controls);
-        Button translateButton=new Button(this);
-        translateButton.setText("İngilizce metni Türkçeye çevir");
-        root.addView(translateButton);
-        translateButton.setOnClickListener(v->{
-            if(translate){translate=false;translateButton.setText("İngilizce metni Türkçeye çevir");return;}
-            new android.app.AlertDialog.Builder(this).setTitle("Cihaz içi çeviri")
-                .setMessage("Gerekli dil modeli Wi-Fi üzerinden indirilebilir. Kamera görüntüsü yerelde kalır.")
-                .setNegativeButton("İptal",null).setPositiveButton("Başlat",(d,w)->{
-                    if(translator==null)translator=Translation.getClient(new TranslatorOptions.Builder()
-                        .setSourceLanguage(TranslateLanguage.ENGLISH).setTargetLanguage(TranslateLanguage.TURKISH).build());
-                    translateButton.setEnabled(false);translateButton.setText("Dil modeli hazırlanıyor");
-                    translator.downloadModelIfNeeded(new com.google.mlkit.common.model.DownloadConditions.Builder().requireWifi().build())
-                        .addOnCompleteListener(this,t->{
-                            translateButton.setEnabled(true);
-                            translate=t.isSuccessful();
-                            translateButton.setText(translate?"Çeviriyi kapat":"Dil indirilemedi • yeniden dene");
-                            if(translate){text=true;paused=false;mode.setText("Nesneler");hold.setText("Dondur");}
-                        });
-                }).show();
+        LinearLayout use=h.row();
+        translate=h.action("Türkçeye çevir",false,()->finishWithResult(true));
+        send=h.action("Sohbete ekle",true,()->finishWithResult(false));
+        h.split(use,translate,send);root.addView(use,h.space(7));
+        send.setEnabled(false);send.setAlpha(.45f);translate.setEnabled(false);translate.setAlpha(.45f);
+        root.getViewTreeObserver().addOnGlobalLayoutListener(()->{
+            boolean compact=root.getHeight()<h.dp(460);
+            title.setVisibility(compact?android.view.View.GONE:android.view.View.VISIBLE);
+            if(result.getMinLines()!=(compact?1:3)){
+                result.setMinLines(compact?1:3);result.setMaxLines(compact?2:6);
+            }
         });
         setContentView(root);
         try{
@@ -78,6 +81,14 @@ public final class VisionActivity extends ComponentActivity {
         }catch(Exception e){result.setText("Kamera açılamadı.");}
     }
 
+    private void finishWithResult(boolean translate){
+        if(lastValue.isEmpty())return;
+        setResult(RESULT_OK,new android.content.Intent()
+            .putExtra("reading",lastValue.substring(0,Math.min(4000,lastValue.length())))
+            .putExtra("isText",text).putExtra("translate",translate));
+        finish();
+    }
+
     @androidx.camera.core.ExperimentalGetImage
     private void analyze(ImageProxy frame){
         long now=SystemClock.elapsedRealtime();
@@ -88,28 +99,22 @@ public final class VisionActivity extends ComponentActivity {
             if(text){
                 reader.process(image).addOnSuccessListener(this,r->{
                     if(!text||paused)return;
-                    String value=r.getText();
-                    if(translate&&!value.isEmpty()){
-                        long stamp=last;
-                        translator.translate(value.substring(0,Math.min(800,value.length())))
-                            .addOnSuccessListener(this,translated->{if(translate&&text&&!paused&&stamp==last)result.setText(translated);});
-                    }else result.setText(value.isEmpty()?"Metin bulunamadı.":value);
-                }).addOnFailureListener(this,e->result.setText("Metin tanınamadı.")).addOnCompleteListener(t->frame.close());
+                    output(r.getText());
+                }).addOnFailureListener(this,e->{if(text&&!paused)output("");}).addOnCompleteListener(t->frame.close());
             }else{
                 labels.process(image).addOnSuccessListener(this,items->{
                     StringBuilder out=new StringBuilder();
                     for(ImageLabel item:items){
-                        out.append(item.getText()).append("  %").append(Math.round(item.getConfidence()*100)).append("\n");
+                        out.append(Photo.label(item.getText())).append("  %").append(Math.round(item.getConfidence()*100)).append("\n");
                         if(out.toString().split("\n").length>=4)break;
                     }
-                    if(!text&&!paused)result.setText(out.length()==0?"Etiket bulunamadı.":out.toString());
-                }).addOnFailureListener(this,e->result.setText("Sınıflandırma başarısız.")).addOnCompleteListener(t->frame.close());
+                    if(!text&&!paused)output(out.toString());
+                }).addOnFailureListener(this,e->{if(!text&&!paused)output("");}).addOnCompleteListener(t->frame.close());
             }
         }catch(Exception e){frame.close();}
     }
     @Override protected void onDestroy(){
         if(camera!=null)camera.clearImageAnalysisAnalyzer();
-        if(translator!=null)translator.close();
         labels.close();reader.close();super.onDestroy();
     }
 }

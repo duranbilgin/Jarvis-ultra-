@@ -18,6 +18,7 @@ final class Embedded {
     static int ticket(){return epoch.get();}
     static void stop(){epoch.incrementAndGet();if(loaded)cancel();}
     private static File weights(Context c){return new File(c.getNoBackupFilesDir(),"qwen-"+HASH.substring(0,12)+".gguf");}
+    static boolean installed(Context c){return weights(c).length()==SIZE;}
     static String status(Context c){
         return "Qwen3 1.7B  •  Q4_K_M  •  1056 MiB\nApache 2.0  •  Türkçe desteği sınırlı\n"+
           (weights(c).length()==SIZE?"Yerel kopya hazır.":"İlk sohbette doğrulanıp kurulacak.")+
@@ -29,10 +30,11 @@ final class Embedded {
         return !file.exists()||file.delete();
     }
 
-    private static File prepare(Context c,int id)throws Exception {
+    private static File prepare(Context c,int id,java.util.function.IntConsumer progress)throws Exception {
         File target=weights(c);
         if(target.length()==SIZE)return target;
         if(target.getParentFile().getUsableSpace()<SIZE+50_000_000L)throw new IOException("storage");
+        progress.accept(0);
         File part=new File(c.getNoBackupFilesDir(),"model.part");
         MessageDigest sum=MessageDigest.getInstance("SHA-256");
         try{
@@ -41,33 +43,36 @@ final class Embedded {
                 String[] names=c.getAssets().list("model");
                 if(names==null)throw new IOException("missing");
                 java.util.Arrays.sort(names);
+                long copied=0;
                 for(String name:names){
                     try(InputStream source=c.getAssets().open("model/"+name)){
                         int count;
                         while((count=source.read(buf))!=-1){
                             if(id!=ticket())throw new InterruptedIOException();
                             sum.update(buf,0,count);
-                            dest.write(buf,0,count);
+                            dest.write(buf,0,count);copied+=count;
                         }
                     }
+                    progress.accept((int)Math.min(99,copied*100/SIZE));
                 }
                 dest.getFD().sync();
             }
             StringBuilder hex=new StringBuilder();
             for(byte b:sum.digest())hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
             if(!HASH.equals(hex.toString())||part.length()!=SIZE||!part.renameTo(target))throw new IOException("verify");
+            progress.accept(100);
             return target;
         }finally{part.delete();}
     }
 
-    static synchronized String chat(Context c,String question,int id){
+    static synchronized String chat(Context c,String question,int id,java.util.function.IntConsumer progress){
         if(id!=ticket())return "";
         if(question.length()>800)return "Soruyu 800 karaktere kadar kısaltın.";
         ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
         c.getSystemService(ActivityManager.class).getMemoryInfo(info);
-        if(info.lowMemory||info.availMem<1_450_000_000L)return "Bellek yetersiz. Yerel komutlar kullanılabilir. Bilgisayarım menüsünden PC modelini de seçebilirsiniz.";
+        if(info.lowMemory||info.availMem<1_450_000_000L)return "Bellek yetersiz. Diğer uygulamaları kapatıp tekrar dene. Cihaz komutlarını ve İnternet sekmesini kullanabilirsin.";
         try{
-            File file=prepare(c,id);
+            File file=prepare(c,id,progress);
             if(!loaded){System.loadLibrary("jarvis");loaded=true;}
             if(id!=ticket())return "";
             String prompt="<|im_start|>system\nYou are a helpful multilingual assistant. Answer briefly in Turkish.<|im_end|>\n"+
