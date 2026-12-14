@@ -142,3 +142,11 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 - Windows çalıştırıcısı paketlenmiş EXE'yi geçici veri diziniyle açar. DPAPI not ekleme, okuma, silme ve dört belge biçimini sınar. MSI kurma ve kaldırma geçici Windows çalıştırıcısında sınanır. Kullanıcı bilgisayarında kurulum, cihaz sürücüleri, GUI, Türkçe ses motoru ve kamera ayrı doğrulama gerektirir.
 - Ekran yorumlama ve hedef pencere onayı bağımsız işlemlerdir. Model herhangi bir tıklama üretemez. Telefondan fare ve klavye için bilgisayarda ayrıca izin gerekir. Modelin görüntü yorumunun doğruluğu değerlendirilmedi.
 - Kısmi satırlar birbirinden farklı miktarda iş içerir. Sayıları tamamlanma yüzdesi olarak kullanmayın. Tek bir koşulun bile açık kaldığı bölüm tam kabul almaz.
+
+### Yeni sürümde cihaz kabulü bekleyenler
+
+- İkincil monitör seçimi, dokunmatik yüzey hassasiyeti ve akış sırasında telefonun metin tanıması gerçek cihaz çiftinde denenmeli.
+- Bildirim aktarımının önizleme ve iptal davranışı, QR etiketinin yalnız kayıt izni açıkken sonuç vermesi ve kamera durdurma davranışı kontrol edilmeli.
+- Kamera sınıflandırması ve çevirisi model tahminidir. Dil paketinin ilk kurulumu, Google Play Hizmetleri, üreticiye özgü kamera yönü ve ses desteği gerçek telefon gerektirir.
+- Sağlayıcı hesapları, Home Assistant, canlı hava ve harita sonuçları ile donanım sensörleri gerçek hizmet veya donanımla doğrulanmadı.
+- Sanal kamera/mikrofon sürücüsü, bağımsız ikinci ekran, yerleşik sesli video kodeği, konum otomasyonları, imzalı üretim güncellemesi ve sertifikalı belge imzası henüz sağlanmadı.

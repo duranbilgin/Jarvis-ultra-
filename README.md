@@ -41,7 +41,7 @@ Arıza türleri elektrik, tesisat, marangozluk ve iklimlendirme. Not metinleri A
 
 PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri yalnızca güvendiğiniz telefon için açın. Eşleşme kodunu mesajla paylaşmayın.
 
-* **Ana ekranı telefonla paylaş** seçildikten sonra Android’de Bilgisayarım → PC ekranı ve kontrol seçin. Ana monitör bildirimlerle birlikte görünür. Hassas pencereleri kapatın. Ses aktarılmaz. Varsayılan hedef 60 FPS. Otomatik kalite 480p ile 1080p arasında değişir. Sabit üst sınırlar 480p, 720p, 1080p, 1440p ve 2160p olarak seçilebilir. Hedef düğmesi 60 → 90 → 120 → 30 FPS arasında geçiş yapar. Üstteki sayaç saniyede uygulamaya aktarılan kareleri ölçer. Panel yenileme hızı görülebilen kare sayısını sınırlar. Yüksek hedefler daha fazla pil ve veri tüketebilir. Ağ gecikmesi ve işlemci hızı gerçek kare hızını etkiler.
+* **Ekranı telefonla paylaş** seçildikten sonra Android’de Bilgisayarım → PC ekranı ve kontrol seçin. Seçilen monitör bildirimlerle birlikte görünür. Hassas pencereleri kapatın. Ses aktarılmaz. Varsayılan hedef 60 FPS. Otomatik kalite 480p ile 1080p arasında değişir. Sabit üst sınırlar 480p, 720p, 1080p, 1440p ve 2160p olarak seçilebilir. Hedef düğmesi 60 → 90 → 120 → 30 FPS arasında geçiş yapar. Üstteki sayaç saniyede uygulamaya aktarılan kareleri ölçer. Panel yenileme hızı görülebilen kare sayısını sınırlar. Yüksek hedefler daha fazla pil ve veri tüketebilir. Ağ gecikmesi ve işlemci hızı gerçek kare hızını etkiler.
 * PC’de **Fare ve klavyeye izin ver** onayı, açık uygulamalarda işlem yapma yetkisi verir. Dokunma sol tık, uzun basma sağ tık, parmağı kaydırma imleç hareketidir. Oklar sayfayı kaydırır. Yaz düğmesi odaktaki alana en fazla 128 karakter yollar. Bitir görüntü akışını kapatır. PC’de ekran paylaşımını kapatarak kontrol iznini de kaldırın.
 * Farklı ağlar için iki cihazda da Tailscale kurup aynı özel ağa bağlanın. Windows eşleştirmesinde PC’nin Tailscale IPv4 adresini kullanın (100.64.0.0/10). Yalnızca kendi telefonunuza TCP 47821 erişimi verin. Modemden port açmayın. Tailscale ayrı kurulur.
 * **PC modeli** açıldığında Bilgisayarım → PC modeline sor yerel Ollama'ya gider. Model yanıtı beklenirken aynı oturumdaki diğer istekler bekler.
@@ -129,3 +129,42 @@ Android Menü → Atölye ve görevler ile Windows Araçlar menüsünde örnek k
 Windows'ta **Atölye raporu** yerel veriyi Excel'e aktarır. Android'de Bilgisayarım → Atölye Excel raporu, telefon kayıtlarını inceleme sonrası eşleşen PC'ye gönderir. Gönderim sınırı 4000 karakterdir. Excel çıktıları şifresizdir.
 
 Android ana ekranında JARVIS hızlı erişim bileşeni plan ve stok komutlarını hazırlar. Gönder'e dokunarak çalıştırın. Menü → PC’yi uyandır, bilgisayarın Ethernet MAC adresine aynı ağ üzerinden Wake-on-LAN paketi yollar. Bilgisayarın BIOS ve ağ kartı desteği gerekir. Son kullanılan MAC adresi telefonda tutulur. Açılma doğrulanmaz.
+
+## Genişletilmiş cihaz ve görev araçları
+
+### Windows görev merkezi
+
+**Araçlar → Görev merkezi** altından demirbaş ve bakım bilgilerini ekleyin. Veriler Windows kullanıcı profilinde atölye kaydıyla birlikte saklanır ve Windows yedeğine dahildir. Aşağıdaki komutlar da kullanılabilir.
+
+| Örnek | Sonuç |
+| --- | --- |
+| demirbaş ekle M1;Pompa;B blok;30 | M1 ekipmanının ilk bakımını 30 gün sonrasına planlar. Kod benzersiz olmalı. |
+| etiket oluştur M1 | Belgeler/JarvisUltra altına yalnızca demirbaş kodunu içeren bir QR etiketi kaydeder. |
+| bakım tamamla M1;Ayşe;Filtre temizliği | Bakım geçmişine işlem ekler. Sonraki tarihi bugünden itibaren dönem kadar ileri alır. |
+| bakım geçmişi M1 | Kayıtlı işlemleri listeler. |
+| personel raporu | Atanan ve tamamlanan iş sayısını gösterir. |
+| sayaç gir Su;150;4,5 | Endeksi ve birim fiyatı kaydeder. İlk endeksten sonraki fark ile tahmini maliyeti hesaplar. |
+| fiyat karşılaştır A;150;20\|B;160;0 | Elle girilen fiyat ve kargo toplamlarını sıralar. |
+| teklif oluştur ampul;3\|kablo;4 | Stoktaki birim fiyatlarla vergi hariç Excel teklifi üretir. |
+| yarınki işlerimi hazırla | Yarın dahil bekleyen görevler, bakımı gelen demirbaşlar ve tükenmiş stokları gösterir. |
+| planı dışa aktar | Aynı planı şifresiz Excel ve PDF olarak kaydeder. |
+
+**Araçlar → Fotoğraflı tutanak** için kayıtlı demirbaş kodunu girin, önceki ve sonraki durumu gösteren iki fotoğraf seçin. PDF, kaydın ilk sekiz satırını ve iki imza alanını içerir. Sertifikalı elektronik imza uygulanmaz. Ayrı belgelerinizi ve fotoğraflarınızı ayrıca yedekleyin.
+
+**Araçlar → Bilgi ve modeller** içinden Kaynak ekle ile belge önizlemesini kaydedin. Her kaynak en fazla 8000 karakter içerir. Kitaplık 100 kaynakla sınırlıdır. Kaynak ara en fazla dört sözcük eşleşmesini dosya adı ve karakter aralığıyla verir. Kaynak sil tam kayıt adını ister. Arama sırasında belge içeriği çevrimiçi modele gönderilmez.
+
+**Araçlar → Bilgisayar** altında donanım durumu CPU, RAM ve disk doluluğunu verir. Windows Get-PhysicalDisk ve NVIDIA nvidia-smi destekleniyorsa disk sağlığı, GPU sıcaklığı ve yükünü de gösterir. Büyük indirmeler, kullanıcı profilindeki Downloads klasörünün üst düzeyindeki 100 MiB ve üzeri en büyük 25 dosyayı listeler. Silme yapmaz.
+
+### Cihazlar arası kullanım
+
+* Windows Telefonum bölümünde eşleşmeden sonra **Kaynak, plan ve demirbaş okuma** iznini açarsanız Android Bilgisayarım menüsünden PC kaynakları aranabilir, etiket okutulabilir ve PC planı alınabilir. Tüm kayıtlı kaynaklardan metin okunabileceğini dikkate alın. Erişim oturum bitince kapanır.
+* Ekran paylaşımını başlatmadan önce Windows **Ana ekran** düğmesine basarak monitör seçin. İkincil monitör yalnızca izlenebilir. Telefonun görüntüleme çubuğunda **Dokunmatik yüzey** ile göreli imleç hareketi ve **Canlı metin** ile yerel metin tanıma açılır. İmleç işareti telefondaki hedefi gösterir. PC imleci bağımsız hareket edebilir.
+* Menü → Bildirim başlıklarını PC’ye gönder, izin verilmiş bildirimlerin en fazla on başlığını gösterir. Onay verilirse tek seferlik metin aktarımı başlar. Windows’ta Geleni al ile alın. Gizli bilgi içeren başlıkları göndermeyin.
+* Android ve Windows çekirdeğine dokunarak dünya görünümüne geçin. İki cihaz aynı zaman tabanını kullanır. Harita örnekleri [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) kamu malı verisinden türetilmiştir.
+
+### Kamera ve çevrimiçi hizmetler
+
+* Android Menü → Canlı kamera ile metin okuyun veya Nesneler modunda yerel sınıflandırma etiketlerini görün. Dondur sonuç metnini tutar. İngilizce metni Türkçeye çevir seçeneği ilk seferde Wi-Fi üzerinden ML Kit dil modeli indirir. Kamera çıkışta kapanır.
+* Android Yapay zekâ → Çevrimiçi sağlayıcı, OpenAI, Gemini, Claude veya uyumlu özel HTTPS sağlayıcı ayarını seçer. Anahtarları cihazda şifreli saklar. “çevrimiçi” komutu için gönderim öncesinde hedefi kontrol edin. Windows Bilgi ve modeller menüsünde model kimliği ve anahtar her istek için girilir. API erişimi ve ücretler ilgili sağlayıcıya bağlıdır. Yerel model varsayılan olarak kullanılabilir.
+* Android Menü → Home Assistant, geçerli TLS sertifikasına sahip kök sunucu adresi ve istek başına erişim anahtarı ister. light, switch ve climate varlıklarının durumunu okur veya seçilen açma/kapama isteğini gönderir. Adres ve varlık kimliği hatırlanır. Anahtar kalıcı olarak saklanmaz. Özellikle prizlerde bağlı cihazı kontrol edin.
+* Menü → Hava ve yarın, şehir adını Open-Meteo konum aramasına gönderir ve ilk eşleşme için sıcaklık, rüzgâr ve ertesi gün tahminini gösterir. Trafik ve rota, seçilen hedefi Google Haritalar bağlantısıyla açar. Hitap şekli sesli yanıtlara adınızı ekler.
