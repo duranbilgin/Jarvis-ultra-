@@ -20,6 +20,11 @@ def run():
         clear()
         if recall():
             raise RuntimeError('clear')
+        from memory import conversations
+        turn=[dict(role="user",content="İstanbul")]
+        conversations(turn)
+        if conversations()!=turn or conversations(False)!=None or conversations()!=None:
+            raise RuntimeError("Conversation storage")
         for kind in ('xlsx','pdf','pptx','docx'):
             if not save(kind,'Türkçe örnek',Path(folder)).stat().st_size:
                 raise RuntimeError(kind)

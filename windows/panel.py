@@ -1,5 +1,6 @@
 import tkinter as tk
-from tkinter import ttk, simpledialog, messagebox
+from tkinter import ttk, simpledialog, messagebox, filedialog
+from exchange import LIMIT, Mailbox
 import bridge
 
 
@@ -11,7 +12,7 @@ class Panel:
         self.window=tk.Toplevel(root)
         self.window.withdraw()
         self.window.title('Telefonum • yerel oturum')
-        self.window.geometry('950x230')
+        self.window.geometry('950x290')
         self.window.configure(bg='#06111f')
         self.window.protocol('WM_DELETE_WINDOW',self.window.withdraw)
         row = ttk.Frame(self.window)
@@ -41,6 +42,72 @@ class Panel:
         tools.pack(fill='x',padx=24,pady=5)
         ttk.Button(tools,text='QR göster',command=self.qr).pack(side='left')
         ttk.Button(tools,text='Sunshine • harici yayın',command=self.sunshine).pack(side='left')
+
+        row=ttk.Frame(self.window)
+        row.pack(fill='x',padx=24)
+        for title,action in [('Dosya sun','file'),('Pano sun','text'),('Geleni al','receive'),('Aktarımı temizle','clear')]:
+            ttk.Button(row,text=title,command=lambda mode=action:self.transfer(mode)).pack(side='left')
+        self.transfer_label=ttk.Label(row)
+        self.transfer_label.pack(side='left',padx=8)
+        self.update_box()
+
+    def update_box(self):
+        box=self.session.box if self.session else None
+        status=[]
+        if box and box.outgoing:
+            status.append('Sunuluyor • '+box.outgoing[0]['name'][:16])
+        if box and box.incoming:
+            status.append('Gelen • '+box.incoming[0][:16])
+        self.transfer_label.configure(text='  '.join(status))
+        self.window.after(700,self.update_box)
+
+    def transfer(self,mode):
+        from pathlib import Path
+        import time
+        session=self.session
+        if not session or not session.paired or time.monotonic()>=session.until:
+            messagebox.showinfo('Aktarım','Önce telefonu eşleştirin.',parent=self.window)
+            return
+        box=session.box
+        try:
+            if mode=='clear':
+                with session.lock:
+                    session.box=Mailbox()
+                return
+            if mode=='receive':
+                item=box.incoming
+                if not item:
+                    messagebox.showinfo('Aktarım','Bekleyen dosya veya pano metni yok.',parent=self.window)
+                    return
+                name,kind,data=item
+                if kind=='file':
+                    path=filedialog.asksaveasfilename(parent=self.window,title='Gelen dosyayı kaydet',initialfile=name)
+                    if not path:return
+                    with open(path,'xb') as dest:
+                        dest.write(data)
+                else:
+                    text=data.decode()
+                    if not messagebox.askyesno('Pano değiştirilsin mi?',text[:240],default='no',parent=self.window):return
+                    self.root.clipboard_clear()
+                    self.root.clipboard_append(text)
+                box.incoming=None
+                return
+            if mode=='file':
+                path=filedialog.askopenfilename(parent=self.window,title='Telefona sunulacak dosya')
+                if not path:return
+                name=Path(path).name
+                with open(path,'rb') as source:
+                    data=source.read(LIMIT+1)
+            else:
+                name='Pano'
+                text=self.root.clipboard_get()
+                if not messagebox.askyesno('Telefona sunulsun mu?',text[:240],default='no',parent=self.window):return
+                data=text.encode()
+            with session.lock:
+                if session is self.session and session.box is box:
+                    box.offer(name,data,mode)
+        except Exception:
+            messagebox.showerror('Aktarım','Dosya 1 bayt–16 MiB, pano 1 bayt–64 KiB olmalı. Kayıtta yeni bir ad seçin.',parent=self.window)
 
     def sunshine(self):
         import webbrowser

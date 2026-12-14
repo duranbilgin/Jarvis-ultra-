@@ -22,6 +22,12 @@ public class InteropTest {
             Bridge video=client.channel();
             for(int i=0;i<3;i++)assertTrue(video.frame("").has("error"));
             video.close();
+            Bridge share=client.channel();
+            byte[] payload=Transfers.download(share,Transfers.offer(share));
+            assertEquals(76800,payload.length);
+            for(int i=0;i<payload.length;i++)assertEquals((byte)i,payload[i]);
+            Transfers.upload(share,"örnek.bin","file",payload);
+            share.close();
             new Bridge(code.replace("127.0.0.1","100.64.0.1"));
             assertThrows(IOException.class,()->new Bridge(code.replace("127.0.0.1","100.128.0.1")));
             assertTrue(client.request("pad","").has("error"));

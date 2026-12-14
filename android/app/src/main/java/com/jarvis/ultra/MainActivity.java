@@ -13,6 +13,66 @@ public class MainActivity extends Activity {
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  private boolean reduced,conversation;
  private String previous="";
+ private boolean historyEnabled(){
+    return getSharedPreferences("appearance",0).getBoolean("rememberChat",false);
+ }
+ private void historyMenu(){
+    choices("Yerel sohbetler",new String[]{historyEnabled()?"Kaydı durdur":"Şifreli kaydı aç","Geçmişi göster","Kayıtları sil"},i->{
+        if(i==0){
+            boolean enable=!historyEnabled();
+            getSharedPreferences("appearance",0).edit().putBoolean("rememberChat",enable).apply();
+            previous="";
+            log.append(enable?"Son 20 yerel sohbet şifreli saklanacak.\n":"Kayıt durdu. Eski kayıtlar korunuyor.\n");
+        }else if(i==1){
+            try{
+                new android.app.AlertDialog.Builder(this).setTitle("Son yerel sohbetler")
+                    .setMessage(Notes.store(this,"dialogue",null)).setPositiveButton("Kapat",null).show();
+            }catch(Exception e){log.append("Geçmiş okunamadı.\n");}
+        }else new android.app.AlertDialog.Builder(this).setTitle("Geçmiş silinsin mi?")
+            .setMessage("Kayıt kapatılır ve saklanan sohbetler silinir.")
+            .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->{
+                getSharedPreferences("appearance",0).edit().putBoolean("rememberChat",false).apply();
+                previous="";
+                if(!getSharedPreferences("dialogue",0).edit().clear().commit())log.append("Silme doğrulanamadı.\n");
+            }).show();
+    });
+ }
+ private void saveChat(String question,String answer){
+    if(!historyEnabled())return;
+    try{
+        String[] items=Notes.store(this,"dialogue",null).split("\u001e");
+        StringBuilder out=new StringBuilder();
+        for(int i=Math.max(0,items.length-19);i<items.length;i++)if(!items[i].isEmpty())out.append(items[i]).append('\u001e');
+        out.append("Siz • ").append(question.replace("\u001e"," ")).append("\nJARVIS • ")
+            .append(answer.substring(0,Math.min(answer.length(),2000)).replace("\u001e"," ")).append("\n\n");
+        Notes.store(this,"dialogue",out.toString());
+    }catch(Exception e){log.append("Geçmiş kaydedilemedi.\n");}
+ }
+ private void wakeComputer(){
+    EditText mac=new EditText(this);
+    mac.setHint("AA:BB:CC:DD:EE:FF");
+    mac.setText(getSharedPreferences("appearance",0).getString("wakeMac",""));
+    new android.app.AlertDialog.Builder(this).setTitle("Yerel bilgisayarı uyandır")
+        .setMessage("Kendi PC’nizin Ethernet MAC adresini girin. Wake-on-LAN etkin olmalı.")
+        .setView(mac).setNegativeButton("İptal",null).setPositiveButton("Uyandır",(d,w)->{
+            String address=mac.getText().toString().replace(":","").replace("-","").trim();
+            if(!address.matches("(?i)[0-9a-f]{12}")){log.append("MAC adresini kontrol edin.\n");return;}
+            getSharedPreferences("appearance",0).edit().putString("wakeMac",address).apply();
+            new Thread(()->{
+                try(java.net.DatagramSocket socket=new java.net.DatagramSocket()){
+                    byte[] packet=new byte[102];
+                    java.util.Arrays.fill(packet,0,6,(byte)255);
+                    for(int i=6;i<102;i++){
+                        int pos=(i%6)*2;
+                        packet[i]=(byte)Integer.parseInt(address.substring(pos,pos+2),16);
+                    }
+                    socket.setBroadcast(true);
+                    socket.send(new java.net.DatagramPacket(packet,packet.length,java.net.InetAddress.getByName("255.255.255.255"),9));
+                    runOnUiThread(()->log.append("Uyandırma paketi gönderildi. PC açılışı doğrulanmadı.\n"));
+                }catch(Exception e){runOnUiThread(()->log.append("Uyandırma paketi gönderilemedi.\n"));}
+            }).start();
+        }).show();
+ }
  private void memory(){
     try{
         EditText facts=new EditText(this);
@@ -31,7 +91,11 @@ public class MainActivity extends Activity {
  private String contextual(String question,String history){
     String context="";
     try{
-        String facts=Notes.store(this,"profile",null);
+        if(history.isEmpty()&&historyEnabled()){
+        String last=Notes.store(this,"dialogue",null);
+        if(!last.isEmpty())history="Önceki sohbetten: "+last.substring(Math.max(0,last.length()-240))+"\n";
+    }
+    String facts=Notes.store(this,"profile",null);
         if(!facts.isEmpty())context="Kullanıcı tercihleri: "+facts+"\n";
     }catch(Exception ignored){}
     String combined=context+history+"Soru: "+question;
@@ -267,7 +331,16 @@ public class MainActivity extends Activity {
     l.addView(panel);
     more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
         "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
-        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al"},i->{
+        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler"},i->{
+        if(i==24){
+            String[] commands={"stok listesi","günlük plan","haftalık plan","aylık plan","görevleri listele","stok gir ampul;12;25,50","görev ata Ayşe;Filtre bakımı;2027-01-20","görev tamamla 1"};
+            choices("Atölye",new String[]{"Stok ve maliyet","Bugün","7 gün","30 gün","Tüm görevler","Stok gir","Görev ata","Görev tamamla"},k->{
+                if(k<5)runCommand(commands[k]);
+                else{input.setText(commands[k]);input.requestFocus();input.selectAll();}
+            });return;
+        }
+        if(i==22){historyMenu();return;}
+        if(i==23){wakeComputer();return;}
         if(i==20){externalVideo();return;}
         if(i==21){
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),93);
@@ -369,6 +442,7 @@ public class MainActivity extends Activity {
  }
 
  private void disconnect(){
+    if(transferLink!=null){transferLink.close();transferLink=null;}
     if(viewer!=null)viewer.dismiss();
     if(bridge!=null)bridge.close();
     bridge=null;
@@ -463,6 +537,70 @@ public class MainActivity extends Activity {
             }catch(Exception e){log.append("Moonlight açılamadı.\n");}
         }).setNegativeButton("İptal",null).show();
  }
+ private Bridge transferLink;
+ private void sendClipboard(){
+    android.content.ClipData clip=getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+    if(clip==null||clip.getItemCount()==0||clip.getItemAt(0).getText()==null){log.append("Panoda metin yok.\n");return;}
+    String text=clip.getItemAt(0).getText().toString();
+    new android.app.AlertDialog.Builder(this).setTitle("PC’ye gönderilsin mi?")
+        .setMessage(text.substring(0,Math.min(240,text.length())))
+        .setPositiveButton("Gönder",(d,i)->transfer(null,text)).setNegativeButton("İptal",null).show();
+ }
+ private void transfer(android.net.Uri uri,String text){
+    if(bridge==null||busy)return;
+    busy=true;
+    Bridge session=bridge;
+    Bridge channel=transferLink=session.channel();
+    connection.setText("AKTARIM…");
+    new Thread(()->{
+        try{
+            if(uri!=null){
+                String name="Jarvis.bin";
+                try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+                    if(c!=null&&c.moveToFirst()&&!c.isNull(0))name=c.getString(0);
+                }
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                    byte[] part=new byte[16384];int n;
+                    while((n=in.read(part))!=-1){
+                        if(bytes.size()+n>Transfers.LIMIT)throw new java.io.IOException();
+                        bytes.write(part,0,n);
+                    }
+                }
+                Transfers.upload(channel,name,"file",bytes.toByteArray());
+            }else if(text!=null){
+                Transfers.upload(channel,"Pano","text",text.getBytes("UTF-8"));
+            }else{
+                org.json.JSONObject offer=Transfers.offer(channel);
+                byte[] bytes=Transfers.download(channel,offer);
+                String name=offer.getString("name");
+                boolean clipboard="text".equals(offer.getString("kind"));
+                runOnUiThread(()->{
+                    if(session!=bridge||isDestroyed()||isFinishing())return;
+                    if(clipboard){
+                        String value=new String(bytes,java.nio.charset.StandardCharsets.UTF_8);
+                        new android.app.AlertDialog.Builder(this).setTitle("Panoya kopyalansın mı?")
+                            .setMessage(value.substring(0,Math.min(240,value.length())))
+                            .setPositiveButton("Kopyala",(d,i)->getSystemService(android.content.ClipboardManager.class)
+                                .setPrimaryClip(android.content.ClipData.newPlainText("PC",value)))
+                            .setNegativeButton("İptal",null).show();
+                    }else{
+                        file=bytes;
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+                            .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,name),83);
+                    }
+                });
+                return;
+            }
+            runOnUiThread(()->{if(session==bridge)log.append("Doğrulandı. PC’de Telefonum → Geleni al seçin.\n");});
+        }catch(Exception e){
+            runOnUiThread(()->{if(session==bridge)log.append("Aktarılamadı. PC’de sunulan veya bekleyen öğeyi kontrol edin. Dosya sınırı 16 MiB, pano 64 KiB.\n");});
+        }finally{
+            channel.close();
+            runOnUiThread(()->{if(session==bridge){busy=false;transferLink=null;connection.setText("PC • EŞLEŞTİ");}});
+        }
+    }).start();
+ }
  private void computer(){
     if(bridge==null){
         EditText code=new EditText(this);
@@ -478,13 +616,21 @@ public class MainActivity extends Activity {
         return;
     }
     new android.app.AlertDialog.Builder(this).setTitle("Bilgisayarım")
-        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar"},(d,w)->{
+        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar","PC’ye dosya gönder","Panoyu PC’ye gönder","PC’den dosya veya pano al","Atölye Excel raporu"},(d,w)->{
             if(w==2){disconnect();return;}
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
+            if(w==11){startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),94);return;}
+            if(w==12){sendClipboard();return;}
+            if(w==13){transfer(null,null);return;}
             if(w==1){request("poll","");return;}
             if(w==5||w==6){syncPad(w==6);return;}
             if(w==3){verifyViewer();return;}
             EditText body=new EditText(this);
+            if(w==14){
+                try{
+                    body.setText((Workshop.run(this,"","stok listesi")+"\n"+Workshop.run(this,"","görevleri listele")).replace('\n','|'));
+                }catch(Exception e){log.append("Atölye kaydı açılamadı.\n");return;}
+            }
             if(w==10){
                 try{
                     String report=Tickets.run(this,"","arızaları listele");
@@ -492,7 +638,7 @@ public class MainActivity extends Activity {
                     body.setText(report.replace('\n','|'));
                 }catch(Exception e){log.append("Rapor oluşturulamadı.\n");return;}
             }
-            String op=w==4?"chat":w==7||w==10?"xlsx":w==8?"pdf":w==9?"pptx":"word";
+            String op=w==4?"chat":w==7||w==10||w==14?"xlsx":w==8?"pdf":w==9?"pptx":"word";
             body.setHint(w==4?"Sorunuzu yazın":"PC'ye gönderilecek belge içeriği");
             new android.app.AlertDialog.Builder(this).setTitle(w==4?"PC modeline sor":"PC'ye kaydet")
                 .setView(body).setNegativeButton("İptal",null)
@@ -647,6 +793,11 @@ public class MainActivity extends Activity {
  speechId++;if(ready)tts.stop();
  generation++;Embedded.stop();core.setState("HAZIR");
  String normalized=s.toLowerCase(Router.TR);
+ if(Workshop.accepts(normalized)){
+    try{log.append(Workshop.run(this,s,normalized)+"\n");}
+    catch(Exception e){log.append("Atölye verisi işlenemedi. Kapasiteyi ve komutu kontrol edin.\n");}
+    return;
+ }
  if(normalized.equals("çalışma modunu başlat")){
     new android.app.AlertDialog.Builder(this).setTitle("Çalışma modu")
         .setMessage("Saati, pili ve belleği gösterip takvimi açayım mı?")
@@ -655,7 +806,7 @@ public class MainActivity extends Activity {
         }).setNegativeButton("İptal",null).show();
     return;
  }
- if(normalized.equals("sohbeti unut")){previous="";log.append("Son konuşma bağlamı temizlendi.\n");return;}
+ if(normalized.equals("sohbeti unut")){previous=" ";log.append("Son konuşma bağlamı temizlendi.\n");return;}
  if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){conversation=false;speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
@@ -730,6 +881,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed()||token!=generation)return;
                 core.setState("HAZIR");
+                saveChat(prompt,answer);
                 previous="Önceki soru: "+prompt.substring(0,Math.min(96,prompt.length()))+"\nÖnceki yanıt: "+answer.substring(0,Math.min(160,answer.length()))+"\n";
                 log.append("Yerel model  ·  "+answer+"\n");
                 speak(answer);
@@ -744,6 +896,7 @@ public class MainActivity extends Activity {
     speak(response);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==94){if(result==RESULT_OK&&data!=null&&data.getData()!=null)transfer(data.getData(),null);return;}
  if(request==91){if(result==RESULT_OK&&bridge!=null&&!busy)viewDesktop();return;}
  if(request==93){
     if(result==RESULT_OK&&data!=null&&data.getData()!=null){

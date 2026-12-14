@@ -192,6 +192,10 @@ final class DesktopViewer extends Dialog {
                 JSONObject result=link.frame(action==null?"":action,quality.height());
                 long latency=SystemClock.elapsedRealtime()-begin;
                 quality.sample(latency,target);
+                if(result.optBoolean("restored")){
+                    events.clear();
+                    result.put("warning","Yeniden bağlandı. Bekleyen girdiler iptal edildi.");
+                }
                 if(result.has("error")){
                     failure=result.getString("error");
                     break;

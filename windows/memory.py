@@ -42,3 +42,19 @@ def recall():
 def clear():
     with closing(connect()) as db, db:
         db.execute('DELETE FROM notes')
+
+
+def conversations(value=None):
+    import json
+    with closing(connect()) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS chat_cache (id INTEGER PRIMARY KEY, data BLOB NOT NULL)')
+        if value is False:
+            db.execute('DELETE FROM chat_cache')
+            return None
+        if value is not None:
+            data=protect(json.dumps(value[-100:],ensure_ascii=False))
+            db.execute('INSERT OR REPLACE INTO chat_cache VALUES (1,?)',(data,))
+        row=db.execute('SELECT data FROM chat_cache WHERE id=1').fetchone()
+        if row:
+            import win32crypt
+            return json.loads(win32crypt.CryptUnprotectData(row[0],None,None,None,1)[1].decode())

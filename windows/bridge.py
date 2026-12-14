@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from documents import save
 import sharing
 import desktop
+from exchange import Mailbox
 import pad
 
 
@@ -29,6 +30,7 @@ def unpack(key, line, direction):
 
 class Session:
     def __init__(self, folder=None):
+        self.box = Mailbox()
         self.folder = folder
         self.key = os.urandom(32)
         self.until = time.monotonic() + 120
@@ -57,6 +59,7 @@ class Session:
         with self.lock:
             self.until = 0
             self.permissions.clear()
+            self.box = Mailbox()
             self.key = None
             self.pending = None
 
@@ -90,6 +93,11 @@ class Session:
                 self.documents += 1
                 path = save('docx' if op=='word' else op, text, self.folder)
                 reply['file'] = encode(path.read_bytes())
+            elif self.paired and op == 'item':
+                try:
+                    reply.update(self.box.handle(json.loads(req['text'])))
+                except (ValueError,KeyError,TypeError,AttributeError):
+                    reply['error']='Aktarım geçersiz veya iptal edildi.'
             elif self.paired and op == 'pad':
                 if op not in self.permissions:
                     reply['error'] = 'PC üzerinden ortak not izni gerekli.'

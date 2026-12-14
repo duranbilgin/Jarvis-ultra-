@@ -53,12 +53,29 @@ final class Bridge {
         return exchange(op,text,false,720);
     }
 
+    JSONObject item(JSONObject data) throws Exception {
+        return exchange("item",data.toString(),true,720);
+    }
+
     JSONObject frame(String event) throws Exception {
         return frame(event,720);
     }
 
     JSONObject frame(String event,int height) throws Exception {
-        return exchange("frame",event,true,height);
+        for(int attempt=0;;attempt++){
+            try{
+                JSONObject reply=exchange("frame",attempt==0?event:"",true,height);
+                if(attempt>0)reply.put("restored",true);
+                return reply;
+            }catch(IOException e){
+                if(closed||attempt>=2)throw e;
+                Socket old=active;
+                active=null;
+                if(old!=null)old.close();
+                Thread.sleep(400L<<attempt);
+                if(closed)throw e;
+            }
+        }
     }
 
     private JSONObject exchange(String op,String text,boolean keep,int height) throws Exception {
