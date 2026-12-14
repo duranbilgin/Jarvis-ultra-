@@ -44,7 +44,7 @@ class Session:
 
     def grant(self, op, enabled):
         with self.lock:
-            if op not in ('frame', 'chat', 'pad', 'control') or not self.paired or time.monotonic() >= self.until:
+            if op not in ('frame', 'chat', 'pad', 'control', 'records') or not self.paired or time.monotonic() >= self.until:
                 return False
             if enabled and op == 'control' and ('frame' not in self.permissions or self.monitor is not None):
                 return False
@@ -104,7 +104,7 @@ class Session:
                     reply['error'] = 'PC üzerinden ortak not izni gerekli.'
                 else:
                     reply.update(pad.exchange(json.loads(req['text']) if req['text'] else None))
-            elif self.paired and op in ('frame', 'chat'):
+            elif self.paired and op in ('frame', 'chat', 'records'):
                 permission = self.permissions.get(op)
                 if not permission:
                     reply['error'] = 'PC üzerinden bu işlem için izin verin.'
@@ -126,7 +126,7 @@ class Session:
             else:
                 raise ValueError('unsupported')
             self.seen.add(task)
-            if op not in ('frame', 'chat') or 'error' in reply:
+            if op not in ('frame', 'chat', 'records') or 'error' in reply:
                 return seal(key, reply, b'J1/response')
         # Keep the stop button responsive during capture and model inference.
         try:
@@ -135,6 +135,13 @@ class Session:
                 if type(height) is not int or height not in sharing.SIZES:
                     raise ValueError('resolution')
                 reply['jpeg'] = encode(sharing.frame(height,monitor))
+            elif op=='records':
+                from center import center
+                query=req['text']
+                if not isinstance(query,str) or not 1<=len(query)<=256:raise ValueError()
+                command,_,value=query.partition(':')
+                route={'asset':'demirbaş bul','plan':'yarınki işlerimi hazırla','find':'kaynak ara'}[command]
+                reply['answer']=center(route,value)[:12000]
             else:
                 reply['answer'] = sharing.answer(req.get('text'))
         except Exception:

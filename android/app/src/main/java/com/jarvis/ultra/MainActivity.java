@@ -384,7 +384,30 @@ public class MainActivity extends Activity {
     l.addView(panel);
     more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
         "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
-        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle","Canlı kamera","Home Assistant","Bildirim başlıklarını PC’ye gönder","Yarınki işlerim","Hitap şekli"},i->{
+        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle","Canlı kamera","Home Assistant","Bildirim başlıklarını PC’ye gönder","Yarınki işlerim","Hitap şekli","Hava ve yarın","Trafik ve rota"},i->{
+        if(i==32||i==33){
+            EditText place=new EditText(this);
+            place.setHint(i==32?"Şehir":"Hedef adres");
+            place.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+            new android.app.AlertDialog.Builder(this).setTitle(i==32?"Open-Meteo ile hava durumu":"Google Haritalar ile rota")
+                .setMessage(i==32?"Şehir adı ve bulunan koordinatlar Open-Meteo’ya gönderilecek.":"Hedef harita uygulamasına aktarılacak.")
+                .setView(place).setNegativeButton("İptal",null).setPositiveButton("Devam",(d,k)->{
+                    String query=place.getText().toString().trim();if(query.isEmpty())return;
+                    if(i==33){
+                        try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+android.net.Uri.encode(query))));}
+                        catch(Exception e){log.append("Harita açılamadı.\n");}
+                        return;
+                    }
+                    int token=++generation;
+                    new Thread(()->{
+                        try{
+                            String answer=Forecast.current(query);
+                            runOnUiThread(()->{if(!isDestroyed()&&generation==token)log.append(answer+"\n");});
+                        }catch(Exception e){runOnUiThread(()->{if(!isDestroyed()&&generation==token)log.append("Hava verisi doğrulanamadı. Şehri ve ağı kontrol edin.\n");});}
+                    }).start();
+                }).show();
+            return;
+        }
         if(i==27){cameraMode(88);return;}
         if(i==28){homeHub();return;}
         if(i==29){
@@ -691,9 +714,31 @@ public class MainActivity extends Activity {
         return;
     }
     new android.app.AlertDialog.Builder(this).setTitle("Bilgisayarım")
-        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar","PC’ye dosya gönder","Panoyu PC’ye gönder","PC’den dosya veya pano al","Atölye Excel raporu"},(d,w)->{
+        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar","PC’ye dosya gönder","Panoyu PC’ye gönder","PC’den dosya veya pano al","Atölye Excel raporu","Demirbaş QR tara","PC kaynaklarında ara","PC’den yarınki planı al"},(d,w)->{
             if(w==2){disconnect();return;}
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
+            if(w==15){
+                Bridge session=bridge;
+                com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this).startScan()
+                    .addOnSuccessListener(result->{
+                        String raw=result.getRawValue();
+                        if(isFinishing()||isDestroyed()||session!=bridge||busy)return;
+                        if(raw!=null&&raw.matches("JARVIS-ASSET:[A-Za-z0-9_-]{1,32}"))
+                            request("records","asset:"+raw.substring("JARVIS-ASSET:".length()));
+                        else log.append("Geçerli bir demirbaş etiketi gerekli.\n");
+                    }).addOnFailureListener(e->log.append("QR okuyucu açılamadı.\n"));
+                return;
+            }
+            if(w==16){
+                EditText term=new EditText(this);
+                term.setHint("Arama sözcükleri");
+                term.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});
+                new android.app.AlertDialog.Builder(this).setTitle("PC kaynaklarında ara").setView(term)
+                    .setPositiveButton("Ara",(a,k)->{if(bridge!=null&&!busy&&term.length()>0)request("records","find:"+term.getText());})
+                    .setNegativeButton("İptal",null).show();
+                return;
+            }
+            if(w==17){request("records","plan:");return;}
             if(w==11){startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),94);return;}
             if(w==12){sendClipboard();return;}
             if(w==13){transfer(null,null);return;}
@@ -741,7 +786,7 @@ public class MainActivity extends Activity {
                         if(viewer!=null)viewer.dismiss();
                         log.append(result.getString("error")+"\n");
                     }else if(op.equals("pad")){receivePad(result);
-                    }else if(op.equals("chat")){
+                    }else if(op.equals("chat")||op.equals("records")){
                         log.append("Siz: "+text+"\nPC: "+result.getString("answer")+"\n");
                     }else if(op.equals("pair"))log.append("PC eşleşti. Oturum en fazla 15 dakika.\n");
                     else if(result.has("file")){
@@ -924,6 +969,9 @@ public class MainActivity extends Activity {
  speechId++;if(ready)tts.stop();
  generation++;Embedded.stop();core.setState("HAZIR");
  String normalized=s.toLowerCase(Router.TR);
+ if((normalized.equals("feneri aç")||normalized.equals("feneri kapat"))&&checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
+    requestPermissions(new String[]{android.Manifest.permission.CAMERA},90);return;
+ }
  if(normalized.equals("yarınki işlerimi hazırla")){
     try{
         String report=Workshop.run(this,"","yarınki işlerim")+"\n"+Workshop.run(this,"","stok listesi")+"\n"+Tickets.run(this,"","arızaları listele");
@@ -1085,6 +1133,7 @@ public class MainActivity extends Activity {
  if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
  super.onRequestPermissionsResult(request,permissions,results);
+ if(request==90){log.append("Fener için kamera izninden sonra komutu tekrarlayın.\n");return;}
  if(request==88||request==89){if(results.length>0&&results[0]==0)cameraMode(request);else log.append("Kamera izni verilmedi.\n");return;}
  if(request==75){
     if(results.length>0&&results[0]==0)listen();else log.append("Mikrofon izni verilmedi.\n");

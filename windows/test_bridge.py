@@ -32,6 +32,18 @@ class Exchange(TestCase):
     def pair(self):
         self.key = base64.b64decode(self.send(self.packet('pair'))['key'])
 
+    def test_records(self):
+        from unittest.mock import patch
+        self.pair()
+        with patch('center.center',return_value='Kayıt') as query:
+            self.assertIn('error',self.send(self.packet('records',text='plan:')))
+            self.session.grant('records',True)
+            self.assertIn('error',self.send(self.packet('records',text='delete:abc')))
+            self.assertEqual('Kayıt',self.send(self.packet('records',text='asset:M1'))['answer'])
+            query.assert_called_once_with('demirbaş bul','M1')
+            self.session.grant('records',False)
+            self.assertIn('error',self.send(self.packet('records',text='find:test')))
+
     def test_screen_consent(self):
         from unittest.mock import patch
         self.assertFalse(self.session.grant('frame', True))

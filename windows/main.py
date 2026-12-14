@@ -102,8 +102,8 @@ center_actions={'kaynak ekle':'','kaynaklar':'','kaynak ara':'kelime','kaynak si
     'demirbaş ekle':'M1;Pompa;B blok;30','demirbaşlar':'','bakım tamamla':'M1;Ayşe;Filtre temizlendi',
     'bakım geçmişi':'M1','etiket oluştur':'M1','personel raporu':'','teklif oluştur':'ampul;2|kablo;10',
     'sayaç gir':'Su;150;4,5','tüketim raporu':'','yarınki işlerimi hazırla':'','planı dışa aktar':'',
-    'donanım durumu':'','büyük indirmeler':'','openai':'sorunuz','gemini':'sorunuz','claude':'sorunuz'}
-for name,keys in [('Görev merkezi',list(center_actions)[4:14]),
+    'donanım durumu':'','büyük indirmeler':'','openai':'sorunuz','gemini':'sorunuz','claude':'sorunuz','fiyat karşılaştır':'Tedarikçi A;150;20|Tedarikçi B;160;0'}
+for name,keys in [('Görev merkezi',list(center_actions)[4:14]+['fiyat karşılaştır']),
                   ('Bilgi ve modeller',['kaynak ekle','kaynaklar','kaynak ara','kaynak sil','openai','gemini','claude']),
                   ('Bilgisayar',['donanım durumu','büyük indirmeler'])]:
     section=tk.Menu(tool_items,tearoff=False)
@@ -111,7 +111,7 @@ for name,keys in [('Görev merkezi',list(center_actions)[4:14]),
     for key in dict.fromkeys(keys):
         section.add_command(label=key.capitalize(),command=lambda k=key:prepare(k))
 
-for title in ('şifreli yedek','yedeği geri yükle','belgeyi oku','belgeyi özetle','geçmişi aç','geçmişi göster','geçmişi sil','stok listesi',
+for title in ('fotoğraflı tutanak','şifreli yedek','yedeği geri yükle','belgeyi oku','belgeyi özetle','geçmişi aç','geçmişi göster','geçmişi sil','stok listesi',
               'görevleri listele','günlük plan','haftalık plan','aylık plan','atölye raporu'):
     tool_items.add_command(label=title.capitalize(),command=lambda cmd=title:prepare(cmd))
 for title,example in [('Stok gir','stok gir ampul;12;25,50'),('Görev ata','görev ata Ayşe;Filtre bakımı;2027-01-20'),('Görev tamamla','görev tamamla 1')]:
@@ -232,6 +232,28 @@ def submit(event=None):
         stop()
         return
     cmd=normalize(text)
+    if cmd=='fotoğraflı tutanak':
+        from tkinter import simpledialog
+        from center import center,service_pdf
+        ref=simpledialog.askstring('Servis tutanağı','Demirbaş kodu')
+        if not ref:return
+        try:
+            report=center('demirbaş bul',ref)
+            if report=='Demirbaş bulunamadı.':
+                append(report)
+                return
+            photos=[]
+            for title in ['Öncesi','Sonrası']:
+                path=filedialog.askopenfilename(title=title,filetypes=[('Fotoğraf','*.jpg *.jpeg *.png *.webp')])
+                if not path:return
+                photos.append(path)
+            destination=filedialog.asksaveasfilename(title='Şifresiz servis PDF dosyası',defaultextension='.pdf')
+            if destination:
+                service_pdf(ref,report,photos,destination)
+                append('İmza alanlı tutanak kaydedildi. Dijital imza içermez.')
+        except Exception:
+            append('Tutanak oluşturulamadı. Fotoğrafları ve yeni dosya adını kontrol edin.')
+        return
     route=next((k for k in center_actions if cmd==k or cmd.startswith(k+' ')),None)
     if route:
         from tkinter import simpledialog

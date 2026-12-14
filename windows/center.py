@@ -72,6 +72,10 @@ def operate(db,cmd,value='',today=None):
         asset['log'].append([str(today),person,note])
         asset['due']=str(today+timedelta(days=asset['days']))
         return f'{code} • Sonraki bakım {asset["due"]}'
+    if cmd=='demirbaş bul':
+        if value not in assets:return 'Demirbaş bulunamadı.'
+        a=assets[value]
+        return f"{value} • {a['label']} • {a['place']} • {a['due']}"+'\n'+operate(db,'bakım geçmişi',value)
     if cmd=='bakım geçmişi':
         return '\n'.join(' • '.join(row) for row in assets[value]['log']) or 'Bakım kaydı yok.'
     if cmd=='etiket oluştur':
@@ -97,6 +101,12 @@ def operate(db,cmd,value='',today=None):
     if cmd=='personel raporu':
         people=sorted(set(row[0] for row in tasks))
         return '\n'.join(f"{p} • {sum(r[0]==p and r[3]!='Açık' for r in tasks)} tamamlandı / {sum(r[0]==p for r in tasks)} toplam" for p in people) or 'Görev kaydı yok.'
+    if cmd=='fiyat karşılaştır':
+        quotes=[]
+        for entry in value.split('|'):
+            supplier,price,shipping=parts(entry,3)
+            quotes.append((money(price)+money(shipping),supplier))
+        return '\n'.join(f'{supplier} • kargo dahil {price:.2f} TL' for price,supplier in sorted(quotes))
     if cmd=='teklif oluştur':
         rows=['Kalem;Adet;Birim fiyat TL;Tutar TL']
         total=0
@@ -134,3 +144,50 @@ def center(cmd,value):
         if cmd in ('kaynak ekle','kaynak sil','demirbaş ekle','bakım tamamla','sayaç gir'):
             con.execute('INSERT OR REPLACE INTO workshop VALUES (1,?)',(protect(json.dumps(state,ensure_ascii=False)),))
         return result
+
+
+def service_pdf(code,record,photos,destination):
+    """Create a dated service record with two local, metadata-stripped photos."""
+    import os
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from PIL import Image,ImageOps
+    from io import BytesIO
+    font=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts/arial.ttf' if os.name=='nt' else Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+    pdfmetrics.registerFont(TTFont('ServiceTR',str(font)))
+    buf=BytesIO()
+    page=Canvas(buf,pagesize=(595,842))
+    page.setTitle('Servis tutanağı '+code)
+    page.setFillColorRGB(.03,.11,.18)
+    page.rect(0,720,595,122,fill=1,stroke=0)
+    page.setFillColorRGB(.3,.95,1)
+    page.setFont('ServiceTR',12)
+    page.drawString(36,802,'J.A.R.V.I.S.    /    TEKNİK SERVİS')
+    page.setFillColorRGB(1,1,1)
+    page.setFont('ServiceTR',22)
+    page.drawString(36,753,'Bakım ve teslim tutanağı')
+    page.setFillColorRGB(.03,.13,.18)
+    page.setFont('ServiceTR',11)
+    page.drawString(36,690,'Demirbaş  •  '+code)
+    page.drawRightString(559,690,date.today().isoformat())
+    from reportlab.lib.utils import simpleSplit
+    for i,line in enumerate(simpleSplit(record,'ServiceTR',11,520)[:8]):
+        page.drawString(36,664-15*i,line)
+    for i,path in enumerate(photos):
+        x=36+268*i
+        page.setFont('ServiceTR',13)
+        page.drawString(x,517,['Öncesi','Sonrası'][i])
+        with Image.open(path) as img:
+            if img.width*img.height>40000000:raise ValueError()
+            img.thumbnail((1400,1400))
+            image=ImageOps.exif_transpose(img).convert('RGB')
+            page.drawImage(ImageReader(image),x,218,250,285,preserveAspectRatio=True)
+    page.setFont('ServiceTR',11)
+    page.drawString(36,152,'Teslim eden')
+    page.drawString(304,152,'Teslim alan')
+    page.line(36,82,274,82)
+    page.line(304,82,550,82)
+    page.save()
+    with Path(destination).open('xb') as out:out.write(buf.getvalue())

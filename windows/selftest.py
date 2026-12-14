@@ -32,6 +32,15 @@ def run():
         conversations(turn)
         if conversations()!=turn or conversations(False)!=None or conversations()!=None:
             raise RuntimeError("Conversation storage")
+        from center import center
+        center('demirbaş ekle','J1;Test;Ofis;7')
+        if 'Ofis' not in center('demirbaş bul','J1'):
+            raise RuntimeError('Asset record')
+        source=Path(folder)/'test.txt'
+        source.write_text('Bakım döngüsü',encoding='utf-8')
+        center('kaynak ekle',str(source))
+        if 'test.txt' not in center('kaynak ara','bakım'):
+            raise RuntimeError('Source search')
         for kind in ('xlsx','pdf','pptx','docx'):
             if not save(kind,'Türkçe örnek',Path(folder)).stat().st_size:
                 raise RuntimeError(kind)

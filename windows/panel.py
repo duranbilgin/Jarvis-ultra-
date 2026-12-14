@@ -49,6 +49,9 @@ class Panel:
             ttk.Button(row,text=title,command=lambda mode=action:self.transfer(mode)).pack(side='left')
         self.transfer_label=ttk.Label(row)
         self.transfer_label.pack(side='left',padx=8)
+        self.flags['records']=tk.BooleanVar()
+        ttk.Checkbutton(tools,text='Kaynak, plan ve demirbaş okuma',variable=self.flags['records'],
+                        command=lambda:self.toggle('records')).pack(side='left')
         self.monitor=tk.StringVar(value="Ana ekran")
         ttk.Button(tools,textvariable=self.monitor,command=self.pick_monitor).pack(side='left')
         self.update_box()

@@ -47,3 +47,18 @@ class CenterTests(TestCase):
         with patch('sharing.extra_monitors',return_value={}),patch('sharing.ImageGrab.grab') as grab:
             with self.assertRaises(ValueError):sharing.frame(720,s.monitor)
             grab.assert_not_called()
+
+    def test_service_pdf(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from center import service_pdf
+        from PIL import Image
+        from reader import preview
+        with TemporaryDirectory() as folder:
+            photo=Path(folder)/'sample.png'
+            Image.new('RGB',(120,120)).save(photo)
+            dest=Path(folder)/'report.pdf'
+            service_pdf('M1','Pompa • Kapı',[photo,photo],dest)
+            self.assertIn('Pompa',preview(dest))
+            with self.assertRaises(FileExistsError):service_pdf('M1','test',[photo,photo],dest)
+        self.assertTrue(operate({},'fiyat karşılaştır','A;100;25|B;110;0').startswith('B •'))
