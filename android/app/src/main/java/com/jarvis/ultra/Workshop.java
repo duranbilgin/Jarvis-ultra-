@@ -60,7 +60,7 @@ final class Workshop {
             }
             return s+"\nToplam;;;"+sum;
         }
-        int days=cmd.equals("günlük plan")?0:cmd.equals("haftalık plan")?6:29;
+        int days=cmd.equals("yarınki işlerim")?1:cmd.equals("günlük plan")?0:cmd.equals("haftalık plan")?6:29;
         StringBuilder out=new StringBuilder();
         for(int i=0;i<jobs.length();i++){
             JSONArray row=jobs.getJSONArray(i);

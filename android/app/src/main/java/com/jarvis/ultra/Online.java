@@ -35,11 +35,16 @@ final class Online {
             c.setReadTimeout(45000);
             c.setDoOutput(true);
             c.setRequestMethod("POST");
-            c.setRequestProperty("Authorization","Bearer "+settings.getString("key"));
+            boolean claude=settings.getString("url").equals("https://api.anthropic.com/v1/messages");
+            if(claude){
+                c.setRequestProperty("x-api-key",settings.getString("key"));
+                c.setRequestProperty("anthropic-version","2023-06-01");
+            }else c.setRequestProperty("Authorization","Bearer "+settings.getString("key"));
             c.setRequestProperty("Content-Type","application/json");
             c.setRequestProperty("Accept","text/event-stream");
             JSONArray messages=new JSONArray().put(new JSONObject().put("role","user").put("content",prompt));
             JSONObject request=new JSONObject().put("model",settings.getString("model")).put("stream",true).put("messages",messages);
+            if(claude)request.put("max_tokens",1200);
             try(OutputStream out=c.getOutputStream()){out.write(request.toString().getBytes(StandardCharsets.UTF_8));}
             int status=c.getResponseCode();
             if(status==401)return "401 • API anahtarı geçersiz.";
@@ -56,6 +61,17 @@ final class Online {
                     String value=line.substring(5).trim();
                     if(value.equals("[DONE]"))return length==0?"Boş yanıt.":"";
                     JSONObject item=new JSONObject(value);
+                    if(claude){
+                        String type=item.optString("type");
+                        if(type.equals("message_stop"))return length>0?"":"Boş yanıt.";
+                        if(type.equals("error"))return "Sağlayıcı yanıtı kesildi.";
+                        if(!type.equals("content_block_delta"))continue;
+                        String text=item.getJSONObject("delta").optString("text","");
+                        length+=text.length();
+                        if(length>32000)return "Yanıt sınırı aşıldı.";
+                        if(!text.isEmpty())emit.accept(text);
+                        continue;
+                    }
                     JSONArray choices=item.getJSONArray("choices");
                     if(choices.length()==0)continue;
                     JSONObject delta=choices.getJSONObject(0).getJSONObject("delta");

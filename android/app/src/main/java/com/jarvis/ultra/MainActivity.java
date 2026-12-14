@@ -175,7 +175,8 @@ public class MainActivity extends Activity {
  private void speak(String message){
     if(!ready||message.isEmpty())return;
     String id=Integer.toString(++speechId);
-    tts.speak(message,TextToSpeech.QUEUE_FLUSH,null,id);
+    String title=getSharedPreferences("appearance",0).getString("title","");
+    tts.speak(title.isEmpty()?message:title+", "+message,TextToSpeech.QUEUE_FLUSH,null,id);
  }
  private void setupSpeech(){
     tts=new TextToSpeech(this,status->{
@@ -383,7 +384,26 @@ public class MainActivity extends Activity {
     l.addView(panel);
     more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
         "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
-        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle"},i->{
+        "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle","Canlı kamera","Home Assistant","Bildirim başlıklarını PC’ye gönder","Yarınki işlerim","Hitap şekli"},i->{
+        if(i==27){cameraMode(88);return;}
+        if(i==28){homeHub();return;}
+        if(i==29){
+            if(bridge==null){log.append("Önce bilgisayarı eşleştirin.\n");return;}
+            String summary=JarvisNotificationService.read();
+            new android.app.AlertDialog.Builder(this).setTitle("Başlıklar PC’ye gönderilsin mi?").setMessage(summary)
+                .setPositiveButton("Gönder",(d,w)->transfer(null,summary)).setNegativeButton("İptal",null).show();
+            return;
+        }
+        if(i==30){runCommand("yarınki işlerimi hazırla");return;}
+        if(i==31){
+            EditText title=new EditText(this);
+            title.setHint("Örn. Duran");
+            title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+            title.setText(getSharedPreferences("appearance",0).getString("title",""));
+            new android.app.AlertDialog.Builder(this).setTitle("Sesli hitap").setView(title)
+                .setPositiveButton("Kaydet",(d,w)->getSharedPreferences("appearance",0).edit().putString("title",title.getText().toString().trim()).apply())
+                .setNegativeButton("İptal",null).show();return;
+        }
         if(i==25||i==26){
             Intent document=new Intent(i==25?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType(i==25?"application/octet-stream":"*/*");
@@ -420,11 +440,7 @@ public class MainActivity extends Activity {
             if(ready)tts.setSpeechRate(rate);
         });return;}
         if(i==18){runCommand("çalışma modunu başlat");return;}
-        if(i==19){
-            try{startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),92);}
-            catch(Exception e){log.append("Kamera açılamadı.\n");}
-            return;
-        }
+        if(i==19){cameraMode(89);return;}
         if(i==13){
             reduced=!reduced;
             getSharedPreferences("appearance",0).edit().putBoolean("reduced",reduced).apply();
@@ -755,7 +771,62 @@ public class MainActivity extends Activity {
  private Online online;
  private String lastPrompt;
 
- private void configureOnline(){
+ private void homeHub(){
+    LinearLayout form=new LinearLayout(this);
+    form.setOrientation(LinearLayout.VERTICAL);
+    EditText url=new EditText(this),secret=new EditText(this),entity=new EditText(this);
+    url.setHint("https://ev.example.org");secret.setHint("Bu istek için erişim anahtarı");secret.setInputType(129);
+    secret.setSaveEnabled(false);secret.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+    entity.setHint("light.salon");
+    for(EditText field:new EditText[]{url,secret,entity}){field.setSingleLine(true);form.addView(field);}
+    android.content.SharedPreferences prefs=getSharedPreferences("home",0);
+    url.setText(prefs.getString("url",""));entity.setText(prefs.getString("id",""));
+    new android.app.AlertDialog.Builder(this).setTitle("Home Assistant • HTTPS").setView(form)
+        .setNegativeButton("İptal",null).setPositiveButton("İşlem seç",(d,i)->{
+            String host=url.getText().toString().trim(),key=secret.getText().toString().trim(),id=entity.getText().toString().trim();
+            try{
+                HomeHub.route(id,0);Online.endpoint(host);
+                if(key.isEmpty())throw new IllegalArgumentException();
+            }catch(Exception e){log.append("HTTPS adresi, anahtar ve light, switch veya climate kimliği gerekli.\n");return;}
+            prefs.edit().putString("url",host).putString("id",id).apply();
+            choices(host+" • "+id,new String[]{"Durumu sorgula","Aç","Kapat"},action->{
+                int token=++generation;
+                new Thread(()->{
+                    try{
+                        String answer=HomeHub.request(host,key,id,action);
+                        runOnUiThread(()->{if(token==generation&&!isDestroyed())log.append(answer+"\n");});
+                    }catch(Exception e){runOnUiThread(()->log.append("Home Assistant bağlantısı doğrulanamadı.\n"));}
+                }).start();
+            });
+        }).show();
+ }
+ private void cameraMode(int mode){
+    if(checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
+        requestPermissions(new String[]{android.Manifest.permission.CAMERA},mode);return;
+    }
+    try{
+        if(mode==88)startActivity(new Intent(this,VisionActivity.class));
+        else startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),92);
+    }catch(Exception e){log.append("Kamera açılamadı.\n");}
+ }
+ private void providers(){
+    String[] names={"OpenAI","Gemini","Claude","Özel sağlayıcı"};
+    String[] addresses={"https://api.openai.com/v1/chat/completions","https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","https://api.anthropic.com/v1/messages",""};
+    choices("Sağlayıcı seç",names,k->{
+        String slot=k==3?"provider":"provider"+k;
+        getSharedPreferences("appearance",0).edit().putString("activeProvider",slot).apply();
+        try{
+            if(!Notes.store(this,slot,null).isEmpty()){
+                choices(names[k],new String[]{"Bu sağlayıcıyı kullan","Ayarları değiştir"},i->{
+                    if(i==1)configureProvider(slot,addresses[k]);
+                    else log.append(names[k]+" seçildi. “çevrimiçi” ile başlayan sorular için kullanılır.\n");
+                });
+            }else configureProvider(slot,addresses[k]);
+        }catch(Exception e){log.append("Sağlayıcı kaydı açılamadı.\n");}
+    });
+ }
+ private void configureOnline(){providers();}
+ private void configureProvider(String slot,String preset){
     LinearLayout form=new LinearLayout(this);
     form.setOrientation(LinearLayout.VERTICAL);
     EditText address=new EditText(this), model=new EditText(this), secret=new EditText(this);
@@ -766,23 +837,24 @@ public class MainActivity extends Activity {
     secret.setSaveEnabled(false);
     for(EditText field:new EditText[]{address,model,secret}){field.setSingleLine();form.addView(field);}
     try{
-        String raw=Notes.store(this,"provider",null);
+        String raw=Notes.store(this,slot,null);
         if(!raw.isEmpty()){
             org.json.JSONObject saved=new org.json.JSONObject(raw);
             address.setText(saved.getString("url"));model.setText(saved.getString("model"));
         }
     }catch(Exception e){log.append("Ayarlar okunamadı.\n");}
+    if(!preset.isEmpty()){address.setText(preset);address.setEnabled(false);}
     new android.app.AlertDialog.Builder(this).setTitle("Çevrimiçi sağlayıcı • ücretli olabilir")
         .setView(form).setNegativeButton("İptal",null)
         .setNeutralButton("Ayarları sil",(d,w)->{
-            if(getSharedPreferences("provider",0).edit().clear().commit())log.append("Sağlayıcı ayarları silindi.\n");
+            if(getSharedPreferences(slot,0).edit().clear().commit())log.append("Sağlayıcı ayarları silindi.\n");
         }).setPositiveButton("Kaydet",(d,w)->{
             try{
                 String url=address.getText().toString().trim(), id=model.getText().toString().trim();
                 String key=secret.getText().toString().trim();
                 Online.endpoint(url);
                 if(id.isEmpty()||id.length()>200||url.length()>2048||!key.matches("[!-~]{1,4096}"))throw new IllegalArgumentException();
-                Notes.store(this,"provider",new org.json.JSONObject().put("url",url).put("model",id).put("key",key).toString());
+                Notes.store(this,slot,new org.json.JSONObject().put("url",url).put("model",id).put("key",key).toString());
                 log.append("Kaydedildi. Test için ‘bağlantını kontrol et’ yazın.\n");
             }catch(Exception e){log.append("HTTPS adresini, modeli ve anahtarı kontrol edin.\n");}
         }).show();
@@ -792,7 +864,7 @@ public class MainActivity extends Activity {
     if(prompt==null||prompt.isEmpty()){log.append("Gönderilecek soru yok.\n");return;}
     if(online!=null){log.append("Önce etkin yanıtı durdurun.\n");return;}
     try{
-        org.json.JSONObject settings=new org.json.JSONObject(Notes.store(this,"provider",null));
+        org.json.JSONObject settings=new org.json.JSONObject(Notes.store(this,getSharedPreferences("appearance",0).getString("activeProvider","provider"),null));
         String destination=settings.getString("url")+" • "+settings.getString("model");
         approval=new android.app.AlertDialog.Builder(this).setTitle("Ücretli olabilir • gönderilsin mi?")
             .setMessage(destination+"\n\n"+prompt).setNegativeButton("İptal",null)
@@ -852,6 +924,13 @@ public class MainActivity extends Activity {
  speechId++;if(ready)tts.stop();
  generation++;Embedded.stop();core.setState("HAZIR");
  String normalized=s.toLowerCase(Router.TR);
+ if(normalized.equals("yarınki işlerimi hazırla")){
+    try{
+        String report=Workshop.run(this,"","yarınki işlerim")+"\n"+Workshop.run(this,"","stok listesi")+"\n"+Tickets.run(this,"","arızaları listele");
+        log.append("Yarın ve geciken görevler • stok ve arıza kayıtları\n"+report+"\n");
+    }catch(Exception e){log.append("Plan okunamadı.\n");}
+    return;
+ }
  if(Workshop.accepts(normalized)){
     try{log.append(Workshop.run(this,s,normalized)+"\n");}
     catch(Exception e){log.append("Atölye verisi işlenemedi. Kapasiteyi ve komutu kontrol edin.\n");}
@@ -1006,6 +1085,7 @@ public class MainActivity extends Activity {
  if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())runCommand(list.get(0));}}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
  super.onRequestPermissionsResult(request,permissions,results);
+ if(request==88||request==89){if(results.length>0&&results[0]==0)cameraMode(request);else log.append("Kamera izni verilmedi.\n");return;}
  if(request==75){
     if(results.length>0&&results[0]==0)listen();else log.append("Mikrofon izni verilmedi.\n");
     return;

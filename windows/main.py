@@ -98,6 +98,19 @@ tools_menu=ttk.Menubutton(header,text='Araçlar')
 tools_menu.pack(side='right')
 tool_items=tk.Menu(tools_menu,tearoff=False,bg='#0c2232',fg='white')
 tools_menu.configure(menu=tool_items)
+center_actions={'kaynak ekle':'','kaynaklar':'','kaynak ara':'kelime','kaynak sil':'tam kaynak adı',
+    'demirbaş ekle':'M1;Pompa;B blok;30','demirbaşlar':'','bakım tamamla':'M1;Ayşe;Filtre temizlendi',
+    'bakım geçmişi':'M1','etiket oluştur':'M1','personel raporu':'','teklif oluştur':'ampul;2|kablo;10',
+    'sayaç gir':'Su;150;4,5','tüketim raporu':'','yarınki işlerimi hazırla':'','planı dışa aktar':'',
+    'donanım durumu':'','büyük indirmeler':'','openai':'sorunuz','gemini':'sorunuz','claude':'sorunuz'}
+for name,keys in [('Görev merkezi',list(center_actions)[4:14]),
+                  ('Bilgi ve modeller',['kaynak ekle','kaynaklar','kaynak ara','kaynak sil','openai','gemini','claude']),
+                  ('Bilgisayar',['donanım durumu','büyük indirmeler'])]:
+    section=tk.Menu(tool_items,tearoff=False)
+    tool_items.add_cascade(label=name,menu=section)
+    for key in dict.fromkeys(keys):
+        section.add_command(label=key.capitalize(),command=lambda k=key:prepare(k))
+
 for title in ('şifreli yedek','yedeği geri yükle','belgeyi oku','belgeyi özetle','geçmişi aç','geçmişi göster','geçmişi sil','stok listesi',
               'görevleri listele','günlük plan','haftalık plan','aylık plan','atölye raporu'):
     tool_items.add_command(label=title.capitalize(),command=lambda cmd=title:prepare(cmd))
@@ -219,6 +232,40 @@ def submit(event=None):
         stop()
         return
     cmd=normalize(text)
+    route=next((k for k in center_actions if cmd==k or cmd.startswith(k+' ')),None)
+    if route:
+        from tkinter import simpledialog
+        value=text[len(route):].strip()
+        if route=='kaynak ekle':
+            value=filedialog.askopenfilename(title='İlk 8000 karakterini yerel arşive ekle')
+            if not value:return
+        elif center_actions[route] and not value:
+            value=simpledialog.askstring(route.capitalize(),'Örnek • '+center_actions[route])
+            if not value:return
+        if route in ('kaynak sil','planı dışa aktar','teklif oluştur','etiket oluştur'):
+            if not messagebox.askyesno(route.capitalize(),('Kaynak silinsin mi?' if route=='kaynak sil' else 'Şifresiz dosya oluşturulsun mu?')+'\n'+value,default='no'):return
+        if route in ('openai','gemini','claude'):
+            provider={'openai':'OpenAI','gemini':'Gemini','claude':'Claude'}[route]
+            model=simpledialog.askstring(provider,'Hesabınızda etkin olan model kimliği')
+            if not model:return
+            secret=simpledialog.askstring(provider,'Bu istek için API anahtarı • kaydedilmez',show='*')
+            if not secret or not messagebox.askyesno(provider,'Yalnızca aşağıdaki metin gönderilecek. Ücretli olabilir.\n'+value,default='no'):return
+        def process():
+            try:
+                if route in ('openai','gemini','claude'):
+                    from providers import ask
+                    result=ask(provider,model,secret,value)
+                elif route in ('donanım durumu','büyük indirmeler'):
+                    from equipment import inspect_system,large_downloads
+                    result=inspect_system() if route=='donanım durumu' else large_downloads()
+                else:
+                    from center import center
+                    result=center(route,value)
+            except Exception:
+                result='İşlem tamamlanamadı. Örnek biçimi, kaynak adı ve dosya boyutunu kontrol edin.'
+            root.after(0,lambda:token==generation and append(result))
+        threading.Thread(target=process,daemon=True).start()
+        return
     if cmd in ('şifreli yedek','yedeği geri yükle'):
         from memory import export_private,restore_private
         try:

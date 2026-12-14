@@ -1,0 +1,36 @@
+from unittest import TestCase
+from datetime import date
+from center import operate,search
+
+
+class CenterTests(TestCase):
+    def test_maintenance(self):
+        state=dict(items={'ampul':['Ampul',0,125]},jobs=[['Ada','Tesisat','2025-01-01','Açık']])
+        operate(state,'demirbaş ekle','M1;Pompa;B blok;1',date(2025,1,1))
+        plan=operate(state,'yarınki işlerimi hazırla','',date(2025,1,1))
+        for term in ['Pompa','Ampul','Ada']:self.assertIn(term,plan)
+        operate(state,'bakım tamamla','M1;Ada;Kontrol')
+        self.assertIn('Kontrol',operate(state,'bakım geçmişi','M1'))
+        self.assertIn('0 tamamlandı',operate(state,'personel raporu'))
+        with self.assertRaises(ValueError):operate(state,'demirbaş ekle','M1;Pompa;B;2')
+
+    def test_meter(self):
+        db={}
+        operate(db,'sayaç gir','Su;15;8,5')
+        self.assertIn('17.00',operate(db,'sayaç gir','Su;17;8,5'))
+        self.assertIn('azaldı',operate(db,'sayaç gir','Su;11;8,5'))
+        self.assertEqual(len(db['meters']['Su']),2)
+
+    def test_sources(self):
+        self.assertIn('örnek.pdf • 1',search({'örnek.pdf':'İstanbul şantiyesi'},'istanbul'))
+        self.assertIn('bulunamadı',search({'x':'kapı'},'kablo'))
+
+    def test_models(self):
+        from providers import request,ENDPOINTS
+        import json
+        for provider,url in ENDPOINTS.items():
+            r=request(provider,'example','secret','özetle')
+            self.assertEqual(r.full_url,url)
+            self.assertNotIn(b'secret',r.data)
+            self.assertEqual(json.loads(r.data)['messages'][0]['content'],'özetle')
+            self.assertEqual('X-api-key' in r.headers,provider=='Claude')
