@@ -7,13 +7,19 @@ import static org.junit.Assert.*;
 
 public class CatalogTest {
     private Catalog read()throws Exception{
-        return new Catalog(Files.readString(Paths.get("src/main/assets/catalog.json")));
+        return new Catalog(new String(Files.readAllBytes(Paths.get("src/main/assets/catalog.json")),"UTF-8"));
+    }
+    private java.util.List<String> names(JSONObject object){
+        java.util.List<String> names=new java.util.ArrayList<>();
+        java.util.Iterator<String> it=object.keys();
+        while(it.hasNext())names.add(it.next());
+        return names;
     }
     @Test public void conversions()throws Exception{
         Catalog cat=read();int count=0;
-        for(String category:cat.units.keySet()){
+        for(String category:names(cat.units)){
             JSONObject g=cat.units.getJSONObject(category);
-            for(String a:g.keySet())for(String b:g.keySet())if(!a.equals(b)){
+            for(String a:names(g))for(String b:names(g))if(!a.equals(b)){
                 double n=Catalog.convert(123.4,g,a,b);
                 assertEquals(123.4,Catalog.convert(n,g,b,a),.0000001);
                 count++;
