@@ -9,6 +9,7 @@ import re
 import subprocess
 import threading
 import embedded
+import people
 import os
 from commands import execute
 from assistant import chat, models
@@ -255,6 +256,25 @@ def submit(event=None):
                 answer='Kontrol tamamlanamadı.'
             root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
+        return
+    name=people.subject(text)
+    if name and not cmd.startswith(('posta yaz ', 'whatsapp mesaj ', 'hatırla ', 'word oluştur ', 'pdf oluştur ', 'excel oluştur ', 'sunum oluştur ', 'arıza ekle ')):
+        local=people.offline(name)
+        def show_person(answer):
+            if token!=generation:
+                return
+            core.set_state('HAZIR')
+            append('JARVIS: '+answer)
+            threading.Thread(target=speech,args=(answer.split('\nKaynak:')[0],token),daemon=True).start()
+        if local:
+            show_person(local)
+        elif people.valid(name) and messagebox.askyesno('Yerel kaynakta bulunamadı','Türkçe Vikipedi’ye yalnızca şu ad gönderilsin mi?\n'+name,default='no'):
+            def search_person():
+                answer=people.lookup(name)
+                root.after(0,show_person,answer)
+            threading.Thread(target=search_person,daemon=True).start()
+        else:
+            show_person(people.MISSING)
         return
     if cmd=='görseli yorumla':
         selected=filedialog.askopenfilename(title='Yerel modele gönderilecek fotoğrafı seçin',filetypes=[('Fotoğraf','*.jpg *.jpeg *.png *.webp')])

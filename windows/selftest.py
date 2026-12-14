@@ -6,6 +6,9 @@ import os
 
 
 def run():
+    import people
+    if 'oyuncudur' not in (people.offline('Aras bulut iynemli') or ''):
+        raise RuntimeError('Offline biography data')
     import embedded
     if not embedded.ready() or 'paris' not in embedded.answer("Fransa'nın başkenti neresi?").lower():
         raise RuntimeError('Offline text generation')

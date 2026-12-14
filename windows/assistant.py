@@ -2,8 +2,12 @@ import json
 import urllib.request
 import os
 import embedded
+import people
 
 def chat(text, image=None, history=()):
+    person = people.subject(text) if image is None else None
+    if person:
+        return people.offline(person) or people.MISSING
     if image is None and 'JARVIS_MODEL' not in os.environ and embedded.ready():
         return embedded.answer(text,history)
     model=os.environ.get('JARVIS_MODEL','qwen2.5:3b')

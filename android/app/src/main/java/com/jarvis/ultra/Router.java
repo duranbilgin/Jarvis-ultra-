@@ -36,17 +36,8 @@ final class Router {
         if(s.matches("merhaba|selam|selam jarvis|günaydın|iyi akşamlar"))return "Merhaba! Ne yapmak istersin?";
         if(s.matches("sen kimsin|adın ne"))return "Ben JARVIS. Komutları cihazında çalıştırır, sorularını yanıtlarım.";
         if(s.matches("teşekkürler|teşekkür ederim|sağ ol"))return "Rica ederim.";
-        Matcher math=Pattern.compile("^(?:hesapla )?(-?[0-9]{1,9}) *([+*/×÷-]) *(-?[0-9]{1,9})(?: kaç)?$").matcher(s);
-        if(math.matches()){
-            long a=Long.parseLong(math.group(1)),b=Long.parseLong(math.group(3));
-            switch(math.group(2)){
-                case "+":return Long.toString(a+b);
-                case "-":return Long.toString(a-b);
-                case "*":case "×":return Long.toString(a*b);
-                default:return b==0?"Sıfıra bölme tanımsız.":java.math.BigDecimal.valueOf(a)
-                    .divide(java.math.BigDecimal.valueOf(b),8,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.',',');
-            }
-        }
+        String result=Calculation.evaluate(s);
+        if(result!=null)return result;
         if(s.matches(".* (aç|başlat|gir|gönder|sil|kapat|ara|yükle|çalıştır)( m[ıi]s[ıi]n)?"))
             return "Bu işlem için hedefi tanıyamadım. ‘WhatsApp aç’ gibi bir komut yazabilir veya ‘yetenekler’ diyebilirsin.";
         return null;

@@ -35,6 +35,10 @@ API int jarvis_answer(const char *file, const char *prompt, char *answer, int ca
         int count = llama_tokenize(vocab,prompt,static_cast<int>(strlen(prompt)),input.data(),800,false,true);
         if (count<=0) return -3;
         auto params=llama_context_default_params();
+        params.abort_callback=[](void * data) -> bool {
+            return epoch.load()!=*static_cast<const int *>(data);
+        };
+        params.abort_callback_data=&ticket;
         params.n_ctx=1024;
         params.n_batch=128;
         params.n_threads=params.n_threads_batch=2;
