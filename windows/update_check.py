@@ -3,7 +3,7 @@ import urllib.request
 import re
 import webbrowser
 
-CURRENT_VERSION=(0,1,0)
+CURRENT_VERSION=(0,5,1)
 RELEASES='https://github.com/duranbilgin/Jarvis-ultra-/releases'
 API='https://api.github.com/repos/duranbilgin/Jarvis-ultra-/releases/latest'
 

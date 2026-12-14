@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="JARVIS Ultra" Manufacturer="JarvisUltra" Version="0.3.$(Build)"
+  <Package Name="JARVIS Ultra" Manufacturer="JarvisUltra" Version="0.5.1"
            UpgradeCode="A6AE68FB-9686-47AE-8829-598CA8F6F3F2" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version is installed."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>

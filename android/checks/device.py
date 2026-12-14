@@ -1,5 +1,9 @@
 """Run only on a clean CI emulator. Never use a personal device."""
 from pathlib import Path
+import os
+release=os.getenv('JARVIS_RELEASE_APK')
+package='com.jarvis.ultra.release' if release else 'com.jarvis.ultra'
+
 import re
 from io import BytesIO
 from PIL import Image, ImageChops
@@ -15,7 +19,7 @@ def adb(*args):
 def ui():
     adb('shell','uiautomator','dump','/sdcard/window.xml')
     data=adb('exec-out','cat','/sdcard/window.xml')
-    return [node.attrib for node in ET.fromstring(data).iter('node') if node.get('package')=='com.jarvis.ultra']
+    return [node.attrib for node in ET.fromstring(data).iter('node') if node.get('package')==package]
 
 
 def wait(test,seconds=35):
@@ -36,7 +40,7 @@ def texts(nodes):
 
 
 def capture(name):
-    if 'com.jarvis.ultra' not in adb('shell','dumpsys','activity','top'):
+    if package not in adb('shell','dumpsys','activity','top'):
         raise RuntimeError('Expected the test app')
     dest=Path('android/checks/screens')
     dest.mkdir(exist_ok=True)
@@ -80,13 +84,13 @@ def send(command):
 
 if adb('shell','getprop','ro.kernel.qemu')!='1':
     raise RuntimeError('CI emulator required')
-apk=next(Path('android/app/build/outputs/apk/debug').glob('*.apk'))
+apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug').glob('*.apk'))
 try:
     assert 'Success' in adb('install','-r',str(apk))
     adb('shell','wm','size','720x1520')
     adb('shell','wm','density','320')
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
-    adb('shell','am','start','-W','-n','com.jarvis.ultra/.MainActivity')
+    adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns))
     check_core()
     capture('dashboard')
@@ -103,7 +107,7 @@ try:
     nodes=wait(lambda ns:'Rehberden arama' in texts(ns))
     capture('contact-permission')
     tap(next(n for n in nodes if n["text"].lower().endswith("ptal")))
-    adb('shell','pm','grant','com.jarvis.ultra','android.permission.READ_CONTACTS')
+    adb('shell','pm','grant',package,'android.permission.READ_CONTACTS')
     time.sleep(.5)
     send('ahmet agabeyimi ara')
     nodes=wait(lambda ns:'Eşleşen kişi bulunamadı' in texts(ns))
