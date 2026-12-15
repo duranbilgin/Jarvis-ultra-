@@ -19,7 +19,7 @@ final class AssistantPanel {
     private final CoreView core,orb;
     private final TextView log,caption,title,state;
     private final EditText input;
-    private final LinearLayout bar,navigation,tabs,body,actions;
+    private final LinearLayout bar,navigation,tabs,body,actions,composer;
     private final ScrollView page,transcript;
     private final TextView[] switches=new TextView[3];
     private final ImageButton settings,history;
@@ -64,7 +64,19 @@ final class AssistantPanel {
         root.addView(navigation,0);
         body=h.stack();page=new ScrollView(app);page.setFillViewport(true);page.setVerticalScrollBarEnabled(false);
         page.addView(body);root.addView(page,root.indexOfChild(chat),new LinearLayout.LayoutParams(-1,0,1));
-        actions=h.row();root.addView(actions,root.indexOfChild(input),h.space(5));
+        int position=root.indexOfChild(input);
+        android.view.ViewGroup.LayoutParams original=input.getLayoutParams();
+        root.removeView(input);
+        composer=h.row();
+        composer.setBackground(h.shape(0xff081c2b,EDGE,14));
+        input.setBackground(null);
+        input.setPadding(dp(13),0,dp(3),0);
+        input.setOnFocusChangeListener((v,has)->composer.setBackground(h.shape(0xff081c2b,has?CYAN:EDGE,14)));
+        composer.addView(input,new LinearLayout.LayoutParams(0,-1,1));
+        composer.addView(icon(24,"Dosya ekle",app::pickDocument));
+        composer.addView(icon(21,"Kamerayı kullan",()->app.cameraMode(88)));
+        root.addView(composer,position,original);
+        actions=h.row();root.addView(actions,position,h.space(5));
         orb=new CoreView(app);orb.motion(reduced);
         core.observe(value->{status=value;updateState();});
         home();
@@ -125,7 +137,7 @@ final class AssistantPanel {
         page.setVisibility(dialogue?View.GONE:View.VISIBLE);
         chat.setVisibility(dialogue?View.VISIBLE:View.GONE);
         caption.setText(main?"SOHBET  /  KOMUT":"SOHBET");
-        input.setVisibility(writing?View.VISIBLE:View.GONE);
+        composer.setVisibility(writing?View.VISIBLE:View.GONE);
         controls.setVisibility(writing?View.VISIBLE:View.GONE);
         input.setHint(web()?"Konu, şehir veya kur sor":"Mesaj veya komut yaz");
         for(int i=0;i<3;i++){
@@ -315,7 +327,7 @@ final class AssistantPanel {
             section("GÖRÜNTÜ SEÇ");
             tile(21,CYAN,"Canlı kamera","Yazıyı oku veya nesneleri tanı",()->app.cameraMode(88));
             tile(13,VIOLET,"Fotoğraf seç","Galeri veya ekran görüntüsü",()->app.runCommand("görseli yorumla"));
-            tile(15,MINT,"Belgeden metin al","Yazıyı çıkar ve düzenle",()->app.pickDocument());
+            tile(15,MINT,"Belgeden metin al","PDF, Word, metin veya fotoğraf",()->app.pickDocument());
         }
     }
     void review(String heading,String value,String detail,String ok,Runnable confirm,Runnable cancel){
@@ -337,10 +349,14 @@ final class AssistantPanel {
         }),h.space(9));
     }
     void editExtract(String value,java.util.function.Consumer<String> summarize){
-        show(EXTRACT,"Metni düzenle");body.setGravity(Gravity.TOP);
+        editExtract(value,summarize,false);
+    }
+    void editExtract(String value,java.util.function.Consumer<String> summarize,boolean document){
+        show(EXTRACT,document?"Dosya önizlemesi":"Metni düzenle");body.setGravity(Gravity.TOP);
         EditText editor=field("Okunan metin",value,false);
         editor.setSingleLine(false);editor.setGravity(Gravity.TOP);editor.setMinLines(5);editor.setMaxLines(12);
         editor.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)});
+        if(document)note("En fazla 4000 karakter gösterilir. PDF’lerde ilk üç sayfa taranır. Okunan yazıyı kontrol edebilirsin.");
         note("Özet için ilk 650 karakter telefondaki modele verilir. Metindeki komutlar çalıştırılmaz.");
         LinearLayout row=h.row();
         h.split(row,h.action("Sohbete ekle",false,()->{

@@ -77,6 +77,11 @@ final class Glyph extends Drawable {
         case 23: // Sound
             a.moveTo(3,9);a.lineTo(7,9);a.lineTo(12,4);a.lineTo(12,20);a.lineTo(7,15);a.lineTo(3,15);a.close();
             c.drawArc(9,5,21,19,-50,100,false,p);c.drawArc(10,8,17,16,-50,100,false,p);break;
+        case 24: // Attachment
+            a.moveTo(8.5f,12.5f);a.lineTo(15,6);
+            a.cubicTo(17,4,20,7,18,9);a.lineTo(9,18);
+            a.cubicTo(4,23,-1,16,3,12);a.lineTo(12,3);
+            a.cubicTo(18,-3,27,6,21,12);a.lineTo(11,22);break;
         default:
             for(int i=6;i<20;i+=6)c.drawLine(4,i,20,i,p);
         }

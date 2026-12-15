@@ -217,7 +217,7 @@ public class MainActivity extends Activity {
  private TextView connection;
  private AssistantPanel assistant;
  private Research research;
- private Thread translating;
+ private Thread translating,readingFile;
  private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
  private android.graphics.drawable.GradientDrawable surface(int color,int border){
     android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
@@ -438,8 +438,6 @@ public class MainActivity extends Activity {
     }));
     input=new EditText(this);input.setHint("Mesaj veya komut yaz");input.setSingleLine(true);
     input.setTextSize(16);input.setTextColor(Color.WHITE);input.setHintTextColor(0xff8eafc3);
-    input.setBackground(surface(0xff081c2b,0xff1c4960));input.setPadding(dp(14),0,dp(10),0);
-    input.setOnFocusChangeListener((v,has)->v.setBackground(surface(0xff081c2b,has?0xff43caec:0xff1c4960)));
     input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
     input.setOnEditorActionListener((v,action,event)->{
         if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEND)return false;
@@ -798,7 +796,41 @@ public class MainActivity extends Activity {
     try{startActivityForResult(new Intent(this,VisionActivity.class),92);}
     catch(Exception e){assistant.thread();log.append("Kamera açılamadı.\n");}
  }
- void pickDocument(){pickImage(93);}
+ void pickDocument(){
+    endMic();
+    try{startActivityForResult(Attachments.pick(),93);}
+    catch(Exception e){assistant.thread();log.append("Dosya seçici açılamadı.\n");}
+ }
+ private void readFile(android.net.Uri uri){
+    stopResponse();assistant.thread();assistant.clearActions();
+    final int token=generation;
+    core.setState("OKUYOR");
+    readingFile=new Thread(()->{
+        String result=null,reason="Dosya okunamadı. Şifresiz PDF, DOCX, UTF-8 metin veya görsel seç.";
+        try{
+            result=Attachments.extract(getApplicationContext(),uri);
+            if(result.isEmpty())reason="Okunabilir bir yazı bulunamadı. Başka bir belge veya daha net bir fotoğraf seç.";
+        }catch(DocumentText.TooLarge e){reason="Belge çok büyük. En fazla 16 MiB boyutunda daha kısa bir belge seç.";}
+        catch(Exception ignored){}
+        final String value=result,error=reason;
+        runOnUiThread(()->{
+            if(token!=generation||isFinishing()||isDestroyed())return;
+            readingFile=null;core.setState("HAZIR");
+            if(value==null||value.isEmpty()){
+                log.append("JARVIS  ·  "+error+"\n");
+                assistant.actions("Yeniden seç",this::pickDocument,"Kamera",()->cameraMode(88));
+                return;
+            }
+            if(assistant.acceptsInput())assistant.editExtract(value,this::summarize,true);
+            else{
+                log.append("Dosya okundu. Sohbette önizlemeyi açabilirsin.\n");
+                assistant.actions("Önizlemeyi aç",()->assistant.editExtract(value,this::summarize,true),
+                    "Yeniden seç",this::pickDocument);
+            }
+        });
+    },"jarvis-document");
+    readingFile.start();
+ }
  private void pickImage(int request){
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
     try{startActivityForResult(pick,request);}
@@ -817,6 +849,7 @@ public class MainActivity extends Activity {
     if(online!=null){online.stop();online=null;}
     if(research!=null){research.stop();research=null;}
     if(translating!=null){translating.interrupt();translating=null;}
+    if(readingFile!=null){readingFile.interrupt();readingFile=null;}
  }
  private String activeSlot(){return getSharedPreferences("appearance",0).getString("activeProvider","provider");}
  private void restoreDraft(String text){
@@ -1092,6 +1125,7 @@ public class MainActivity extends Activity {
     return;
  }
  if(normalized.equals("yeniden dene")&&lastPrompt!=null){onlineChat(lastSlot,lastPrompt);return;}
+ if(normalized.matches("dosya ekle|belgeyi oku|dosyayı oku|belgeden metin al")){pickDocument();return;}
  if(normalized.equals("görseli yorumla")){pickImage(85);return;}
  if(normalized.equals("ortak not")){if(!busy)editPad();else log.append("İsteğin bitmesini bekleyin.\n");return;}
  if(normalized.matches("(shorts|reels|tiktok|facebook) kaydır [0-9]{1,3}")){
@@ -1214,7 +1248,11 @@ public class MainActivity extends Activity {
     }
     return;
  }
- if(request==85||request==93){
+ if(request==93){
+    if(result==RESULT_OK&&data!=null&&data.getData()!=null)readFile(data.getData());
+    return;
+ }
+ if(request==85){
     if(result!=RESULT_OK||data==null||data.getData()==null)return;
     stopResponse();assistant.thread();assistant.clearActions();
     final int token=generation;
@@ -1224,7 +1262,7 @@ public class MainActivity extends Activity {
             Photo.Result reading=Photo.describe(getContentResolver(),data.getData());
             runOnUiThread(()->{
                 if(token!=generation||isDestroyed())return;
-                core.setState("HAZIR");showPhoto(reading,request==93);
+                core.setState("HAZIR");showPhoto(reading,false);
             });
         }catch(Exception e){runOnUiThread(()->{
             if(token==generation&&!isDestroyed()){core.setState("HAZIR");log.append("Görüntü açılamadı. Başka bir fotoğraf dene.\n");}

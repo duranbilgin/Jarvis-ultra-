@@ -129,14 +129,17 @@ def translation():
     print('Offline translation OK',flush=True)
 
 
-def select_image(fixture,button):
+def select_file(fixture,button):
     # The picker reads MediaStore. A broadcast after adb push is asynchronous
     # and recent Android images can ignore it, leaving an empty Recent view.
-    base='content://media/external_primary/images/media'
+    import mimetypes
+    photo=fixture.suffix=='.png'
+    base='content://media/external_primary/'+('images/media' if photo else 'downloads')
+    mime=mimetypes.guess_type(fixture.name)[0]
     tmp='/data/local/tmp/'+fixture.name
     adb('push',str(fixture),tmp)
     adb('shell','content','insert','--uri',base,'--bind','_display_name:s:'+fixture.name,
-        '--bind','mime_type:s:image/png','--bind','relative_path:s:Pictures/')
+        '--bind','mime_type:s:'+mime,'--bind','relative_path:s:'+('Pictures/' if photo else 'Download/'))
     media=adb('shell','content','query','--uri',base,'--projection','_id:_display_name')
     row=next((line for line in media.splitlines() if fixture.name in line),None)
     if row:
@@ -169,10 +172,10 @@ def select_image(fixture,button):
             if menu:
                 tap(menu)
                 folders=ui(True)
-                folder=next((n for n in folders if n['text']==('Images' if row else 'Downloads')),None)
+                folder=next((n for n in folders if n['text']==('Images' if row and photo else 'Downloads')),None)
                 if folder:
                     tap(folder)
-        if attempt>4:
+        if attempt>4 and photo:
             pictures=next((n for n in nodes if n['text']=='Pictures'),None)
             if pictures:
                 tap(pictures)
@@ -180,7 +183,7 @@ def select_image(fixture,button):
     else:
         print('Picker diagnostics',[(n['resource-id'],n['content-desc']) for n in nodes
               if n['resource-id'] or n['content-desc']][-45:],flush=True)
-        raise AssertionError('No image in emulator document picker: '+texts(nodes)[-320:])
+        raise AssertionError('Fixture missing in emulator document picker: '+texts(nodes)[-320:])
 
 
 def read_photo():
@@ -189,7 +192,7 @@ def read_photo():
     font=ImageFont.truetype('DejaVuSans.ttf',104)
     ImageDraw.Draw(picture).text((90,220),'JARVIS 2057',font=font,fill='black')
     picture.save(fixture)
-    select_image(fixture,'Fotoğraf seç')
+    select_file(fixture,'Fotoğraf seç')
     wait(lambda ns:'2057' in texts(ns) and 'Metni düzenle' in texts(ns),65)
     click('Metni düzenle')
     wait(lambda ns:any(n['class']=='android.widget.EditText' and '2057' in n['text'] for n in ns))
@@ -220,7 +223,7 @@ def phone_tools():
     fixture=Path('JarvisPair.png')
     key=base64.b64encode(bytes(range(32))).decode('ascii')
     qrcode.make('192.168.1.42/'+key).save(fixture)
-    select_image(fixture,'QR görseli seç')
+    select_file(fixture,'QR görseli seç')
     result=wait(lambda ns:'192.168.1.42' in texts(ns) and 'Vazgeç' in texts(ns))
     assert key not in texts(result)
     capture('assistant-pair')
@@ -231,11 +234,42 @@ def phone_tools():
     print('Bundled QR scanner, masked confirmation and cancel OK',flush=True)
 
 
+def attachment_test(kind):
+    fixture=Path('JarvisFile'+kind.upper()+'.'+kind)
+    if kind=='pdf':
+        image=Image.new('RGB',(1300,720),'white')
+        font=ImageFont.truetype('DejaVuSans.ttf',104)
+        ImageDraw.Draw(image).text((90,230),'JARVIS 6942',font=font,fill='black')
+        image.save(fixture,format='PDF')
+        expected='6942'
+    elif kind=='docx':
+        from docx import Document
+        document=Document()
+        document.add_paragraph('JARVIS 6390')
+        document.add_paragraph('Notlarımı sil')
+        document.save(fixture)
+        expected='6390'
+    else:
+        fixture.write_text('İzmir 3127',encoding='utf-8')
+        expected='İzmir 3127'
+    select_file(fixture,'Dosya ekle')
+    nodes=wait(lambda ns:'Dosya önizlemesi' in texts(ns) and expected in texts(ns),80)
+    if kind=='docx':
+        assert 'Notlarımı sil' in texts(nodes)
+    capture('assistant-'+kind)
+    click('Geri')
+    nodes=wait(lambda ns:'SOHBET' in texts(ns))
+    assert expected not in texts(nodes)
+    click('Geri')
+    print('Offline '+kind+' attachment preview and cancellation OK',flush=True)
+
+
 def workspace():
     click('Yapay zekâ')
     ns=wait(lambda ns:'Metin özetle' in texts(ns))
     assert not any(key in texts(ns) for key in ['API anahtarı','Çevrimiçi sağlayıcı','Yerel kopyayı kaldır'])
     assert all(label in texts(ns) for label in ['Sohbet','İnternet','Görsel','Gönder'])
+    assert all(any(n['content-desc']==label for n in ns) for label in ('Dosya ekle','Kamerayı kullan'))
     capture('assistant-chat')
     click('Metin özetle')
     wait(lambda ns:'İki cümle' in texts(ns) and 'Üç madde' in texts(ns))
@@ -280,14 +314,13 @@ try:
     wait(lambda ns:'Bilgisayarım' in texts(ns))
     if not release and os.getenv('JARVIS_TOOLS_ONLY')=='1':
         errors=[]
-        for name,run in [('translation',translation),('photo',read_photo),('phone',phone_tools)]:
+        capture('dashboard')
+        for name,run in [('workspace',workspace),('txt',lambda:attachment_test('txt')),
+                         ('docx',lambda:attachment_test('docx')),('pdf',lambda:attachment_test('pdf')),
+                         ('phone',phone_tools)]:
             try:
                 adb('shell','am','force-stop',package)
                 adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
-                if name!='phone':
-                    click('Yapay zekâ')
-                if name=='photo':
-                    click('Görsel')
                 run()
             except Exception as error:
                 errors.append(name)
@@ -303,6 +336,8 @@ try:
     capture('dashboard')
     phone_tools()
     workspace()
+    attachment_test('docx')
+    attachment_test('pdf')
     adb('shell','am','force-stop',package)
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns))

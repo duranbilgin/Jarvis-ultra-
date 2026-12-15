@@ -67,14 +67,21 @@ final class Photo {
             default:return raw;
         }
     }
+    static String text(ContentResolver resolver,Uri uri)throws IOException {
+        Bitmap image=load(resolver,uri,2048);
+        try{return ocr(image);}finally{image.recycle();}
+    }
+    static String ocr(Bitmap pixels){
+        InputImage image=InputImage.fromBitmap(pixels,0);
+        try(TextRecognizer reader=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)){
+            return DocumentText.preview(Tasks.await(reader.process(image),20,TimeUnit.SECONDS).getText().trim());
+        }catch(InterruptedException e){Thread.currentThread().interrupt();return "";}
+        catch(Exception ignored){return "";}
+    }
     static Result analyze(Bitmap pixels){
         InputImage image=InputImage.fromBitmap(pixels,0);
-        String text="";
+        String text=ocr(pixels);
         StringBuilder labels=new StringBuilder();
-        try(TextRecognizer reader=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)){
-            String value=Tasks.await(reader.process(image),20,TimeUnit.SECONDS).getText().trim();
-            text=value.substring(0,Math.min(4000,value.length()));
-        }catch(Exception ignored){}
         try(ImageLabeler detector=ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)){
             int count=0;
             for(ImageLabel item:Tasks.await(detector.process(image),20,TimeUnit.SECONDS)){
