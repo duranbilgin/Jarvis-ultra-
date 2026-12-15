@@ -6,13 +6,13 @@ Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümü
 
 ## Kurulum
 
-[Android 0.6.2 ve Windows 0.5.1 kurulumu, güncelleme ve veri taşıma](YAYIN.md)
+[Android ve Windows 0.6.2 kurulumu, güncelleme ve veri taşıma](YAYIN.md)
 
 Normal push derlemeleri geliştirici kontrolleri içindir. Manuel yayın sürecinde imzalanmış Android paketi Jarvis-Android-Release, Windows yükleyicisi Jarvis-Installer, taşınabilir Windows paketi Jarvis-Windows adını taşır. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
 
 * Android 8 ve üzeri, arm64-v8a veya x86_64. Mikrofon iznini yalnızca ses kullanacaksanız verin. Cihazda Türkçe çevrimdışı tanıma ve Android 12+ varsa YAMAÇ JARVIS dinleme kullanılabilir. Arka plan dinlemesi için bildirimleri etkinleştirin. HyperOS arka plan çalışmasını kesebilir. Erişilebilirlik ve bildirim okuma ayrı ve isteğe bağlıdır.
 * Windows 10/11 x64. Türkçe ses tanıma ve seslendirme sistemde kurulu motorlara bağlıdır. Esc ses işlemlerini ve PC oturumunu durdurur, bekleyen sohbet sonuçlarını gizler. Önceden açılan uygulamaları kapatmaz. Yerel model hesaplaması sürebilir.
-* Geliştirme için Windows'ta Python 3.12 ile `pip install -r windows/requirements.txt`, `python -m unittest discover -s windows`, `python windows/main.py`. Önce depo kökünde Python 3.12, curl ve Git ile `python native/prepare.py` ve Android için `python native/prepare_translations.py` çalıştırın. Android SDK 35, JDK 17, NDK 27.2.12479018, CMake 3.22.1 ve Gradle 8.9 ile `gradle -p android assembleDebug`. Paketleme komutları .github/workflows/build.yml içinde.
+* Geliştirme için Windows'ta Python 3.12 ile `pip install -r windows/requirements.txt -r windows/requirements-ai.txt`, `python -m unittest discover -s windows`, `python windows/main.py`. Önce depo kökünde Python 3.12, curl ve Git ile `python native/prepare.py`, `python native/prepare_translations.py` ve Windows için `python native/prepare_vision.py` çalıştırın. Android SDK 35, JDK 17, NDK 27.2.12479018, CMake 3.22.1 ve Gradle 8.9 ile `gradle -p android assembleDebug`. Paketleme komutları .github/workflows/build.yml içinde.
 
 ## Yerel model
 
@@ -20,7 +20,7 @@ Metin sohbeti için [Qwen3 1.7B Q4_K_M](https://huggingface.co/unsloth/Qwen3-1.7
 
 Android'de ilk sohbette paket içindeki yaklaşık 1,1 GB model doğrulanıp uygulama alanına kopyalanır. Kurulum sonrasında kopya için yaklaşık 1,16 GB ek boş alan gerekir. İlk yanıt yavaş olabilir. 1,45 GB altında kullanılabilir RAM varsa cihaz komutları çalışmaya devam eder, metin üretimi başlatılmaz. Yapay zekâ → sağ üstteki ayarlar → Model ve depolama bölümünde çalışma kopyası kaldırılabilir. APK içindeki ağırlıklar kaldırılmaz. “watsap aç” gibi uygulama komutları modeli başlatmaz. Menü üzerinden dinleme ayarlarına erişilir.
 
-Windows taşınabilir sürümünde EXE ve qwen.gguf aynı klasörde kalmalıdır. MSI ikisini birlikte kurar. Windows'ta başka bir yerel model kullanmak için isteğe bağlı olarak [Ollama](https://ollama.com/download/windows) kurulabilir. JARVIS_MODEL değişkeni seçilirse Ollama'ya yönelir. Windows’ta görsel yorumlama için ayrıca görsel model ve uyumlu sunucu gerekir.
+Windows taşınabilir sürümünde EXE ve qwen.gguf aynı klasörde kalmalıdır. MSI ikisini birlikte kurar. Windows'ta başka bir yerel model kullanmak için isteğe bağlı olarak [Ollama](https://ollama.com/download/windows) kurulabilir. JARVIS_MODEL değişkeni seçilirse Ollama'ya yönelir.
 
 Android’de QR tarama için [ZXing Core 3.5.3](https://github.com/zxing/zxing/tree/zxing-3.5.3) Apache 2.0 lisanslıdır. Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
 
@@ -66,7 +66,15 @@ PC'de ekran, model ve ortak not izinleri başlangıçta kapalıdır. İzinleri y
 | Windows | “youtube ara müzik”, “sonraki şarkı”, “oynat duraklat”, “ağ ayarlarını aç”. |
 | Windows | “bilgisayarı kapat” ve “bilgisayarı yeniden başlat” onaydan 60 saniye sonra uygulanır. Sayaç sırasında JARVIS penceresinde Esc veya “kapatmayı iptal et” kullanın. |
 
-Windows’ta görsel yorumlama için Ollama uyumlu yerel sunucu ve gemma3:4b gerekir. Windows'ta `ollama pull gemma3:4b` ile indirilebilir. JARVIS_VISION_MODEL ile başka görsel model seçilebilir. [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms) geçerlidir. Model kurulumları ayrıca depolama ve bellek gerektirir.
+## Windows’ta tek uygulamada yapay zekâ
+
+Yapay zekâ → Sohbet ile mesaj yazın, metin özetleyin, plan hazırlayın veya Türkçe ve İngilizce arasında çeviri yapın. Yerel model yanıtı oluşurken gösterilir. Çeviride paket içindeki Mozilla / Bergamot modelleri ve MiniRacer kullanılır. Çeviri başına en fazla 4000 karakter girin.
+
+İnternet ekranı Türkçe Vikipedi, Open-Meteo, Frankfurter, TRT Haber ve NTV ile çalışır. “100 euro kaç TL?” veya “Ankara hava durumu” yazın. Gönderilecek veriyi inceleyin ve Ara düğmesiyle onaylayın. Kur miktarı bilgisayarda hesaplanır. Bu kaynaklara erişim için hesap gerekmez. Kaynağa sor seçeneği sonucun ilk 495 karakterini yerel modele verir. Yanıtı kaynaktan kontrol edin.
+
+Görsel → Görselden yazı oku veya Ekrandaki yazılar ile Tesseract 5 ve Türkçe / İngilizce dil dosyaları kullanılır. Ekranı oku seçildiğinde uygulama küçülür ve bir saniye sonra ana ekrandan bir kare alınır. Çıkan metni özetleyebilir, çevirebilir veya panoya kopyalayabilirsiniz. Belge önizlemesi metin katmanlı PDF, Word, Excel, PowerPoint, TXT ve CSV dosyalarını okur.
+
+Fotoğrafın içeriğini ayrıntılı betimlemek için isteğe bağlı olarak Ollama uyumlu yerel sunucu ve görsel model kullanılabilir. Windows'ta `ollama pull gemma3:4b` ile indirilebilir. JARVIS_VISION_MODEL ile başka görsel model seçilebilir. [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms) geçerlidir. Model kurulumları ayrıca depolama ve bellek gerektirir.
 
 ## Android’de tek uygulamada yapay zekâ
 

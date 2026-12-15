@@ -7,6 +7,10 @@ on:
         description: Only exercise the offline Android translation and OCR tools on an emulator
         type: boolean
         default: false
+      desktop_only:
+        description: Build and check the standalone Windows installer and portable download
+        type: boolean
+        default: false
       phone_only:
         description: Build only the Android update
         type: boolean
@@ -68,7 +72,7 @@ jobs:
           path: android/checks/screens/*.png
           retention-days: 3
   android:
-    if: inputs.source_run == '' && !inputs.tools_check
+    if: inputs.source_run == '' && !inputs.tools_check && !inputs.desktop_only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -147,28 +151,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r windows/requirements.txt
+      - run: pip install -r windows/requirements.txt -r windows/requirements-ai.txt
       - run: python -m unittest discover -s windows -p 'test_*.py'
       - uses: actions/cache@v4
         with:
           path: native/qwen.gguf
           key: windows-qwen3-b139949c
       - run: python native/prepare.py
+      - run: python native/prepare_translations.py
+      - run: python native/prepare_vision.py
       - run: cmake -S native -B build/native -A x64
       - run: cmake --build build/native --config Release --target jarvis --parallel 3
       - run: pip install "pyinstaller>=6.15"
-      - run: pyinstaller --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --onefile --windowed --name JarvisUltra windows/main.py
+      - run: pyinstaller --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name JarvisUltra windows/main.py
       - name: Include offline model and license notices
         shell: pwsh
         run: |
           Copy-Item native/qwen.gguf dist/
           Copy-Item android/app/src/main/assets/*-LICENSE.txt dist/
-      - name: Test packaged EXE with DPAPI and four document formats
+      - name: Test packaged EXE with offline AI, translation, OCR, DPAPI and documents
         shell: pwsh
-        timeout-minutes: 3
+        timeout-minutes: 6
         run: |
           $process = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--self-test" -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "EXE self-test failed" }
+          if ($process.ExitCode -ne 0) { Get-Content "$env:TEMP/jarvis-selftest.log" -ErrorAction SilentlyContinue; throw "EXE self-test failed" }
           $ui = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--ui-test" -Wait -PassThru
           if ($ui.ExitCode -ne 0) { throw "Windows UI layout test failed" }
       - uses: actions/upload-artifact@v4
@@ -184,7 +190,7 @@ jobs:
       - run: wix build -arch x64 windows/installer.wxs -o dist/JarvisUltra.msi
       - name: Install, test and remove MSI on ephemeral Windows runner
         shell: pwsh
-        timeout-minutes: 5
+        timeout-minutes: 7
         run: |
           $msi = (Resolve-Path "dist/JarvisUltra.msi").Path
           $exe = Join-Path $env:LOCALAPPDATA "JarvisUltraApp/JarvisUltra.exe"
@@ -196,7 +202,7 @@ jobs:
           }
           try {
             $app = Start-Process $exe -ArgumentList "--self-test" -Wait -PassThru
-            if ($app.ExitCode -ne 0) { throw "Installed EXE failed" }
+            if ($app.ExitCode -ne 0) { Get-Content "$env:TEMP/jarvis-selftest.log" -ErrorAction SilentlyContinue; throw "Installed EXE failed" }
           } finally {
             $remove = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
             if ($remove.ExitCode -ne 0 -or (Test-Path $exe)) { throw "MSI removal failed" }
@@ -207,6 +213,36 @@ jobs:
           name: Jarvis-Installer
           compression-level: 0
           path: dist/JarvisUltra.msi
+
+  windows-downloads:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop_only && inputs.source_run == ''
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Jarvis-Installer
+      - uses: actions/download-artifact@v4
+        with:
+          name: Jarvis-Windows
+          path: portable
+      - name: Prepare private Windows downloads for the repository owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -s portable/JarvisUltra.exe
+          echo "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897  portable/qwen.gguf" | sha256sum -c -
+          mv JarvisUltra.msi Jarvis-Ultra-0.6.2.msi
+          (cd portable && zip -0 -qr ../Jarvis-Ultra-0.6.2-Portable.zip .)
+          sha256sum Jarvis-Ultra-0.6.2.msi Jarvis-Ultra-0.6.2-Portable.zip | tee SHA256SUMS.txt
+          gh release create v0.6.2-windows --draft --target "$GITHUB_SHA" --title 'JARVIS Ultra • Windows 0.6.2' \
+            --notes 'Windows 10/11 x64 • Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. Yerel sohbet, Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
+            Jarvis-Ultra-0.6.2.msi Jarvis-Ultra-0.6.2-Portable.zip SHA256SUMS.txt
 
   signed-android:
     if: github.event_name == 'workflow_dispatch' && inputs.source_run != ''
@@ -311,8 +347,8 @@ jobs:
           test "$revision" = "$GITHUB_SHA"
           packages=(Jarvis-Ultra-0.6.2.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
-            mv JarvisUltra.msi Jarvis-Ultra-0.5.1.msi
-            packages+=(Jarvis-Ultra-0.5.1.msi)
+            mv JarvisUltra.msi Jarvis-Ultra-0.6.2.msi
+            packages+=(Jarvis-Ultra-0.6.2.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
           gh release create v0.6.2-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.6.2' \

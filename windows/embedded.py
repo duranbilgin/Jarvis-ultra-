@@ -23,7 +23,10 @@ def stop():
         engine.jarvis_stop()
 
 
-def answer(text,history=()):
+_Preview=ctypes.CFUNCTYPE(ctypes.c_bool,ctypes.c_void_p,ctypes.c_void_p,ctypes.c_int)
+
+
+def answer(text,history=(),preview=None):
     global engine,verified
     if not ready():
         raise FileNotFoundError('Offline model unavailable')
@@ -32,6 +35,8 @@ def answer(text,history=()):
             dll=ctypes.CDLL(str(library))
             dll.jarvis_answer.argtypes=[ctypes.c_char_p,ctypes.c_char_p,ctypes.c_void_p,ctypes.c_int,ctypes.c_int]
             dll.jarvis_answer.restype=ctypes.c_int
+            dll.jarvis_stream.argtypes=[*dll.jarvis_answer.argtypes,_Preview]
+            dll.jarvis_stream.restype=ctypes.c_int
             dll.jarvis_stop.restype=None
             engine=dll
         ticket=engine.jarvis_epoch()
@@ -49,7 +54,19 @@ def answer(text,history=()):
                 prompt+=f"<|im_start|>{item['role']}\n{clean(item['content'])[:180]}<|im_end|>\n"
         prompt+='<|im_start|>user\n'+clean(text)+' /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
         output=ctypes.create_string_buffer(16384)
-        n=engine.jarvis_answer(str(weights).encode(),prompt.encode(),output,len(output),ticket)
+        args=str(weights).encode(),prompt.encode(),output,len(output),ticket
+        if preview is None:
+            n=engine.jarvis_answer(*args)
+        else:
+            @_Preview
+            def emit(_,data,size):
+                try:
+                    # A token can stop halfway through a UTF-8 character.
+                    part=ctypes.string_at(data,size).decode('utf-8','ignore')
+                    return not part or preview(part) is not False
+                except Exception:
+                    return False
+            n=engine.jarvis_stream(*args,emit)
         if n==-3:
             return 'Soru bağlam sınırını aşıyor. Lütfen kısaltın.'
         if n<=0:

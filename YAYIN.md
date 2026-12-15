@@ -1,6 +1,6 @@
-# JARVIS Ultra • Android 0.6.2 ve Windows 0.5.1
+# JARVIS Ultra • Android ve Windows 0.6.2
 
-Android paketi için **Jarvis-Ultra-0.6.2.apk**, Windows kullanıcı kurulumu için **Jarvis-Ultra-0.5.1.msi** kullanılır. ZIP içindeki kurulum dosyasını önce çıkartın. Kaynak kodu ZIP dosyasını veya Android-signing-input dosyasını kurmaya çalışmayın.
+Android paketi için **Jarvis-Ultra-0.6.2.apk**, Windows kullanıcı kurulumu için **Jarvis-Ultra-0.6.2.msi** kullanılır. ZIP içindeki kurulum dosyasını önce çıkartın. Kaynak kodu ZIP dosyasını veya Android-signing-input dosyasını kurmaya çalışmayın.
 
 ## Android
 
@@ -15,12 +15,16 @@ Android paketi için **Jarvis-Ultra-0.6.2.apk**, Windows kullanıcı kurulumu i�
 
 ## Windows
 
+MSI dosyası çevrimdışı sohbeti, çeviriyi ve görsellerden yazı okumayı birlikte kurar. Taşınabilir paket seçilirse Jarvis-Ultra-0.6.2-Portable.zip içindeki tüm dosyaları aynı klasöre çıkarın ve JarvisUltra.exe dosyasını çalıştırın. İki seçeneğin de ek model indirmesine ihtiyacı yoktur.
+
 Araçlar → Şifreli yedek ile mevcut desteklenen kayıtları kaydedin. Programı kapatıp MSI dosyasını aynı kullanıcı hesabında çalıştırın. Önceki MSI kurulumu Windows Installer tarafından yükseltilir. Taşınabilir sürüm kendiliğinden kaldırılmaz. Windows Authenticode yayıncı imzası yoktur. Yayıncı ve güvenlik uyarılarını dikkate alın. Dosyaları SHA256SUMS.txt ile karşılaştırabilirsiniz.
 
 ## Paketleme
 
+Yalnızca Windows paketleri için build.yml içinde desktop_only seçin. Bu akış uygulamayı önce taşınabilir klasörden, ardından kurulu olduğu dizinden çalıştırır. Başarılı kurulum ve kaldırma sonrasında MSI ve ZIP için depo sahibine açık bir GitHub taslağı oluşturur.
+
 Manuel build.yml ilk aşamasında testReleaseUnitTest, assembleRelease ve isteğe bağlı Windows paketleme çalışır. Yalnızca Android için iki aşamada da phone_only seçin. İki aşamadaki kaynak revizyonu aynı olmalıdır. Önceki 0.5.1 paketi hâlâ GitHub Actions üzerinde tutuluyorsa ikinci aşamada check_upgrade ile imza özeti ve yerel veri korunumu da sınanabilir. İlk aşama çıktısı imzasız Android paketi ve onun v2 içerik özetidir. Kaynak sürümü ve derleme günlüğünü doğruladıktan sonra yalnız güvenilen yerel ortamda `python tools/release_apk.py sign DIGEST PRIVATE_KEY_FILE` çalıştırılır. Anahtar ve yedekleri Git dışında gizli tutulmalıdır. Aynı uygulama kimliğiyle güncelleme yapabilmek için bu anahtar korunmalıdır.
 
-tools_check tek başına etkinleştirildiğinde yalnızca bağımsız çeviri ve görüntü kontrolleri çalışır. Bu denetim sürüm APK’sı üretmez.
+tools_check tek başına etkinleştirildiğinde yalnızca bağımsız çeviri, görüntü, QR ve belge kontrolleri çalışır. Bu denetim sürüm APK’sı üretmez.
 
 İkinci manuel çalışmaya source_run olarak ilk çalışmanın sayısal kimliği, signature olarak yalnızca açık imza değeri verilir. Özel anahtar iletilmez. İşlem derleme özetini doğrular, imzayı APK'ya ekler, apksigner ve zipalign ile kontrol eder, uygulamanın debug bayrağını denetler ve aynı paketi Android 15 üzerinde çalıştırır. Son adım depo sahibinin indireceği yayın taslağını oluşturur. Kendiliğinden herkese açık sürüm yayımlamaz.

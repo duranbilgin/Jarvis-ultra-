@@ -9,8 +9,20 @@ def run():
     import people
     if 'oyuncudur' not in (people.offline('Aras bulut iynemli') or ''):
         raise RuntimeError('Offline biography data')
+    import local_tools
+    if 'Toplantı yarın onda başlıyor' not in local_tools.translate('entr','The meeting starts tomorrow at ten.'):
+        raise RuntimeError('Offline English to Turkish')
+    if 'meeting tomorrow morning at ten' not in local_tools.translate('tren','Yarın sabah saat onda toplantımız var.'):
+        raise RuntimeError('Offline Turkish to English')
+    from PIL import Image,ImageDraw,ImageFont
+    example=Image.new('RGB',(1200,440),'white')
+    font=ImageFont.truetype(str(Path(os.environ['WINDIR'])/'Fonts'/'arial.ttf'),80)
+    ImageDraw.Draw(example).text((100,120),'JARVIS 2057',fill='black',font=font)
+    if '2057' not in local_tools.extract(example):
+        raise RuntimeError('Offline OCR')
     import embedded
-    if not embedded.ready() or 'paris' not in embedded.answer("Fransa'nın başkenti neresi?").lower():
+    partial=[]
+    if not embedded.ready() or 'paris' not in embedded.answer("Fransa'nın başkenti neresi?",preview=partial.append).lower() or not partial:
         raise RuntimeError('Offline text generation')
     with TemporaryDirectory() as folder:
         os.environ['LOCALAPPDATA'] = folder

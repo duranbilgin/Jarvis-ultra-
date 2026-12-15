@@ -12,3 +12,4 @@ native/vendor/
 *.part
 android/checks/screens/
 android/app/src/main/assets/translation/runtime/
+native/vision/

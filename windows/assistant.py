@@ -4,15 +4,19 @@ import os
 import embedded
 import people
 
-def chat(text, image=None, history=()):
+def chat(text, image=None, history=(), preview=None):
+    if image is not None and not os.environ.get('JARVIS_VISION_MODEL'):
+        from local_tools import read_image
+        value=read_image(image)
+        return 'Bu bilgisayarda okunan yazı\n'+value if value else 'Görüntüde okunabilir yazı bulunamadı.'
     if image is None and any(phrase in text.lower() for phrase in (
             'hava durumu','hava nasıl','dolar kaç','euro kaç','altın fiyat','güncel kur','son dakika haber','maç sonucu')):
-        return 'Canlı veriyi doğrulayamıyorum. “İnternette ara” ile başlayarak arama yapabilirsin.'
+        return 'Güncel veriler için İnternet sekmesini aç veya “araştır” ile başlayan bir soru yaz.'
     person = people.subject(text) if image is None else None
     if person:
         return people.offline(person) or people.MISSING
     if image is None and 'JARVIS_MODEL' not in os.environ and embedded.ready():
-        return embedded.answer(text,history)
+        return embedded.answer(text,history,preview)
     model=os.environ.get('JARVIS_MODEL','qwen2.5:3b')
     message={'role':'user','content':text}
     if image:
@@ -29,7 +33,10 @@ def chat(text, image=None, history=()):
 
 
 def models():
-    return ('Qwen3 1.7B • Q4_K_M • 1056 MiB • Apache 2.0\n' if embedded.ready() else '') + ollama_models()
+    if embedded.ready() and not os.environ.get('JARVIS_MODEL'):
+        return ('Uygulamaya dahil • Qwen3 1.7B • Q4_K_M • 1056 MiB • Apache 2.0\n'
+                'Türkçe ↔ İngilizce • Mozilla / Bergamot\nYazı tanıma • Tesseract Türkçe ve İngilizce')
+    return ollama_models()
 
 
 def ollama_models():

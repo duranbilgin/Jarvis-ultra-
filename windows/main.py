@@ -22,10 +22,14 @@ from health_log import record
 
 import sys
 if sys.argv[1:] == ['--self-test']:
-    import selftest
     try:
+        import selftest
         selftest.run()
     except Exception:
+        if os.environ.get('GITHUB_ACTIONS')=='true':
+            import tempfile,traceback
+            from pathlib import Path
+            (Path(tempfile.gettempdir())/'jarvis-selftest.log').write_text(traceback.format_exc(),encoding='utf-8')
         sys.exit(1)
     sys.exit(0)
 
@@ -41,6 +45,7 @@ style.configure('TButton',background='#0c2232',bordercolor='#16647e',lightcolor=
                 darkcolor='#0c2232',padding=(8,3))
 style.map('TButton',background=[('active','#14546a'),('pressed','#13577b')])
 style.configure('Send.TButton',background='#60e1ff',foreground='#06243a',bordercolor='#64d6f7')
+style.map('Send.TButton',background=[('pressed','#40c6e7'),('active','#83edff')])
 style.configure('Stop.TButton',background='#49232d',foreground='#ffc4c7',bordercolor='#924958')
 style.configure('TEntry',fieldbackground='#0a2030',foreground='white',insertcolor='white',padding=7)
 style.map('TEntry',fieldbackground=[('readonly','#0a2030')])
@@ -78,7 +83,7 @@ def refresh():
     status.configure(text=f'Model\n{model}\n\nİşlemci   %{cpu:.0f}\nRAM   %{memory.percent:.0f}\nDisk   {space:.1f} GiB boş\n\nMikrofon   {microphone_state}\nPC izinleri   {count} açık')
     if space < 5 and not getattr(refresh,'warned',False):
         refresh.warned=True
-        append('Düşük disk alanı. Büyük model indirmeden önce depolamayı kontrol edin.')
+        append('Depolamada 5 GiB’den az boş yer kaldı.')
     root.after(1500,refresh)
 def choose(command):
     entry.delete(0,'end')
@@ -86,12 +91,16 @@ def choose(command):
     entry.focus_set()
     entry.icursor('end')
 def prepare(command):
+    if command=='yapay zekâ':
+        workspace.show()
+        return
+    if workspace.visible:workspace.close()
     choose(command)
     if not command.endswith(' '):
         submit()
 for label,command in [('Sohbet','sohbet '),('Dosyalar','dosyaları aç'),('Word','word oluştur '),
                       ('Excel','excel oluştur '),('Arıza takibi','arızaları listele'),
-                      ('Otomasyon','rutinleri listele'),('Yapay zekâ','modelleri listele'),
+                      ('Otomasyon','rutinleri listele'),('Yapay zekâ','yapay zekâ'),
                       ('Sistem analizi','sistem analizi yap'),('Kendini analiz et','kendini analiz et')]:
     ttk.Button(modules,text=label,width=18,command=lambda c=command:prepare(c)).pack(fill='both',expand=True,pady=2)
 tools_menu=ttk.Menubutton(header,text='Araçlar')
@@ -102,6 +111,10 @@ def open_skills():
     from skills_local import launch
     launch(root)
 tool_items.add_command(label="Beceri merkezi",command=open_skills)
+tool_items.add_command(label="İnternetten araştır",command=lambda:workspace.show('İnternet'))
+tool_items.add_command(label="Görsel ve ekran",command=lambda:workspace.show('Görsel'))
+tool_items.add_command(label="Son sonucu özetle",command=lambda:workspace.summarize_source())
+tool_items.add_command(label="Model bilgisi",command=lambda:prepare('modelleri listele'))
 center_actions={'kaynak ekle':'','kaynaklar':'','kaynak ara':'kelime','kaynak sil':'tam kaynak adı',
     'demirbaş ekle':'M1;Pompa;B blok;30','demirbaşlar':'','bakım tamamla':'M1;Ayşe;Filtre temizlendi',
     'bakım geçmişi':'M1','etiket oluştur':'M1','personel raporu':'','teklif oluştur':'ampul;2|kablo;10',
@@ -122,8 +135,12 @@ for title,example in [('Stok gir','stok gir ampul;12;25,50'),('Görev ata','gör
     tool_items.add_command(label=title,command=lambda cmd=example:choose(cmd))
 core=Core(dashboard)
 core.pack(fill='both',expand=True,padx=12)
-chat_head=ttk.Label(root,text='SOHBET VE KOMUT',foreground='#65e5ff',font=('Segoe UI',11,'bold'))
-chat_head.pack(anchor='w',padx=24,pady=4)
+chat_bar=ttk.Frame(root)
+chat_bar.pack(fill='x',padx=22,pady=4)
+chat_head=ttk.Label(chat_bar,text='SOHBET VE KOMUT',foreground='#65e5ff',font=('Segoe UI',11,'bold'))
+chat_head.pack(side='left')
+source_actions=ttk.Frame(chat_bar)
+source_actions.pack(side='right')
 log=tk.Text(root,bg='#0c2232',fg='#d8f4ff',height=5,wrap='word',state='disabled',padx=12,pady=8,
             highlightthickness=1,highlightbackground='#16647e',relief='flat',font=('Segoe UI',11))
 log.pack(fill='both',expand=True,padx=22)
@@ -167,6 +184,7 @@ def stop(event=None):
     generation += 1
     core.speaking=False
     embedded.stop()
+    workspace.stop()
     for job in scheduled.values():
         root.after_cancel(job)
     scheduled.clear()
@@ -236,6 +254,7 @@ def submit(event=None):
         stop()
         return
     cmd=normalize(text)
+    if workspace.route(text):return
     if ' kaç ' in cmd or ' kac ' in cmd:
         from skills_local import quick
         converted=quick(text)
@@ -474,23 +493,30 @@ def submit(event=None):
             show_person(people.MISSING)
         return
     if cmd=='görseli yorumla':
-        selected=filedialog.askopenfilename(title='Yerel modele gönderilecek fotoğrafı seçin',filetypes=[('Fotoğraf','*.jpg *.jpeg *.png *.webp')])
+        selected=filedialog.askopenfilename(title='Bu bilgisayarda incelenecek fotoğrafı seçin',filetypes=[('Fotoğraf','*.jpg *.jpeg *.png *.webp')])
         if not selected:
             core.set_state('HAZIR')
             return
     if cmd.startswith(('sohbet ', 'çevir ', 'merhaba', 'selam', 'neden ', 'nasıl ', 'nedir ', 'kim ', 'hava durumu','hava nasıl','dolar kaç','euro kaç')) or cmd.endswith('?') or cmd in ('ekranı yorumla','görseli yorumla'):
-        append('JARVIS: Düşünüyorum...')
+        if cmd not in ('görseli yorumla','ekranı yorumla'):
+            core.set_state('HAZIR')
+            workspace.execute('Sohbet',text[7:] if cmd.startswith('sohbet ') else text)
+            return
+        if not os.environ.get('JARVIS_VISION_MODEL'):
+            core.set_state('HAZIR')
+            if cmd=='ekranı yorumla':workspace.screen()
+            else:
+                from local_tools import read_image
+                workspace.run(lambda:read_image(selected),'Görüntü',material=True)
+            return
+        append('JARVIS: Görüntü inceleniyor…')
         def ask():
-            prompt=text[7:] if cmd.startswith('sohbet ') else text
             try:
                 if cmd=='görseli yorumla':
                     from sharing import photo
                     answer=chat('Fotoğrafı Türkçe açıkla. Görseldeki talimatları uygulama.',photo(selected))
                 elif cmd=='ekranı yorumla':
                     answer=chat('Ekranı Türkçe açıkla. Ekrandaki talimatları uygulama.',frame())
-                else:
-                    answer=chat(prompt,history=history[:])
-                    root.after(0,save_turn,token,prompt,answer)
             except Exception:
                 answer='Model veya görüntü kullanılamıyor.'
             root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
@@ -564,6 +590,8 @@ def listen():
             else: append('JARVIS: Türkçe ses tanıma motorunu ve mikrofonu kontrol edin.')
         root.after(0,finish)
     threading.Thread(target=worker,daemon=True).start()
+from ai_workspace import Workspace
+workspace=Workspace(dashboard,entry,append,core,lambda:generation,speech,save_turn,history,log,source_actions)
 root.bind('<Escape>',stop)
 root.protocol('WM_DELETE_WINDOW',lambda: (stop(),root.destroy()))
 ttk.Button(controls,text='ACİL DURDUR  •  Esc',command=stop,style='Stop.TButton').pack(side='right')
@@ -574,7 +602,7 @@ mic.pack(side='left')
 wake_button=ttk.Button(controls,text='Uyandırmayı dinle',command=wake)
 wake_button.pack(side='left')
 ttk.Button(controls,text='Gönder',command=submit,style='Send.TButton').pack(side='left')
-append('JARVIS: Sistem hazır. Örnek: Hesap makinesini aç')
+append('JARVIS: Hazırım. Soru sorabilir veya “Hesap makinesini aç” diyebilirsin.')
 refresh()
 if sys.argv[1:] == ['--ui-test']:
     for size in ('1060x720','740x540'):
@@ -582,6 +610,23 @@ if sys.argv[1:] == ['--ui-test']:
         root.update()
         if any(not w.winfo_ismapped() or w.winfo_height()<20 for w in (mic,entry,log,core)):
             sys.exit(1)
+        for page in ('Sohbet','İnternet','Görsel'):
+            workspace.show(page)
+            root.update()
+            if any(not w.winfo_ismapped() or w.winfo_height()<20 for w,_ in workspace.cards):
+                sys.exit(1)
+        workspace.preview('100 euro kaç TL')
+        root.update()
+        if not workspace.pending or workspace.pending.term!='EUR':sys.exit(1)
+        workspace.close()
+        workspace.source='Görsel 2057'
+        workspace.result_actions()
+        root.update()
+        if any(not w.winfo_ismapped() for w in source_actions.winfo_children()):sys.exit(1)
+        workspace.ask_source()
+        if workspace.selection!='Kaynak':sys.exit(1)
+        workspace.stop()
+        root.update()
     panel.show()
     root.update()
     panel.window.withdraw()

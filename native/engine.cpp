@@ -74,7 +74,12 @@ API int jarvis_answer(const char *file, const char *prompt, char *answer, int ca
     return generate(file,prompt,answer,capacity,ticket,nullptr,nullptr);
 }
 
-#ifdef __ANDROID__
+#ifndef __ANDROID__
+API int jarvis_stream(const char *file, const char *prompt, char *answer, int capacity, int ticket,
+                      Preview preview) {
+    return generate(file,prompt,answer,capacity,ticket,preview,nullptr);
+}
+#else
 #include <jni.h>
 struct AndroidPreview {
     JNIEnv *env;
