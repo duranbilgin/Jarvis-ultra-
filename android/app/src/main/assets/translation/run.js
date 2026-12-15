@@ -1,3 +1,7 @@
+// Android isolates evaluate scripts in strict mode. This Emscripten helper
+// writes the WebAssembly exports on its receiver when instantiation completes.
+exportAsmFunctions = exportAsmFunctions.bind(globalThis);
+
 async function translateOnDevice(pair) {
   const source = await android.consumeNamedDataAsArrayBuffer("input");
   const text = String.fromCharCode(...new Uint16Array(source));

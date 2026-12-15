@@ -6,7 +6,7 @@ Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümü
 
 ## Kurulum
 
-[Android 0.6.1 ve Windows 0.5.1 kurulumu, güncelleme ve veri taşıma](YAYIN.md)
+[Android 0.6.2 ve Windows 0.5.1 kurulumu, güncelleme ve veri taşıma](YAYIN.md)
 
 Normal push derlemeleri geliştirici kontrolleri içindir. Manuel yayın sürecinde imzalanmış Android paketi Jarvis-Android-Release, Windows yükleyicisi Jarvis-Installer, taşınabilir Windows paketi Jarvis-Windows adını taşır. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
 
@@ -74,11 +74,13 @@ Ana ekranda **Yapay zekâ** kartına dokunun. Sohbet, İnternet ve Görsel aynı
 
 | Sekme | Kullanım | Veri akışı |
 | --- | --- | --- |
-| Sohbet | Sorunuzu yazın veya özet, çeviri ya da plan taslağını seçip tamamlayın. | Gömülü model cihazda çalışır. İlk hazırlama sırasında ilerleme gösterilir. Metin üretimi hatalı olabilir. |
+| Sohbet | Sorunuzu yazın veya özet, çeviri ya da plan araçlarından birine dokunun. | Gömülü model cihazda çalışır. İlk hazırlama sırasında ilerleme gösterilir. Metin üretimi hatalı olabilir. |
 | İnternet | “Fotosentez nedir?”, “Ankara hava durumu” veya “100 euro kaç TL?” yazın. İçeriği ve hedefi görüp **Ara** düğmesine dokunun. | [Türkçe Vikipedi](https://tr.wikipedia.org/) konu başlığını, [Open-Meteo](https://open-meteo.com/) şehir adını ve şehir koordinatlarını alır. Telefonun GPS konumu kullanılmaz. [Frankfurter](https://frankfurter.dev/) yalnız kur kodlarını alır. Tutar telefonda hesaplanır. |
 | Görsel | Kamera ile yazı okuyun veya nesne etiketleri alın. Fotoğraf seçmek için Android dosya seçicisi açılır. **Metni düzenle** ile OCR hatalarını düzeltin. | Uygulamayla gelen ML Kit metin ve etiket modelleri kullanılır. Fotoğraf, ekran ve kamera kareleri çevrimiçi sağlayıcıya gönderilmez. Etiketler tahmindir, bazıları İngilizce olabilir. |
 
-Hesapsız İnternet sekmesi belirli kaynaklardan bilgi alır. “araştır Güneş sistemi” komutu da bu ekranı açar. Kaynak ve alıntı sohbette kalır. **Kısaca özetle** seçilirse cihazdaki model ilk 650 karakteri işler. Tarihli referans kurlar USD, EUR, GBP, CHF ve JPY için TL cinsindendir. Hafta sonu ve tatillerde önceki iş gününün değeri gelebilir. İnternet kesilirse eski bir değeri güncelmiş gibi sunmaz. Genel konu aramasında yerel modele geçme seçeneği vardır. Kullanıcı onay vermeden başka bir hizmete geçilmez.
+**Metin özetle** ile en fazla 650 karakter için iki cümle veya üç madde, **Plan hazırla** ile bir günlük veya haftalık plan isteyebilirsiniz. Bu işlemlerde metin, telefon komutu olarak çalıştırılmadan doğrudan yerel modele verilir. Sohbet yanıtı yazıldıkça görünür. Durdur düğmesi devam eden metin üretimini iptal eder.
+
+Hesapsız İnternet sekmesi belirli kaynaklardan bilgi alır. “Araştır Güneş sistemi” komutu da bu ekranı açar. “Bana uzayı anlat” gibi isteklerde bulunan başlığı kontrol edin. “Sorguyu düzenle” ile değiştirebilirsiniz. Kaynak ve alıntı sohbette kalır. **Kısaca özetle** seçilirse cihazdaki model ilk 650 karakteri işler. Tarihli referans kurlar USD, EUR, GBP, CHF ve JPY için TL cinsindendir. Hafta sonu ve tatillerde önceki iş gününün değeri gelebilir. İnternet kesilirse eski bir değeri güncelmiş gibi sunmaz. Genel konu aramasında yerel modele geçme seçeneği vardır. Kullanıcı onay vermeden başka bir hizmete geçilmez.
 
 ### Uygulama içi çeviri
 

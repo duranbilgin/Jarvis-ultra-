@@ -16,7 +16,7 @@ async function translate(from,to,text) {
       name==='input' ? Buffer.from(text,'utf16le') : fs.readFileSync(path.join(folder,'runtime',files[name]))
     ).buffer
   };
-  return vm.runInNewContext(script+';translateOnDevice('+JSON.stringify({from,to})+')',{android});
+  return vm.runInNewContext('"use strict";\n'+script+';translateOnDevice('+JSON.stringify({from,to})+')',{android});
 }
 
 (async()=>{

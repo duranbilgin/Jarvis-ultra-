@@ -240,15 +240,15 @@ jobs:
         env:
           SIGNATURE: ${{ inputs.signature }}
         run: |
-          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.6.1.apk "$SIGNATURE"
+          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.6.2.apk "$SIGNATURE"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.6.1.apk | tee verify.txt
+          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.6.2.apk | tee verify.txt
           grep -Fi "certificate SHA-256 digest: bccf354dc597e385bcc57163ecf17cec1d3e928390ee0258017d783b9b9a2576" verify.txt
-          "$tools/zipalign" -c 4 Jarvis-Ultra-0.6.1.apk
-          "$tools/aapt" dump badging Jarvis-Ultra-0.6.1.apk > package.txt
-          grep "package: name='com.jarvis.ultra.release'.*versionCode='8'.*versionName='0.6.1'" package.txt
+          "$tools/zipalign" -c 4 Jarvis-Ultra-0.6.2.apk
+          "$tools/aapt" dump badging Jarvis-Ultra-0.6.2.apk > package.txt
+          grep "package: name='com.jarvis.ultra.release'.*versionCode='9'.*versionName='0.6.2'" package.txt
           if grep -q application-debuggable package.txt; then exit 1; fi
-          sha256sum Jarvis-Ultra-0.6.1.apk
+          sha256sum Jarvis-Ultra-0.6.2.apk
       - name: Permit CI emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -264,12 +264,12 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           disable-animations: false
-          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.6.1.apk python android/checks/device.py
+          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.6.2.apk python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android-Release
           compression-level: 0
-          path: Jarvis-Ultra-0.6.1.apk
+          path: Jarvis-Ultra-0.6.2.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -309,12 +309,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.conclusion')" = success
           revision=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)
           test "$revision" = "$GITHUB_SHA"
-          packages=(Jarvis-Ultra-0.6.1.apk)
+          packages=(Jarvis-Ultra-0.6.2.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
             mv JarvisUltra.msi Jarvis-Ultra-0.5.1.msi
             packages+=(Jarvis-Ultra-0.5.1.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create v0.6.1-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.6.1' \
+          gh release create v0.6.2-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.6.2' \
             --notes 'Android 8+ • 0.5.1 yayın paketi üzerine kurulabilir. Sohbet, Türkçe ↔ İngilizce çeviri ve görsel tanıma uygulamaya dahil. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
             "${packages[@]}" SHA256SUMS.txt screens/assistant-*.png
