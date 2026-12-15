@@ -129,12 +129,7 @@ def translation():
     print('Offline translation OK',flush=True)
 
 
-def read_photo():
-    fixture=Path('JarvisSample.png')
-    picture=Image.new('RGB',(1300,720),'white')
-    font=ImageFont.truetype('DejaVuSans.ttf',104)
-    ImageDraw.Draw(picture).text((90,220),'JARVIS 2057',font=font,fill='black')
-    picture.save(fixture)
+def select_image(fixture,button):
     # The picker reads MediaStore. A broadcast after adb push is asynchronous
     # and recent Android images can ignore it, leaving an empty Recent view.
     base='content://media/external_primary/images/media'
@@ -156,10 +151,10 @@ def read_photo():
         print('Scanned fixture',adb('shell','content','query','--uri',base,
               '--projection','_display_name:_size:mime_type'),flush=True)
     time.sleep(2)
-    click('Fotoğraf seç')
+    click(button)
     for attempt in range(9):
         nodes=ui(True)
-        target=next((n for n in nodes if 'JarvisSample' in n['text'] or 'JarvisSample' in n['content-desc']),None)
+        target=next((n for n in nodes if fixture.stem in n['text'] or fixture.stem in n['content-desc']),None)
         if target:
             tap(target)
             break
@@ -186,6 +181,15 @@ def read_photo():
         print('Picker diagnostics',[(n['resource-id'],n['content-desc']) for n in nodes
               if n['resource-id'] or n['content-desc']][-45:],flush=True)
         raise AssertionError('No image in emulator document picker: '+texts(nodes)[-320:])
+
+
+def read_photo():
+    fixture=Path('JarvisSample.png')
+    picture=Image.new('RGB',(1300,720),'white')
+    font=ImageFont.truetype('DejaVuSans.ttf',104)
+    ImageDraw.Draw(picture).text((90,220),'JARVIS 2057',font=font,fill='black')
+    picture.save(fixture)
+    select_image(fixture,'Fotoğraf seç')
     wait(lambda ns:'2057' in texts(ns) and 'Metni düzenle' in texts(ns),65)
     click('Metni düzenle')
     wait(lambda ns:any(n['class']=='android.widget.EditText' and '2057' in n['text'] for n in ns))
@@ -193,6 +197,38 @@ def read_photo():
     click('Sohbete ekle')
     wait(lambda ns:'Belge  ·' in texts(ns))
     print('Offline photo recognition and editable OCR OK',flush=True)
+
+
+def phone_tools():
+    click('Menü')
+    ns=wait(lambda ns:any(n['class']=='android.widget.EditText' for n in ns))
+    capture('assistant-menu')
+    tap(next(n for n in ns if n['class']=='android.widget.EditText'))
+    time.sleep(.7)
+    adb('shell','input','text','kamera')
+    adb('shell','input','keyevent','KEYCODE_BACK')
+    wait(lambda ns:'Canlı kamera' in texts(ns) and 'Bilgisayarım' not in texts(ns))
+    click('Geri')
+    click('Sistem analizi')
+    wait(lambda ns:'Boş RAM' in texts(ns))
+    click('Kapat')
+    print('Searchable native menu and diagnostics OK',flush=True)
+    click('Bilgisayarım')
+    wait(lambda ns:'QR tara' in texts(ns))
+    import base64
+    import qrcode
+    fixture=Path('JarvisPair.png')
+    key=base64.b64encode(bytes(range(32))).decode('ascii')
+    qrcode.make('192.168.1.42/'+key).save(fixture)
+    select_image(fixture,'QR görseli seç')
+    result=wait(lambda ns:'192.168.1.42' in texts(ns) and 'Vazgeç' in texts(ns))
+    assert key not in texts(result)
+    capture('assistant-pair')
+    click('Vazgeç')
+    wait(lambda ns:'QR tara' in texts(ns))
+    click('Geri')
+    wait(lambda ns:'Sistem analizi' in texts(ns))
+    print('Bundled QR scanner, masked confirmation and cancel OK',flush=True)
 
 
 def workspace():
@@ -244,11 +280,12 @@ try:
     wait(lambda ns:'Bilgisayarım' in texts(ns))
     if not release and os.getenv('JARVIS_TOOLS_ONLY')=='1':
         errors=[]
-        for name,run in [('translation',translation),('photo',read_photo)]:
+        for name,run in [('translation',translation),('photo',read_photo),('phone',phone_tools)]:
             try:
                 adb('shell','am','force-stop',package)
                 adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
-                click('Yapay zekâ')
+                if name!='phone':
+                    click('Yapay zekâ')
                 if name=='photo':
                     click('Görsel')
                 run()
@@ -264,6 +301,7 @@ try:
         raise SystemExit(0)
     check_core()
     capture('dashboard')
+    phone_tools()
     workspace()
     adb('shell','am','force-stop',package)
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')

@@ -1,0 +1,26 @@
+QR kod okuma
+ZXing Core 3.5.3 • ZXing authors • Apache License 2.0
+https://github.com/zxing/zxing/tree/zxing-3.5.3
+
+Cihazda sohbet
+Qwen3-1.7B • Qwen Team • Apache License 2.0
+https://huggingface.co/Qwen/Qwen3-1.7B
+Q4_K_M • Unsloth
+https://huggingface.co/unsloth/Qwen3-1.7B-GGUF
+llama.cpp • MIT
+https://github.com/ggml-org/llama.cpp
+
+Türkçe Vikipedi
+Madde alıntıları ilgili Vikipedi yazarlarına aittir. Kısaltılmış olabilir.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Hava tahminleri • Open-Meteo
+https://open-meteo.com/
+https://creativecommons.org/licenses/by/4.0/
+
+Döviz kurları • Frankfurter
+https://frankfurter.dev/
+Referans kurlar işlem ücreti ve banka makasını içermez.
+
+Harita • Natural Earth, kamu malı
+https://www.naturalearthdata.com/

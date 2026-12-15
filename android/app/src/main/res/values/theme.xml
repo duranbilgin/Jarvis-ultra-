@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hud_ink">#06111F</color>
+    <color name="hud_accent">#63E6FF</color>
+    <style name="Jarvis" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/hud_ink</item>
+        <item name="android:colorAccent">@color/hud_accent</item>
+        <item name="android:statusBarColor">@color/hud_ink</item>
+        <item name="android:navigationBarColor">@color/hud_ink</item>
+        <item name="android:alertDialogTheme">@style/JarvisAlert</item>
+    </style>
+    <style name="JarvisAlert" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_panel</item>
+        <item name="android:colorBackground">#0B2032</item>
+        <item name="android:colorAccent">@color/hud_accent</item>
+        <item name="android:textColorPrimary">#E7F7FF</item>
+        <item name="android:textColorSecondary">#B2D2E6</item>
+        <item name="android:colorControlHighlight">#3043DCFF</item>
+    </style>
+</resources>

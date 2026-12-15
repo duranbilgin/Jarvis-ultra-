@@ -22,7 +22,7 @@ Android'de ilk sohbette paket içindeki yaklaşık 1,1 GB model doğrulanıp uyg
 
 Windows taşınabilir sürümünde EXE ve qwen.gguf aynı klasörde kalmalıdır. MSI ikisini birlikte kurar. Windows'ta başka bir yerel model kullanmak için isteğe bağlı olarak [Ollama](https://ollama.com/download/windows) kurulabilir. JARVIS_MODEL değişkeni seçilirse Ollama'ya yönelir. Windows’ta görsel yorumlama için ayrıca görsel model ve uyumlu sunucu gerekir.
 
-Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
+Android’de QR tarama için [ZXing Core 3.5.3](https://github.com/zxing/zxing/tree/zxing-3.5.3) Apache 2.0 lisanslıdır. Ollama MIT, python-docx ve python-pptx MIT, openpyxl MIT, ReportLab BSD, cryptography Apache-2.0/BSD, pywin32 PSF lisanslıdır. Tam bağımlılık lisans dökümü bekliyor.
 
 ## Kullanım
 
@@ -114,7 +114,9 @@ Metin modelinden gelen diğer yanıtlar hata içerebilir. Ayrı çevrimiçi sağ
 
 ### Telefon menüsü ve uzak ekran
 
-* Eşleştirmeyi başlattıktan sonra Windows’ta Telefonum → QR göster, Android’de Bilgisayarım → QR tara seçin. IP adresini doğrulayın. QR tek kullanımlık eşleşme sırrını içerir. Ekran görüntüsünü paylaşmayın. Tarayıcı Google Play Hizmetleri gerektirir. Elle eşleştirme de kullanılabilir.
+Menü ve bağlı bilgisayar araçlarında üstteki aramaya bir kelime yazın. Arama cihazda çalışır. Türkçe karakter yazmadan da arama yapılabilir.
+
+* Eşleştirmeyi başlattıktan sonra Windows’ta Telefonum → QR göster, Android’de Bilgisayarım → QR tara seçin. IP adresini doğrulayın. QR tek kullanımlık eşleşme sırrını içerir. Ekran görüntüsünü paylaşmayın. QR okuyucu kuruluma dahildir ve internet olmadan çalışır. Kamerasız kullanımda kodu elle girebilir veya güvenli bir QR görseli seçebilirsiniz. Eşleştirme ardından varsa görseli kişisel alanınızdan ve yedeklerinizden kaldırın. Okuyucu yalnızca eşleştirme kodlarını ve JARVIS demirbaş etiketlerini kabul eder.
 * PC ekranı açılırken Android cihaz kilidini doğrulayın. Telefon kilidi yoksa uyarı görürsünüz. Kontrol için Windows’ta ayrıca izin gerekir. Tam ekrandan tek dokunuşla çıkılır. İki parmakla en fazla dört kat yakınlaştırın. 1× düğmesi ölçeği sıfırlar. Araç satırını yatay kaydırabilirsiniz.
 * ms değeri kare isteği, yakalama, kodlama ve aktarımın toplam süresidir. Otomatik mod yavaş bağlantıda 480p ve en fazla 30 FPS hedefine iner. Kaynak çözünürlüğü aşılmaz. 4K yüksek bellek ve ağ kapasitesi gerektirir. 4K ile 120 FPS birlikte garanti edilmez.
 * JARVIS kendi ekran kanalında JPEG kullanır. Harici sesli yayın için PC’ye [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/) ve telefona [Moonlight](https://moonlight-stream.org/) kurulmalıdır. Telefonum → Sunshine yerel yönetim sayfasını, Android Menü → Moonlight mobil istemciyi açar. PC’yi Moonlight üzerinden ayrıca eşleştirin. Video kodeği ve donanım desteği bu uygulamalara bağlıdır. Harici oturumu Moonlight veya Sunshine üzerinden sonlandırın.

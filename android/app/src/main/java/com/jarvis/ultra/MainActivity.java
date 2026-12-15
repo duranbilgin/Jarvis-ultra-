@@ -240,8 +240,7 @@ public class MainActivity extends Activity {
     row.addView(view,params);
  }
  private void choices(String title,String[] items,java.util.function.IntConsumer action){
-    new android.app.AlertDialog.Builder(this).setTitle(title).setItems(items,(d,i)->action.accept(i))
-        .setNegativeButton("Kapat",null).show();
+    assistant.menu(title,items,action);
  }
  private void modelMenu(){assistant.start();}
  void removeModel(){
@@ -259,8 +258,7 @@ public class MainActivity extends Activity {
        (info.lowMemory||info.availMem<1450000000L?"Yerel sohbet için bellek düşük. Arka plandaki uygulamaları kapatın.":"Bellek ön kontrolü geçti.")+
        "\n"+(ScreenControlService.available()?"Kaydırma hizmeti etkin.":"Kaydırma için erişilebilirlik izni gerekli.")+
        "\n\n"+(bridge==null?"PC bağlantısı yok.":"PC ile eşleştirme kaydı var.");
-    new android.app.AlertDialog.Builder(this).setTitle("Sistem analizi").setMessage(report)
-       .setPositiveButton("Tamam",null).setNeutralButton("Yetenekler",(d,w)->runCommand("yetenekler")).show();
+    assistant.diagnostic(report);
  }
  @Override public void onCreate(Bundle b){
     super.onCreate(b);
@@ -565,23 +563,34 @@ public class MainActivity extends Activity {
         }).show();
  }
 
- private void scanPair(){
-    com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions options=
-        new com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
-        .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE).build();
-    com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this,options).startScan()
-        .addOnSuccessListener(result->{
-            if(isDestroyed()||isFinishing()||bridge!=null)return;
-            String value=result.getRawValue();
-            try{
-                Bridge scanned=new Bridge(value);
-                new android.app.AlertDialog.Builder(this).setTitle("PC ile eşleştir")
-                    .setMessage(value.split("/",2)[0]+" adresine güveniyor musunuz?")
-                    .setNegativeButton("İptal",null).setPositiveButton("Eşleştir",(d,i)->{
-                        if(bridge==null){bridge=scanned;request("pair","");}
-                    }).show();
-            }catch(Exception e){log.append("QR geçerli bir JARVIS kodu içermiyor.\n");}
-        }).addOnFailureListener(e->log.append("QR okuyucu için Google Play Hizmetleri gerekli. Kodu elle girebilirsiniz.\n"));
+ private static final int PAIR_CAMERA=112,ASSET_CAMERA=113,PAIR_IMAGE=114;
+ private Bridge scanSession;
+ void scanCode(int mode){
+    int request=mode==QrReader.PAIR?PAIR_CAMERA:ASSET_CAMERA;
+    if(mode==QrReader.ASSET)scanSession=bridge;
+    if(checkSelfPermission(android.Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+        requestPermissions(new String[]{android.Manifest.permission.CAMERA},request);return;
+    }
+    try{startActivityForResult(new Intent(this,VisionActivity.class).putExtra("scan",mode),request);}
+    catch(Exception e){
+        if(mode==QrReader.PAIR)assistant.pairing("Kamera açılamadı. Kodu elle girebilirsin.");
+        else log.append("Kamera açılamadı.\n");
+    }
+ }
+ void pickPairCode(){pickImage(PAIR_IMAGE);}
+ void confirmPair(String raw){
+    if(bridge!=null||isFinishing()||isDestroyed())return;
+    if(!QrReader.accepts(raw,QrReader.PAIR)){
+        assistant.pairing("Okunabilir bir JARVIS eşleştirme kodu bulunamadı.");return;
+    }
+    assistant.review("PC ile eşleştir",raw.split("/",2)[0],
+        "Adres Windows’ta gördüğün adresle aynıysa ve bu bilgisayara güveniyorsan eşleştir.",
+        "Eşleştir",()->{
+            assistant.home();
+            if(bridge!=null||busy)return;
+            try{bridge=new Bridge(raw);request("pair","");}
+            catch(Exception e){assistant.pairing("Eşleştirme başlatılamadı. Yeni bir kod dene.");}
+        },()->assistant.pairing(""));
  }
  private void externalVideo(){
     new android.app.AlertDialog.Builder(this).setTitle("Harici video ve ses")
@@ -659,35 +668,13 @@ public class MainActivity extends Activity {
     }).start();
  }
  private void computer(){
-    if(bridge==null){
-        EditText code=new EditText(this);
-        code.setHint("Yerel veya Tailscale IP/kod");
-        code.setInputType(129);
-        new android.app.AlertDialog.Builder(this).setTitle("Telefonum alanındaki kodu girin")
-            .setNeutralButton("QR tara",(d,i)->scanPair()).setView(code).setPositiveButton("Eşleştir",(d,w)->{
-                try{
-                    bridge=new Bridge(code.getText().toString());
-                    request("pair","");
-                }catch(Exception e){log.append("Geçersiz kod.\n");}
-            }).setNegativeButton("İptal",null).show();
-        return;
-    }
-    new android.app.AlertDialog.Builder(this).setTitle("Bilgisayarım")
-        .setItems(new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar","PC’ye dosya gönder","Panoyu PC’ye gönder","PC’den dosya veya pano al","Atölye Excel raporu","Demirbaş QR tara","PC kaynaklarında ara","PC’den yarınki planı al"},(d,w)->{
+    if(bridge==null){assistant.pairing("");return;}
+    Bridge selected=bridge;
+    choices("Bilgisayarım",new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar","PC’ye dosya gönder","Panoyu PC’ye gönder","PC’den dosya veya pano al","Atölye Excel raporu","Demirbaş QR tara","PC kaynaklarında ara","PC’den yarınki planı al"},w->{
+            if(selected!=bridge)return;
             if(w==2){disconnect();return;}
             if(busy){log.append("Lütfen önceki isteği bekleyin.\n");return;}
-            if(w==15){
-                Bridge session=bridge;
-                com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this).startScan()
-                    .addOnSuccessListener(result->{
-                        String raw=result.getRawValue();
-                        if(isFinishing()||isDestroyed()||session!=bridge||busy)return;
-                        if(raw!=null&&raw.matches("JARVIS-ASSET:[A-Za-z0-9_-]{1,32}"))
-                            request("records","asset:"+raw.substring("JARVIS-ASSET:".length()));
-                        else log.append("Geçerli bir demirbaş etiketi gerekli.\n");
-                    }).addOnFailureListener(e->log.append("QR okuyucu açılamadı.\n"));
-                return;
-            }
+            if(w==15){scanCode(QrReader.ASSET);return;}
             if(w==16){
                 EditText term=new EditText(this);
                 term.setHint("Arama sözcükleri");
@@ -726,7 +713,7 @@ public class MainActivity extends Activity {
                     if(value.isEmpty()||value.length()>4000)log.append("1–4000 karakter girin.\n");
                     else if(bridge!=null)request(op,value);
                 }).show();
-        }).show();
+        });
  }
 
  private void request(String op,String text){
@@ -1176,6 +1163,34 @@ public class MainActivity extends Activity {
  }
  @Override public void onBackPressed(){if(assistant==null||!assistant.back())super.onBackPressed();}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==PAIR_CAMERA||request==ASSET_CAMERA){
+    Bridge selected=scanSession;scanSession=null;
+    if(result!=RESULT_OK||data==null)return;
+    String raw=data.getStringExtra("code");
+    if(request==PAIR_CAMERA)confirmPair(raw);
+    else if(selected!=null&&bridge==selected&&!busy&&QrReader.accepts(raw,QrReader.ASSET)){
+        String id=raw.substring("JARVIS-ASSET:".length());
+        assistant.review("Demirbaş sorgusu",id,"Yalnızca etiket numarası eşleştiğin bilgisayara gönderilir.","Sorgula",()->{
+            assistant.home();if(bridge==selected&&!busy)request("records","asset:"+id);
+        },assistant::home);
+    }
+    return;
+ }
+ if(request==PAIR_IMAGE){
+    if(result!=RESULT_OK||data==null||data.getData()==null||bridge!=null)return;
+    stopResponse();final int token=generation;
+    android.net.Uri image=data.getData();
+    core.setState("OKUYOR");
+    new Thread(()->{
+        String value;
+        try{value=Photo.readCode(getContentResolver(),image,QrReader.PAIR);}catch(Exception e){value=null;}
+        final String code=value;
+        runOnUiThread(()->{
+            if(token!=generation||isDestroyed()||isFinishing())return;
+            core.setState("HAZIR");if(assistant.pairingOpen())confirmPair(code);
+        });
+    }).start();return;
+ }
  if(request==102){
     if(result==RESULT_OK&&data!=null&&data.getData()!=null)Aliases.picked(this,data.getData());
     return;
@@ -1228,6 +1243,14 @@ public class MainActivity extends Activity {
  if(request==42&&result==RESULT_OK&&data!=null){ArrayList<String> list=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);if(list!=null&&!list.isEmpty())submitPrompt(list.get(0));}}
  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
  super.onRequestPermissionsResult(request,permissions,results);
+ if(request==PAIR_CAMERA||request==ASSET_CAMERA){
+    boolean pair=request==PAIR_CAMERA;
+    if(pair?!assistant.pairingOpen()||bridge!=null:bridge==null||bridge!=scanSession)return;
+    if(results.length>0&&results[0]==0)scanCode(pair?QrReader.PAIR:QrReader.ASSET);
+    else if(pair)assistant.pairing("Kamera izni verilmedi. Görsel seçebilir veya kodu elle girebilirsin.");
+    else {scanSession=null;log.append("Demirbaş etiketi için kamera izni gerekli.\n");}
+    return;
+ }
  if(request==100){
     CallTarget target=pendingCall;pendingCall=null;
     if(target==null||callTicket!=generation)return;

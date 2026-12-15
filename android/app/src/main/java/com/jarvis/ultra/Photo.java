@@ -88,6 +88,19 @@ final class Photo {
     }
     static String read(Bitmap image){return analyze(image).display();}
     static Result describe(ContentResolver resolver,Uri uri)throws IOException {
+        Bitmap image=load(resolver,uri,2048);
+        try{return analyze(image);}finally{image.recycle();}
+    }
+    static String readCode(ContentResolver resolver,Uri uri,int mode)throws IOException {
+        Bitmap image=load(resolver,uri,1280);
+        try{
+            int w=image.getWidth(),h=image.getHeight();
+            int[] pixels=new int[w*h];
+            image.getPixels(pixels,0,w,0,0,w,h);
+            return QrReader.pixels(pixels,w,h,mode);
+        }finally{image.recycle();}
+    }
+    private static Bitmap load(ContentResolver resolver,Uri uri,int maxSize)throws IOException {
         if(!"content".equals(uri.getScheme()))throw new IOException();
         BitmapFactory.Options options=new BitmapFactory.Options();
         options.inJustDecodeBounds=true;
@@ -95,7 +108,7 @@ final class Photo {
         int size=Math.max(options.outWidth,options.outHeight);
         if(options.outWidth<1||options.outHeight<1||size>65536)throw new IOException();
         options.inSampleSize=1;
-        while(size/options.inSampleSize>2048)options.inSampleSize*=2;
+        while(size/options.inSampleSize>maxSize)options.inSampleSize*=2;
         options.inJustDecodeBounds=false;
         Bitmap bitmap;
         try(InputStream in=resolver.openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in,null,options);}
@@ -114,7 +127,7 @@ final class Photo {
                 Bitmap fixed=Bitmap.createBitmap(bitmap,0,0,bitmap.getWidth(),bitmap.getHeight(),transform,true);
                 if(fixed!=bitmap){bitmap.recycle();bitmap=fixed;}
             }
-            return analyze(bitmap);
-        }finally{bitmap.recycle();}
+            return bitmap;
+        }catch(RuntimeException failure){bitmap.recycle();throw failure;}
     }
 }

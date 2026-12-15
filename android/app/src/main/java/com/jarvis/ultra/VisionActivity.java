@@ -25,6 +25,27 @@ public final class VisionActivity extends ComponentActivity {
         send.setEnabled(!text.isEmpty());send.setAlpha(text.isEmpty()?.45f:1);
     }
     private LifecycleCameraController camera;
+    private int scanMode;
+    private final java.util.concurrent.ExecutorService scanner=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private volatile boolean closing;
+    private void scan(ImageProxy frame){
+        try{
+            long now=SystemClock.elapsedRealtime();
+            if(closing||now-last<235)return;
+            last=now;
+            ImageProxy.PlaneProxy plane=frame.getPlanes()[0];
+            String value=QrReader.frame(plane.getBuffer(),frame.getWidth(),frame.getHeight(),
+                plane.getRowStride(),plane.getPixelStride(),scanMode);
+            if(value==null)return;
+            runOnUiThread(()->{
+                if(closing||isDestroyed()||isFinishing()||
+                   !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))return;
+                closing=true;
+                setResult(RESULT_OK,new android.content.Intent().putExtra("code",value));
+                finish();
+            });
+        }catch(RuntimeException ignored){}finally{frame.close();}
+    }
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
@@ -67,11 +88,22 @@ public final class VisionActivity extends ComponentActivity {
                 result.setMinLines(compact?1:3);result.setMaxLines(compact?2:6);
             }
         });
+        scanMode=getIntent().getIntExtra("scan",0);
+        if(scanMode!=0){
+            title.setText("JARVIS   /   QR");
+            result.setText(scanMode==QrReader.PAIR?"Bilgisayarda Telefonum → QR göster’i seç. Kodu kameraya ortala.":
+                "Demirbaş etiketindeki QR kodunu kameraya ortala.");
+            result.setTextIsSelectable(false);
+            controls.removeAllViews();
+            h.split(controls,h.action("Vazgeç",false,this::finish));
+            use.setVisibility(android.view.View.GONE);
+        }
         setContentView(root);
         try{
             camera=new LifecycleCameraController(this);
             camera.setEnabledUseCases(CameraController.IMAGE_ANALYSIS);
-            camera.setImageAnalysisAnalyzer(androidx.core.content.ContextCompat.getMainExecutor(this),this::analyze);
+            if(scanMode!=0)camera.setImageAnalysisAnalyzer(scanner,this::scan);
+            else camera.setImageAnalysisAnalyzer(androidx.core.content.ContextCompat.getMainExecutor(this),this::analyze);
             preview.setController(camera);
             camera.bindToLifecycle(this);
             camera.getInitializationFuture().addListener(()->{
@@ -114,7 +146,9 @@ public final class VisionActivity extends ComponentActivity {
         }catch(Exception e){frame.close();}
     }
     @Override protected void onDestroy(){
+        closing=true;
         if(camera!=null)camera.clearImageAnalysisAnalyzer();
+        scanner.shutdown();
         labels.close();reader.close();super.onDestroy();
     }
 }

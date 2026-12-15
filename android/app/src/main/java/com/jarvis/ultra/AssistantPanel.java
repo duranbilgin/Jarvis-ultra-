@@ -11,7 +11,7 @@ import static com.jarvis.ultra.Hud.*;
 
 /** An alternate layout of the main screen: the transcript, microphone and composer stay shared. */
 final class AssistantPanel {
-    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,EDITOR=7,EXTRACT=8,DETAIL=9;
+    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,EDITOR=7,EXTRACT=8,DETAIL=9,MENU=10,PAIR=11;
     static final int CHAT=0,WEB=1,VISUAL=2;
     private final MainActivity app;
     private final Hud h;
@@ -83,6 +83,7 @@ final class AssistantPanel {
         state.setTextColor(status.equals("HAZIR")?MINT:CYAN);
     }
     void motion(boolean off){reduced=off;orb.motion(off);}
+    boolean pairingOpen(){return screen==PAIR;}
     boolean open(){return screen!=HOME;}
     boolean web(){return screen==TOOLS&&mode==WEB;}
     boolean acceptsInput(){return screen==HOME||screen==THREAD||screen==TOOLS;}
@@ -112,8 +113,8 @@ final class AssistantPanel {
             writingDrafts[writingIndex]=writingInput.getText().toString();
             writingInput=null;
         }
-        if(next==FORM)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-        else if(screen==FORM)app.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        if(next==FORM||next==PAIR)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else if(screen==FORM||screen==PAIR)app.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         screen=next;
         boolean main=next==HOME,writing=acceptsInput(),dialogue=main||next==THREAD;
         title.setText(heading);
@@ -202,6 +203,78 @@ final class AssistantPanel {
         row.addView(chevron,new LinearLayout.LayoutParams(dp(18),dp(18)));
         row.setFocusable(true);row.setOnClickListener(v->run.run());
         body.addView(row,h.space(8));
+    }
+    private static String searchable(String label){
+        return java.text.Normalizer.normalize(label.toLowerCase(Router.TR).replace('ı','i'),java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+","");
+    }
+    private static int menuGlyph(String name){
+        String s=searchable(name);
+        if(s.contains("bilgisayar")||s.startsWith("pc")||s.contains("ekran"))return 0;
+        if(s.contains("kamera")||s.contains("qr"))return 21;
+        if(s.contains("dinle")||s.contains("ses"))return 6;
+        if(s.contains("guvenlik")||s.contains("sifre")||s.contains("izin"))return 5;
+        if(s.contains("dosya")||s.contains("kayit")||s.contains("yedek"))return 2;
+        if(s.contains("yapay zeka")||s.contains("cekirdek"))return 4;
+        if(s.contains("otomasyon")||s.contains("pil"))return 3;
+        if(s.contains("analiz")||s.contains("bellek"))return 1;
+        if(s.contains("takvim")||s.contains("gorev")||s.contains("plan"))return 16;
+        if(s.contains("sohbet")||s.contains("kisi")||s.contains("not"))return 11;
+        if(s.contains("hava"))return 19;
+        if(s.contains("ara")||s.contains("bul"))return 18;
+        if(s.contains("ayar"))return 14;
+        return 15;
+    }
+    void menu(String heading,String[] items,java.util.function.IntConsumer choose){
+        show(MENU,heading.equals("JARVIS")?"Menü":heading);body.setGravity(Gravity.TOP);
+        EditText filter=items.length>=8?field("Bu menüde ara","",false):null;
+        int first=body.getChildCount();
+        for(int i=0;i<items.length;i++){
+            int index=i;
+            tile(menuGlyph(items[i]),CYAN,items[i],"",()->{home();choose.accept(index);});
+        }
+        if(filter==null)return;
+        TextView empty=note("Sonuç bulunamadı. Daha kısa bir kelime dene.");
+        empty.setVisibility(View.GONE);
+        filter.setCompoundDrawables(new Glyph(18,dp(18),SOFT),null,null,null);filter.setCompoundDrawablePadding(dp(9));
+        filter.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        filter.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int n,int k){}
+            public void onTextChanged(CharSequence s,int a,int b,int k){}
+            public void afterTextChanged(android.text.Editable value){
+                if(screen!=MENU||filter.getParent()!=body)return;
+                String term=searchable(value.toString().trim());
+                boolean any=false;
+                for(int i=0;i<items.length;i++){
+                    boolean visible=searchable(items[i]).contains(term);
+                    body.getChildAt(first+i).setVisibility(visible?View.VISIBLE:View.GONE);any|=visible;
+                }
+                empty.setVisibility(any?View.GONE:View.VISIBLE);page.scrollTo(0,0);
+            }
+        });
+    }
+    void diagnostic(String report){
+        show(MENU,"Sistem analizi");body.setGravity(Gravity.CENTER_VERTICAL);
+        section("BU TELEFON");note(report);
+        tile(16,MINT,"Yetenekler","Kullanılabilen özellikleri kontrol et",()->{home();app.runCommand("yetenekler");});
+        body.addView(h.action("Kapat",false,this::home),h.space(12));
+    }
+    void pairing(String error){
+        show(PAIR,"Bilgisayarım");body.setGravity(Gravity.CENTER_VERTICAL);
+        centered("Windows ile eşleştir","PC’de Telefonum → QR göster’i seç. İki cihazı aynı güvenilir ağa bağla.");
+        if(!error.isEmpty())note(error).setTextColor(RED);
+        section("TEK KULLANIMLIK KOD");
+        tile(21,CYAN,"QR tara","JARVIS kamerası ile oku",()->app.scanCode(QrReader.PAIR));
+        tile(13,VIOLET,"QR görseli seç","Yalnızca kendi bilgisayarının kodunu kullan",app::pickPairCode);
+        section("ELLE EŞLEŞTİR");
+        EditText entry=field("IP adresi/kod","",true);
+        entry.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(64)});
+        body.addView(h.action("Adresi kontrol et",true,()->{
+            String value=entry.getText().toString().trim();
+            if(!QrReader.accepts(value,QrReader.PAIR)){entry.setError("Bilgisayardaki IP adresini ve kodu birlikte gir.");return;}
+            entry.setText("");app.confirmPair(value);
+        }),h.space(10));
+        note("Kod iki dakika geçerlidir. Kimseyle paylaşma. Bağlantı kurmadan önce adresi onaylayacaksın.");
     }
     private void draft(String text){
         if(input.length()>0&&!input.getText().toString().equals(text)){
@@ -360,11 +433,11 @@ final class AssistantPanel {
         });
         tile(5,MINT,"Kişisel hafıza","Yanıtlarda kullanılacak tercihler",this::memory);
         tile(11,VIOLET,"Sohbet kayıtları","Şifreli geçmişi yönet",this::savedChats);
-        tile(15,SOFT,"Çeviri lisansları","Mozilla ve Bergamot",()->{
-            show(DETAIL,"Çeviri lisansları");body.setGravity(Gravity.TOP);
+        tile(15,SOFT,"Lisanslar ve kaynaklar","Sohbet, çeviri, QR ve web kaynakları",()->{
+            show(DETAIL,"Lisanslar ve kaynaklar");body.setGravity(Gravity.TOP);
             try{
-                for(String name:new String[]{"SOURCES.txt","MPL-2.0.txt"})
-                    note(People.read(app.getAssets().open("translation/"+name))).setTextIsSelectable(true);
+                for(String name:new String[]{"NOTICE.txt","translation/SOURCES.txt","llama-LICENSE.txt","Qwen-LICENSE.txt","translation/MPL-2.0.txt"})
+                    note(People.read(app.getAssets().open(name))).setTextIsSelectable(true);
             }catch(Exception error){note("Lisans metni okunamadı.");}
         });
         section("İSTEĞE BAĞLI");

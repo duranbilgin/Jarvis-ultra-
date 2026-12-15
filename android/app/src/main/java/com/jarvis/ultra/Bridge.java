@@ -19,7 +19,15 @@ final class Bridge {
     Bridge(String code) throws Exception {
         String[] parts = code.trim().split("/", 2);
         if (!parts[0].matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) throw new IOException();
-        host = InetAddress.getByName(parts[0]);
+        if(parts.length!=2)throw new IOException();
+        String[] fields=parts[0].split("\\.");
+        byte[] octets=new byte[4];
+        for(int i=0;i<4;i++){
+            int value=Integer.parseInt(fields[i]);
+            if(value>255||!fields[i].equals(Integer.toString(value)))throw new IOException();
+            octets[i]=(byte)value;
+        }
+        host = InetAddress.getByAddress(octets);
         byte[] ip=host.getAddress();
         boolean vpn=ip[0]==100 && (ip[1]&192)==64;
         if (!host.isSiteLocalAddress() && !host.isLoopbackAddress() && !vpn) throw new IOException();
