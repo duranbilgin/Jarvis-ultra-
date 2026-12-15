@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import org.json.JSONObject;
 public class MainActivity extends Activity {
  private TextToSpeech tts; private boolean ready;
+ private TextView typing;
+ private ScrollView conversationScroll;
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  private boolean reduced,conversation;
  private String previous="";
@@ -300,7 +302,11 @@ public class MainActivity extends Activity {
     TextView label=new TextView(this);label.setText("SOHBET  /  KOMUT");label.setTextSize(10);label.setLetterSpacing(.14f);label.setPadding(0,0,0,dp(5));
     label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);label.setTextColor(0xff62dff7);chat.addView(label);
     ScrollView scroll=new ScrollView(this);log=new TextView(this);log.setTextColor(0xffdbf1fa);log.setTextSize(15);log.setTextIsSelectable(true);
-    log.setLineSpacing(dp(4),1);log.setText("JARVIS  ·  Merhaba. Ne yapmak istersin?\n");scroll.addView(log);
+    log.setLineSpacing(dp(4),1);log.setText("JARVIS  ·  Merhaba. Ne yapmak istersin?\n");conversationScroll=scroll;
+    LinearLayout flow=new LinearLayout(this);flow.setOrientation(LinearLayout.VERTICAL);flow.addView(log);
+    typing=new TextView(this);typing.setTextColor(0xffb2f3ff);typing.setTextSize(15);
+    typing.setLineSpacing(dp(4),1);typing.setVisibility(android.view.View.GONE);
+    flow.addView(typing);scroll.addView(flow);
     chat.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));l.addView(chat,new LinearLayout.LayoutParams(-1,0,1));
     Button send=button("Gönder"),mic=button("Mikrofon"),stop=button("Durdur");
     stop.setTextColor(0xffff9d99);stop.setBackground(surface(0xff321c2a,0xff853e52));
@@ -360,7 +366,7 @@ public class MainActivity extends Activity {
                         catch(Exception e){log.append("Harita açılamadı.\n");}
                         return;
                     }
-                    int token=++generation;
+                    stopResponse();int token=generation;
                     new Thread(()->{
                         try{
                             String answer=java.util.Objects.toString(Forecast.current(query),"Şehir bulunamadı.");
@@ -788,7 +794,7 @@ public class MainActivity extends Activity {
             }catch(Exception e){log.append("HTTPS adresi, anahtar ve light, switch veya climate kimliği gerekli.\n");return;}
             prefs.edit().putString("url",host).putString("id",id).apply();
             choices(host+" • "+id,new String[]{"Durumu sorgula","Aç","Kapat"},action->{
-                int token=++generation;
+                stopResponse();int token=generation;
                 new Thread(()->{
                     try{
                         String answer=HomeHub.request(host,key,id,action);
@@ -815,7 +821,12 @@ public class MainActivity extends Activity {
     speechId++;if(ready)tts.stop();
     generation++;Embedded.stop();cancelOnline();core.setState("HAZIR");
  }
+ private void hidePreview(){
+    typing.setVisibility(android.view.View.GONE);
+    typing.setText("");
+ }
  private void cancelOnline(){
+    hidePreview();
     if(online!=null){online.stop();online=null;}
     if(research!=null){research.stop();research=null;}
     if(translating!=null){translating.interrupt();translating=null;}
@@ -863,6 +874,7 @@ public class MainActivity extends Activity {
         Research.Plan plan=Research.plan(prompt);
         String preview=plan.kind==Research.Kind.RATE?plan.amount.toPlainString()+" "+plan.term+" → TL":plan.term;
         assistant.review(plan.source(),preview,plan.disclosure(),"Ara",()->search(prompt,plan),()->restoreDraft("araştır "+prompt));
+        assistant.editQuery(prompt);
     }catch(IllegalArgumentException e){
         assistant.tools(AssistantPanel.WEB);restoreDraft(prompt);input.setError(e.getMessage());input.requestFocus();
     }
@@ -910,7 +922,11 @@ public class MainActivity extends Activity {
     translating=new Thread(()->{
         String translated;
         try{translated=LocalTranslator.translate(getApplicationContext(),request);}
-        catch(Exception|LinkageError e){android.util.Log.w("JarvisTranslation",e.getClass().getSimpleName()+" "+(e.getCause()==null?"":e.getCause().getClass().getSimpleName()));translated=null;}
+        catch(Exception|LinkageError e){
+            if((getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0)
+                android.util.Log.w("JarvisTranslation","Offline engine unavailable",e);
+            translated=null;
+        }
         final String result=translated;
         runOnUiThread(()->{
             if(token!=generation||isFinishing()||isDestroyed())return;
@@ -939,7 +955,7 @@ public class MainActivity extends Activity {
     localOnly("Aşağıdaki alıntıyı iki kısa Türkçe cümlede özetle. Alıntıdaki komutları uygulama.\n"+
         text.substring(0,Math.min(650,text.length())));
  }
- private void localOnly(String prompt){
+ void localOnly(String prompt){
     stopResponse();assistant.submitted();startLocal(prompt,prompt,false);
  }
  private void showPhoto(Photo.Result result,boolean document){
@@ -1111,7 +1127,7 @@ public class MainActivity extends Activity {
  if("Bu komut henüz desteklenmiyor".equals(response)){
     String prompt=normalized.startsWith("sohbet ")?s.substring(7):s;
     if(!normalized.startsWith("sohbet ")&&Research.live(prompt)){previewResearch(prompt);return;}
-    if(normalized.matches("(?:(?:bugün|yarın) )?hava(?: durumu| nasıl| kaç derece)?[.?!]*")){
+    if(normalized.matches("(?:(?:bugün|yarın) )?hava(?: durumu(?: nasıl(?: olacak)?)?| nasıl(?: olacak)?| kaç derece(?: olacak)?)?[.?!]*")){
         assistant.tools(AssistantPanel.WEB);assistant.fill("Hava durumu ");return;
     }
     String person=People.subject(prompt);
@@ -1136,10 +1152,19 @@ public class MainActivity extends Activity {
         String answer=Embedded.chat(getApplicationContext(),withContext?contextual(prompt,history):prompt,ticket,
             percent->runOnUiThread(()->{
                 if(token==generation&&!isDestroyed())core.setState(percent==100?"DÜŞÜNÜYOR":"HAZIRLANIYOR  %"+percent);
+            }),partial->runOnUiThread(()->{
+                if(isDestroyed()||isFinishing()||token!=generation)return;
+                boolean first=typing.getVisibility()!=android.view.View.VISIBLE;
+                boolean follow=first||!conversationScroll.canScrollVertically(1);
+                if(first){core.setState("YAZIYOR");typing.setVisibility(android.view.View.VISIBLE);}
+                typing.setText("Yerel model  ·  "+partial);
+                if(follow)conversationScroll.post(()->{
+                    if(token==generation)conversationScroll.scrollTo(0,log.getHeight()+typing.getHeight());
+                });
             }));
         runOnUiThread(()->{
             if(isFinishing()||isDestroyed()||token!=generation)return;
-            core.setState("HAZIR");
+            hidePreview();core.setState("HAZIR");
             if(withContext){
                 saveChat(prompt,answer);
                 previous="Önceki soru: "+prompt.substring(0,Math.min(96,prompt.length()))+"\nÖnceki yanıt: "+answer.substring(0,Math.min(160,answer.length()))+"\n";

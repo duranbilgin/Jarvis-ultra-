@@ -47,7 +47,7 @@ final class Research {
     private static final Pattern RATE=Pattern.compile("^(?:bugun )?(?:([0-9]{1,10}(?:[.,][0-9]{1,4})?) )?"+
         "(dolar|abd dolari|usd|euro|avro|eur|sterlin|ingiliz sterlini|gbp|isvicre frangi|chf|japon yeni|jpy)"+
         "(?: (?:kuru|fiyati))?(?: (?:bugun )?(?:kac|ne kadar)(?: (?:tl|turk lirasi|lira))?(?: eder)?)?$");
-    private static final Pattern WEATHER=Pattern.compile("(?iu)^(?:(?:bugün|yarın) )?(.+?)(?:['’](?:da|de|ta|te))? (?:bugün |yarın )?hava(?:sı)? (?:durumu|nasıl(?: olacak)?|kaç derece)$");
+    private static final Pattern WEATHER=Pattern.compile("(?iu)^(?:(?:bugün|yarın) )?(.+?)(?:['’](?:da|de|ta|te))? (?:bugün |yarın )?hava(?:sı)? (?:durumu(?: nasıl(?: olacak)?)?|nasıl(?: olacak)?|kaç derece(?: olacak)?)$");
     private static final Pattern CITY=Pattern.compile("(?iu)^(?:bugün |yarın )?hava(?: durumu| nasıl)?(?: için)? (.+)$");
     private static final Pattern PREFIX=Pattern.compile("(?iu)^(?:çevrimiçi|çevrim içi|cevrimici|internette ara|internetten araştır|araştır|arastir|webde ara|vikipedi)(?:\\s+|$)");
     private static String fold(String text){
@@ -57,6 +57,27 @@ final class Research {
     static String explicit(String input){
         Matcher prefix=PREFIX.matcher(input.trim());
         return prefix.find()?input.trim().substring(prefix.end()).trim():null;
+    }
+    private static final Pattern EXPLAIN=Pattern.compile("(?iu)^(.+?) (?:kısaca |basitçe |detaylı |ayrıntılı olarak )?"+
+        "(?:anlat(?:ır mısın)?|açıkla(?:r mısın)?|özetle(?:r misin)?|araştır(?:ır mısın)?)$");
+    /** Remove the object ending only in a request to explain something. Never stem names in 'kimdir'. */
+    static String topic(String value){
+        String subject=value.replaceFirst("(?iu)^(?:bana |lütfen |kısaca )+","").trim();
+        Matcher explain=EXPLAIN.matcher(subject);
+        if(explain.matches()){
+            subject=explain.group(1).trim();
+            if(subject.matches("(?iu).+['’]y?[ıiuü]$")){
+                subject=subject.replaceFirst("(?iu)['’]y?[ıiuü]$","");
+            }else if(subject.matches("(?iu)(?:.* )?(?:ay|uzay|olay|saray|çay|kuzey|güney|köy|yüzey|birey|deney)[ıiuü]$")){
+                subject=subject.substring(0,subject.length()-1);
+            }else if(subject.matches("(?iu).+[aeıioöuü][yn][ıiuü]$")){
+                subject=subject.substring(0,subject.length()-2);
+            }else if(subject.matches("(?iu).{2,}[^aeıioöuü ][ıiuü]$")){
+                subject=subject.substring(0,subject.length()-1);
+            }
+        }else subject=subject.replaceFirst("(?iu)^(?:kimdir|nedir) ","")
+            .replaceFirst("(?iu) (?:kimdir|kim|kimdi|nedir|ne demek|nasıl çalışır|ne işe yarar|hakkında(?: (?:kısaca )?bilgi ver(?:ir misin)?)?)$","").trim();
+        return subject.replaceFirst("(?iu) gezegeni$","").trim();
     }
     static Plan plan(String raw){
         String value=raw.trim().replaceAll("\\s+"," ").replaceFirst("[.?!]+$","").trim();
@@ -74,7 +95,7 @@ final class Research {
             }
             return new Plan(Kind.RATE,code,false,new BigDecimal(rate.group(1)==null?"1":rate.group(1).replace(',','.')));
         }
-        if(normalized.matches("(?:(?:bugun|yarin) )?hava(?: durumu| nasil| kac derece)?"))
+        if(normalized.matches("(?:(?:bugun|yarin) )?hava(?: durumu(?: nasil(?: olacak)?)?| nasil(?: olacak)?| kac derece(?: olacak)?)?"))
             throw new IllegalArgumentException("Şehir de yaz. Örneğin “Ankara hava durumu”.");
         Matcher first=WEATHER.matcher(value),last=CITY.matcher(value);
         String city=null;
@@ -84,9 +105,7 @@ final class Research {
             if(!city.matches("[\\p{L} .’'-]{2,80}"))throw new IllegalArgumentException("Bir şehir adı yaz.");
             return new Plan(Kind.WEATHER,city.trim(),false,null);
         }
-        String term=value.replaceFirst("(?iu)^(?:bana |lütfen )+","")
-            .replaceFirst("(?iu)^(?:kimdir|nedir) ","")
-            .replaceFirst("(?iu) (?:kimdir|kim|kimdi|nedir|ne demek|nasıl çalışır|ne işe yarar|hakkında(?: bilgi ver)?|anlat|araştır)$","").trim();
+        String term=topic(value);
         if(term.isEmpty()||term.matches(".*[|#<>\\p{Cntrl}].*")||term.contains(":")||!term.matches(".*[\\p{L}\\p{N}].*"))
             throw new IllegalArgumentException("Tek bir konu başlığı yaz. Örneğin “Güneş sistemi”.");
         boolean person=normalized.matches(".* (?:kim|kimdir|kimdi)$|kimdir .*");

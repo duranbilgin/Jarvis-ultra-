@@ -3,6 +3,10 @@ on:
   push:
   workflow_dispatch:
     inputs:
+      tools_check:
+        description: Only exercise the offline Android translation and OCR tools on an emulator
+        type: boolean
+        default: false
       phone_only:
         description: Build only the Android update
         type: boolean
@@ -23,8 +27,48 @@ permissions:
   contents: read
   actions: read
 jobs:
+  offline-tools:
+    if: inputs.tools_check && inputs.source_run == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - run: python native/prepare_translations.py
+      - run: node android/checks/translation.cjs
+      - run: gradle -p android -PofflineToolsOnly=true assembleDebug --max-workers=2
+      - name: Permit CI emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        timeout-minutes: 12
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 8192M
+          disable-animations: false
+          script: JARVIS_TOOLS_ONLY=1 python android/checks/device.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-UI
+          path: android/checks/screens/*.png
+          retention-days: 3
   android:
-    if: inputs.source_run == ''
+    if: inputs.source_run == '' && !inputs.tools_check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +140,7 @@ jobs:
           path: android/checks/screens/*.png
           retention-days: 7
   windows:
-    if: inputs.source_run == '' && !inputs.phone_only
+    if: inputs.source_run == '' && !inputs.phone_only && !inputs.tools_check
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

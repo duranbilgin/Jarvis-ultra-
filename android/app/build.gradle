@@ -1,13 +1,23 @@
 plugins { id 'com.android.application' }
+// Only the disposable OCR/translation job may skip the separate llama.cpp build.
+def toolsOnly = providers.gradleProperty('offlineToolsOnly').getOrElse('false') == 'true'
+if (toolsOnly && gradle.startParameter.taskNames != ['assembleDebug']) {
+    throw new GradleException('offlineToolsOnly requires assembleDebug')
+}
 android { namespace 'com.jarvis.ultra'; compileSdk 35
  defaultConfig { applicationId 'com.jarvis.ultra'; minSdk 26; targetSdk 35; versionCode 8; versionName '0.6.1'
      ndk { abiFilters 'arm64-v8a', 'x86_64' }
-     externalNativeBuild { cmake { targets 'jarvis'; arguments '-DCMAKE_BUILD_TYPE=Release', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } } }
+     if (!toolsOnly) {
+         externalNativeBuild { cmake { targets 'jarvis'; arguments '-DCMAKE_BUILD_TYPE=Release', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
+     }
+ }
 }
 android {
     buildTypes { release { applicationIdSuffix '.release'; debuggable false; jniDebuggable false } }
-    ndkVersion "27.2.12479018"
-    externalNativeBuild { cmake { path file('../../native/CMakeLists.txt'); version '3.22.1' } }
+    if (!toolsOnly) {
+        ndkVersion "27.2.12479018"
+        externalNativeBuild { cmake { path file('../../native/CMakeLists.txt'); version '3.22.1' } }
+    }
     androidResources { noCompress += ['gguf'] }
 }
 dependencies {

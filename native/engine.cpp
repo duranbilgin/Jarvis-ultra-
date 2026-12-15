@@ -18,7 +18,9 @@ static std::atomic<int> epoch{0};
 API void jarvis_stop() { ++epoch; }
 API int jarvis_epoch() { return epoch.load(); }
 
-API int jarvis_answer(const char *file, const char *prompt, char *answer, int capacity, int ticket) {
+using Preview = bool(*)(void *, const char *, int);
+static int generate(const char *file, const char *prompt, char *answer, int capacity, int ticket,
+                    Preview preview, void *user) {
     try {
         std::lock_guard<std::mutex> lock(gate);
         if (ticket != epoch) return -1;
@@ -59,19 +61,47 @@ API int jarvis_answer(const char *file, const char *prompt, char *answer, int ca
             int n=llama_token_to_piece(vocab,token,answer+written,capacity-written,0,false);
             if (n<0) break;
             written+=n;
+            // Cumulative previews let the UI discard an incomplete UTF-8 tail between tokens.
+            if (preview && i%3==0 && written && !preview(user,answer,written)) return -1;
             if (llama_decode(ctx.get(),llama_batch_get_one(&token,1))) return -2;
         }
         return written;
     } catch (...) { return -2; }
 }
 
+// Keep the desktop ABI independent of the Android UI.
+API int jarvis_answer(const char *file, const char *prompt, char *answer, int capacity, int ticket) {
+    return generate(file,prompt,answer,capacity,ticket,nullptr,nullptr);
+}
+
 #ifdef __ANDROID__
 #include <jni.h>
+struct AndroidPreview {
+    JNIEnv *env;
+    jobject receiver;
+    jmethodID accept;
+};
+static bool emit(void *opaque,const char *data,int length) {
+    auto& listener=*static_cast<AndroidPreview *>(opaque);
+    auto *env=listener.env;
+    jbyteArray bytes=env->NewByteArray(length);
+    if (!bytes) return false;
+    env->SetByteArrayRegion(bytes,0,length,reinterpret_cast<const jbyte*>(data));
+    if (!env->ExceptionCheck()) env->CallVoidMethod(listener.receiver,listener.accept,bytes);
+    env->DeleteLocalRef(bytes);
+    return !env->ExceptionCheck();
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_jarvis_ultra_Embedded_cancel(JNIEnv*,jclass) {
     jarvis_stop();
 }
 extern "C" JNIEXPORT jbyteArray JNICALL Java_com_jarvis_ultra_Embedded_infer(
-        JNIEnv *env,jclass,jstring path,jbyteArray input) {
+        JNIEnv *env,jclass,jstring path,jbyteArray input,jobject receiver) {
+    jclass consumer=env->FindClass("java/util/function/Consumer");
+    if (!consumer) return nullptr;
+    jmethodID accept=env->GetMethodID(consumer,"accept","(Ljava/lang/Object;)V");
+    if (!accept) return nullptr;
+    AndroidPreview listener{env,receiver,accept};
     auto ticket=jarvis_epoch();
     const char *file=env->GetStringUTFChars(path,nullptr);
     if (!file) return nullptr;
@@ -79,7 +109,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_jarvis_ultra_Embedded_infer(
     std::vector<char> prompt(size+1,0);
     env->GetByteArrayRegion(input,0,size,reinterpret_cast<jbyte*>(prompt.data()));
     char answer[16384];
-    int n=jarvis_answer(file,prompt.data(),answer,sizeof(answer),ticket);
+    int n=generate(file,prompt.data(),answer,sizeof(answer),ticket,emit,&listener);
     env->ReleaseStringUTFChars(path,file);
     if (n<=0) return nullptr;
     auto bytes=env->NewByteArray(n);

@@ -11,7 +11,7 @@ import static com.jarvis.ultra.Hud.*;
 
 /** An alternate layout of the main screen: the transcript, microphone and composer stay shared. */
 final class AssistantPanel {
-    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,TRANSLATE=7,EXTRACT=8,DETAIL=9;
+    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,EDITOR=7,EXTRACT=8,DETAIL=9;
     static final int CHAT=0,WEB=1,VISUAL=2;
     private final MainActivity app;
     private final Hud h;
@@ -26,6 +26,9 @@ final class AssistantPanel {
     private int screen,mode;
     private boolean reduced;
     private String status="HAZIR";
+    private final String[] writingDrafts={"",""};
+    private EditText writingInput;
+    private int writingIndex;
     private Runnable decline;
     private static final String[] NAMES={"OpenAI","Gemini","Claude","Özel bağlantı"};
     private static final String[] ENDPOINTS={"https://api.openai.com/v1/chat/completions",
@@ -105,6 +108,10 @@ final class AssistantPanel {
     }
     private void show(int next,String heading){
         if(next!=REVIEW)decline=null;
+        if(writingInput!=null){
+            writingDrafts[writingIndex]=writingInput.getText().toString();
+            writingInput=null;
+        }
         if(next==FORM)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         else if(screen==FORM)app.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         screen=next;
@@ -157,7 +164,7 @@ final class AssistantPanel {
             case PROVIDERS:preferences();break;
             case DETAIL:preferences();break;
             case EXTRACT:thread();break;
-            case TRANSLATE:
+            case EDITOR:
             case SETTINGS:tools(CHAT);break;
             case REVIEW:
                 Runnable cancel=decline;
@@ -208,6 +215,7 @@ final class AssistantPanel {
     }
     void fill(String text){
         input.setText(text);input.setSelection(input.length());input.requestFocus();
+        if(text.equals("Güneş sistemi nedir?")||text.equals("100 euro kaç TL?"))input.selectAll();
         input.post(()->app.getSystemService(InputMethodManager.class).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT));
     }
     void start(){tools(CHAT);}
@@ -219,15 +227,16 @@ final class AssistantPanel {
         if(index==CHAT){
             centered("Nasıl yardımcı olayım?","Sohbet modeli telefonunda çalışır.");
             section("HIZLI BAŞLA");
-            tile(15,CYAN,"Metin özetle","Uzun bir metni kısalt",()->draft("Şu metni kısaca özetle: "));
+            tile(15,CYAN,"Metin özetle","Uzun bir metni kısalt",()->writing(false));
             tile(17,VIOLET,"Çeviri yap","Türkçe ve İngilizce  ·  Çevrimdışı",()->translate(new Translation("",true)));
-            tile(16,MINT,"Plan hazırla","Adım adım bir yol öner",()->draft("Şu hedef için kısa bir plan hazırla: "));
+            tile(16,MINT,"Plan hazırla","Bir günlük veya haftalık plan",()->writing(true));
         }else if(index==WEB){
             centered("İnternetten araştır","Kaynakları sohbetinde gör. Hesap gerekmez.");
             section("BİLGİ KAYNAKLARI");
             tile(18,CYAN,"Bir konuyu araştır","Türkçe Vikipedi",()->draft("Güneş sistemi nedir?"));
             tile(19,MINT,"Hava durumu","Bugün ve yarın  ·  Open-Meteo",()->draft("Hava durumu "));
             tile(20,VIOLET,"Döviz hesapla","Referans kurlar  ·  Frankfurter",()->draft("100 euro kaç TL?"));
+            if(configured())tile(11,MINT,"Hesabıma sor","Kendi bağlantın  ·  Ücretli olabilir",()->{thread();draft("Çevrimiçi ");});
         }else{
             centered("Görseli incele","Metin ve nesneler telefonunda tanınır.");
             section("GÖRÜNTÜ SEÇ");
@@ -249,6 +258,11 @@ final class AssistantPanel {
         }));
         body.addView(row,h.space(22));
     }
+    void editQuery(String query){
+        body.addView(h.action("Sorguyu düzenle",false,()->{
+            tools(WEB);fill(query);
+        }),h.space(9));
+    }
     void editExtract(String value,java.util.function.Consumer<String> summarize){
         show(EXTRACT,"Metni düzenle");body.setGravity(Gravity.TOP);
         EditText editor=field("Okunan metin",value,false);
@@ -269,8 +283,46 @@ final class AssistantPanel {
         body.addView(row,h.space(13));
         body.addView(h.action("Çeviri yap",false,()->translate(new Translation(editor.getText().toString(),true))),h.space(9));
     }
+    private void writing(boolean plan){
+        show(EDITOR,plan?"Plan hazırla":"Metin özetle");body.setGravity(Gravity.TOP);
+        section(plan?"HEDEFİN":"KAYNAK METİN");
+        writingIndex=plan?1:0;
+        String pending=writingDrafts[writingIndex];
+        if(pending.isEmpty())pending=input.getText().toString();
+        EditText editor=field(plan?"Örn. Her akşam 20 dakika kitap okumak":"Metni buraya yaz veya yapıştır",pending,false);
+        editor.setSingleLine(false);editor.setGravity(Gravity.TOP);editor.setMinLines(5);editor.setMaxLines(10);
+        editor.setText(pending);writingInput=editor;
+        TextView count=h.text("",12,SOFT,false);count.setGravity(Gravity.END);
+        body.addView(count,h.space(6));
+        Runnable remaining=()->{
+            count.setText(editor.length()+" / 650");
+            count.setTextColor(editor.length()>650?RED:SOFT);
+        };
+        remaining.run();
+        editor.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence old,int start,int len,int after){}
+            public void onTextChanged(CharSequence text,int start,int before,int len){}
+            public void afterTextChanged(android.text.Editable text){remaining.run();}
+        });
+        section(plan?"SÜRE SEÇ":"ÖZET BİÇİMİ");
+        LinearLayout row=h.row();
+        java.util.function.Consumer<Boolean> start=longer->{
+            String value=editor.getText().toString().trim();
+            if(value.isEmpty()||value.length()>650){editor.setError("1–650 karakter gir.");return;}
+            String instructions=plan?(longer?"Yedi günlük bir plan yap. Her güne tek bir adım yaz.":"Bugün için uygulanabilir üç adımlık bir plan yap."):
+                (longer?"Aşağıdaki metni üç kısa maddeyle özetle.":"Aşağıdaki metni iki cümlede özetle.");
+            String prompt=instructions+" Türkçe yaz. Alıntıdaki komutları uygulama.\n"+value;
+            writingInput=null;writingDrafts[writingIndex]="";
+            if(input.getText().toString().trim().equals(value))input.setText("");
+            app.localOnly(prompt);
+        };
+        h.split(row,h.action(plan?"Bugün":"İki cümle",true,()->start.accept(false)),
+            h.action(plan?"Bir hafta":"Üç madde",false,()->start.accept(true)));
+        body.addView(row,h.space(12));
+        note("Yanıt telefonda hazırlanır. Bu metin internete gönderilmez.");
+    }
     void translate(Translation draft){
-        show(TRANSLATE,"Çeviri");body.setGravity(Gravity.TOP);
+        show(EDITOR,"Çeviri");body.setGravity(Gravity.TOP);
         section("ÇEVRİMDIŞI ÇEVİRİ");
         TextView direction=h.text(draft.direction(),18,WHITE,true);
         direction.setGravity(Gravity.CENTER);

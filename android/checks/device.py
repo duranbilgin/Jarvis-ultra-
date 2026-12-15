@@ -198,6 +198,26 @@ try:
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns))
+    if not release and os.getenv('JARVIS_TOOLS_ONLY')=='1':
+        errors=[]
+        for name,run in [('translation',translation),('photo',read_photo)]:
+            try:
+                adb('shell','am','force-stop',package)
+                adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+                click('Yapay zekâ')
+                if name=='photo':
+                    click('Görsel')
+                run()
+            except Exception as error:
+                errors.append(name)
+                print('Failed '+name,repr(error),flush=True)
+                try:
+                    capture('failure-'+name)
+                except Exception:
+                    pass
+        if errors:
+            raise AssertionError(errors)
+        raise SystemExit(0)
     check_core()
     capture('dashboard')
     send('2 km kac m')
@@ -236,5 +256,5 @@ try:
     print('Embedded inference OK',flush=True)
     workspace()
 finally:
-    print(adb('logcat','-d','-s','JarvisTranslation:W')[-700:])
+    print(adb('logcat','-d','-s','JarvisTranslation:W')[-3500:])
     print(adb('logcat','-b','crash','-d')[-3000:])

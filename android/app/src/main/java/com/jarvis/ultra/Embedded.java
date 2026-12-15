@@ -12,7 +12,7 @@ final class Embedded {
     private static final long SIZE=1107409472L;
     private static final AtomicInteger epoch=new AtomicInteger();
     private static volatile boolean loaded;
-    private static native byte[] infer(String file,byte[] prompt);
+    private static native byte[] infer(String file,byte[] prompt,java.util.function.Consumer<byte[]> receiver);
     private static native void cancel();
 
     static int ticket(){return epoch.get();}
@@ -65,7 +65,7 @@ final class Embedded {
         }finally{part.delete();}
     }
 
-    static synchronized String chat(Context c,String question,int id,java.util.function.IntConsumer progress){
+    static synchronized String chat(Context c,String question,int id,java.util.function.IntConsumer progress,java.util.function.Consumer<String> preview){
         if(id!=ticket())return "";
         if(question.length()>800)return "Soruyu 800 karaktere kadar kısaltın.";
         ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
@@ -78,7 +78,11 @@ final class Embedded {
             String prompt="<|im_start|>system\nYou are a helpful multilingual assistant. Answer briefly in Turkish.<|im_end|>\n"+
                 "<|im_start|>user\n"+question.replace("<|","").replace("\u0000","")+
                 " /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
-            byte[] answer=infer(file.getAbsolutePath(),prompt.getBytes(StandardCharsets.UTF_8));
+            byte[] answer=infer(file.getAbsolutePath(),prompt.getBytes(StandardCharsets.UTF_8),bytes->{
+                if(id!=ticket())return;
+                String text=new String(bytes,StandardCharsets.UTF_8);
+                if(!text.trim().isEmpty()&&!text.endsWith("\uFFFD"))preview.accept(text);
+            });
             if(answer!=null&&answer.length>0)return new String(answer,StandardCharsets.UTF_8).trim();
             return "Model yanıt oluşturamadı. Daha kısa bir soru deneyin.";
         }catch(IOException e){

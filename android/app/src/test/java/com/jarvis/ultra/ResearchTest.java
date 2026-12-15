@@ -19,8 +19,19 @@ public class ResearchTest {
         for(String value:new String[]{"","Güneş|Mars","http://a.com","hava durumu","bugün hava nasıl?","###"})
             assertThrows(value,IllegalArgumentException.class,()->Research.plan(value));
     }
+    @Test public void naturalTopics(){
+        for(String[] example:new String[][]{
+            {"bana uzayı anlat","uzay"},{"Bana uzayı kısaca anlatır mısın?","uzay"},
+            {"Güneş sistemini açıkla","Güneş sistemi"},{"Lütfen dünyayı anlat","dünya"},
+            {"Mars gezegeni hakkında bilgi ver","Mars"},{"İstanbul’u anlat","İstanbul"},
+            {"Ankara'yı özetler misin?","Ankara"},{"yapay zekayı açıkla","yapay zeka"},
+            {"fotosentezi anlat","fotosentez"},{"Marie Curie kimdir?","Marie Curie"},
+            {"Uzay nedir","Uzay"},{"Aras Bulut İynemli kimdir","Aras Bulut İynemli"}
+        })assertEquals(example[0],example[1],Research.plan(example[0]).term);
+        assertThrows(IllegalArgumentException.class,()->Research.plan("Hava durumu nasıl?"));
+    }
     @Test public void weather()throws Exception {
-        for(String value:new String[]{"Niğde hava durumu","Niğde’de hava nasıl?","Hava durumu Niğde","Yarın Niğde hava kaç derece?"}){
+        for(String value:new String[]{"Niğde hava durumu","Niğde’de hava durumu nasıl?","Niğde’de hava nasıl?","Hava durumu Niğde","Yarın Niğde hava kaç derece?"}){
             Research.Plan plan=Research.plan(value);
             assertEquals(value,Research.Kind.WEATHER,plan.kind);
             assertEquals(value,"Niğde",plan.term);
