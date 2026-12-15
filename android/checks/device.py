@@ -157,8 +157,23 @@ def select_file(fixture,button):
     click(button)
     for attempt in range(9):
         nodes=ui(True)
-        target=next((n for n in nodes if fixture.stem in n['text'] or fixture.stem in n['content-desc']),None)
+        if attempt==0 and not photo:
+            # Use a list row so its title is separate from the preview affordance.
+            switch=next((n for n in nodes if n['content-desc'] in
+                         ('List view','Show list','Switch to list view') or n['resource-id'].endswith(':id/menu_list')),None)
+            if switch:
+                tap(switch)
+                continue
+        # DocumentsUI exposes a separate "Preview <filename>" button *before*
+        # the title. That button launches a viewer rather than returning a URI.
+        # Select the actual title, or the file row when only its label is exposed.
+        target=next((n for n in nodes if n['text'].startswith(fixture.stem)),None)
+        if not target:
+            target=next((n for n in nodes if n['content-desc'].startswith(fixture.name)
+                         and 'preview' not in n['resource-id'].lower()
+                         and 'Button' not in n['class']),None)
         if target:
+            print('Selecting',target['resource-id'],target['text'],target['bounds'],flush=True)
             tap(target)
             break
         if attempt==1:
@@ -337,6 +352,8 @@ if adb('shell','getprop','ro.kernel.qemu')!='1':
     raise RuntimeError('CI emulator required')
 apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug').glob('*.apk'))
 try:
+    adb('shell','svc','power','stayon','true')
+    adb('shell','settings','put','system','screen_off_timeout','1800000')
     upgrade(apk)
     assert 'Success' in adb('install','-r',str(apk))
     adb('shell','svc','wifi','disable')
@@ -355,7 +372,9 @@ try:
                          ('phone',phone_tools)]:
             try:
                 adb('shell','am','force-stop',package)
-                adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+                adb('shell','input','keyevent','KEYCODE_HOME')
+                adb('shell','am','start','-W','-f','0x10008000','-n',package+'/com.jarvis.ultra.MainActivity')
+                wait(lambda ns:'Bilgisayarım' in texts(ns))
                 run()
             except Exception as error:
                 errors.append(name)
@@ -422,6 +441,13 @@ try:
     adb('shell','svc','data','enable')
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     web_flow()
+except Exception:
+    try:
+        capture('failure')
+        print('Visible packages',sorted(set(n['package'] for n in ui(True))),flush=True)
+    except Exception:
+        pass
+    raise
 finally:
     print(adb('logcat','-d','-s','JarvisTranslation:W')[-3500:])
     print(adb('logcat','-b','crash','-d')[-3000:])
