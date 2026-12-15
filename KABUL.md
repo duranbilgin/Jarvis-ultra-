@@ -147,6 +147,13 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 
 - İkincil monitör seçimi, dokunmatik yüzey hassasiyeti ve akış sırasında telefonun metin tanıması gerçek cihaz çiftinde denenmeli.
 - Bildirim aktarımının önizleme ve iptal davranışı, QR etiketinin yalnız kayıt izni açıkken sonuç vermesi ve kamera durdurma davranışı kontrol edilmeli.
-- Kamera sınıflandırması ve çevirisi model tahminidir. Dil paketinin ilk kurulumu, Google Play Hizmetleri, üreticiye özgü kamera yönü ve ses desteği gerçek telefon gerektirir.
-- Sağlayıcı hesapları, Home Assistant, canlı hava ve harita sonuçları ile donanım sensörleri gerçek hizmet veya donanımla doğrulanmadı.
+- Kamera sınıflandırması ve çevirisi model tahminidir. Çeviri modelleri ve QR okuyucu APK içindedir. Kamera yönü, düşük ışık, üreticiye özgü WebView ve ses desteği gerçek telefon gerektirir.
+- Hava, döviz, Türkçe Vikipedi ve haber kaynakları gerçek HTTPS istekleriyle Java ortamında kontrol edildi. Kullanıcının sağlayıcı hesapları, Home Assistant, harita sonuçları ve donanım sensörleri doğrulanmadı.
 - Sanal kamera/mikrofon sürücüsü, bağımsız ikinci ekran, yerleşik sesli video kodeği, konum otomasyonları, imzalı üretim güncellemesi ve sertifikalı belge imzası henüz sağlanmadı.
+
+
+### Android 0.6.2 için ek kontroller
+
+- Android 15 emülatöründe Wi-Fi ve mobil veri kapalıyken İngilizceden Türkçeye çeviri, görseldeki yazının seçilip düzenlenmesi, uygulama içi menü araması ve örnek QR görselindeki adresin onaydan önce gösterilmesi kontrol edildi.
+- Java testleri iki dil yönü için komut çözümlemeyi, Türkçe sorgu başlıklarını, haber akışındaki eski tarihlerin ve beklenmeyen alan adlarının reddini, geçersiz belgeleri ve QR görüntülerini kapsar. Çeviri modelinin iki dil yönündeki örnekleri ayrıca Node.js ile denetlenir.
+- Bu denemeler kullanıcının telefonundaki mikrofon, kamera, kişi kayıtları, HyperOS arka plan yönetimi ve gerçek telefon ile bilgisayar arasındaki ağ performansı hakkında sonuç vermez.

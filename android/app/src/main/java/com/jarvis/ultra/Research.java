@@ -15,7 +15,7 @@ import org.json.JSONObject;
 
 /** One explicitly reviewed lookup. No chat history, credentials or device location. */
 final class Research {
-    enum Kind { TOPIC, WEATHER, RATE }
+    enum Kind { TOPIC, WEATHER, RATE, NEWS }
     interface Fetch { JSONObject get(String address) throws Exception; }
 
     static final class Plan {
@@ -33,12 +33,14 @@ final class Research {
             switch(kind){
                 case WEATHER:return "Open-Meteo";
                 case RATE:return "Frankfurter";
+                case NEWS:return "TRT Haber ve NTV";
                 default:return "Türkçe Vikipedi";
             }
         }
         String disclosure(){
             switch(kind){
                 case WEATHER:return "Şehir adı ve şehrin koordinatları Open-Meteo’ya gönderilir. Telefonun konumu kullanılmaz.";
+                case NEWS:return "TRT Haber ve NTV’den bu bölümün başlıkları alınır. Yazdığın metin ve sohbetin gönderilmez.";
                 case RATE:return "Frankfurter’a yalnızca "+term+" ve TRY kodları gönderilir. Tutar cihazında hesaplanır.";
                 default:return "Yalnızca bu başlık Türkçe Vikipedi’ye gönderilir. Sohbetin ve fotoğrafların cihazında kalır.";
             }
@@ -83,6 +85,8 @@ final class Research {
         String value=raw.trim().replaceAll("\\s+"," ").replaceFirst("[.?!]+$","").trim();
         if(value.isEmpty()||value.length()>180)throw new IllegalArgumentException("1–180 karakterlik bir konu, şehir veya kur sorusu yaz.");
         String normalized=fold(value);
+        String section=Headlines.category(normalized);
+        if(section!=null)return new Plan(Kind.NEWS,section,false,null);
         Matcher rate=RATE.matcher(normalized);
         if(rate.matches()){
             String code;
@@ -121,7 +125,10 @@ final class Research {
         HttpsURLConnection c=active;
         if(c!=null)new Thread(c::disconnect).start();
     }
-    JSONObject fetch(String address)throws Exception {
+    private Headlines.Report headlines;
+    Headlines.Report headlines(){return headlines;}
+    JSONObject fetch(String address)throws Exception {return new JSONObject(request(address,"application/json"));}
+    private String request(String address,String accept)throws Exception {
         HttpsURLConnection c=(HttpsURLConnection)new URL(address).openConnection();
         active=c;
         try{
@@ -130,13 +137,21 @@ final class Research {
             c.setConnectTimeout(6500);
             c.setReadTimeout(9000);
             c.setRequestProperty("User-Agent","JarvisUltra/0.6 (https://github.com/duranbilgin/Jarvis-ultra-)");
-            c.setRequestProperty("Accept","application/json");
+            c.setRequestProperty("Accept",accept);
             if(c.getResponseCode()!=200)throw new IOException();
-            return new JSONObject(People.read(c.getInputStream()));
+            return People.read(c.getInputStream());
         }finally{active=null;c.disconnect();}
     }
-    String lookup(Plan plan)throws Exception {return lookup(plan,this::fetch);}
+    String lookup(Plan plan)throws Exception {
+        if(plan.kind==Kind.NEWS){
+            headlines=Headlines.collect(plan.term,java.time.Instant.now(),
+                url->request(url,"application/rss+xml, application/atom+xml, application/xml, text/xml"));
+            return headlines==null?null:headlines.display;
+        }
+        return lookup(plan,this::fetch);
+    }
     static String lookup(Plan plan,Fetch fetch)throws Exception {
+        if(plan.kind==Kind.NEWS)throw new IllegalArgumentException();
         if(plan.kind==Kind.WEATHER)return Forecast.current(plan.term,fetch);
         if(plan.kind==Kind.RATE){
             JSONObject data=fetch.get("https://api.frankfurter.dev/v1/latest?base="+plan.term+"&symbols=TRY");

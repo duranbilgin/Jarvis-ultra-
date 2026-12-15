@@ -24,3 +24,8 @@ Referans kurlar işlem ücreti ve banka makasını içermez.
 
 Harita • Natural Earth, kamu malı
 https://www.naturalearthdata.com/
+
+Haber başlıkları ve bağlantılar
+TRT Haber • https://www.trthaber.com/
+NTV • https://www.ntv.com.tr/
+Başlıklar kaynak yayına aittir. Özetler telefondaki model tarafından üretilir.

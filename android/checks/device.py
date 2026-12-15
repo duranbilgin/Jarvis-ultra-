@@ -264,6 +264,41 @@ def attachment_test(kind):
     print('Offline '+kind+' attachment preview and cancellation OK',flush=True)
 
 
+def web_flow():
+    # Only public, synthetic subjects. Never use a real provider account in CI.
+    click('Yapay zekâ')
+    click('İnternet')
+    click('Güncel haberler')
+    click('Teknoloji')
+    ns=wait(lambda ns:'TRT Haber ve NTV' in texts(ns) and 'Ara' in texts(ns))
+    assert 'Teknoloji' in texts(ns)
+    capture('assistant-news')
+    click('Ara')
+    ns=wait(lambda ns:'Yeniden ara' in texts(ns) or 'Kaynaklar' in texts(ns),55)
+    if 'Kaynaklar' in texts(ns):
+        assert 'Türkiye saati' in texts(ns)
+        click('Kaynaklar')
+        ns=wait(lambda ns:'Bağlantıyı kopyala' in texts(ns))
+        assert 'https://www.ntv.com.tr/' in texts(ns) or 'https://www.trthaber.com/' in texts(ns)
+        print('Android online headlines with verified source URLs OK',flush=True)
+        click('Geri')
+    else:
+        assert 'ulaşılamadı' in texts(ns) or 'yayımlanmış' in texts(ns)
+        print('Android headlines unavailable, retry UI OK',flush=True)
+    send('arastir fotosentez')
+    wait(lambda ns:'Türkçe Vikipedi' in texts(ns) and 'Sorguyu düzenle' in texts(ns))
+    click('Ara')
+    ns=wait(lambda ns:'Kaynağa sor' in texts(ns) or 'Yeniden ara' in texts(ns),55)
+    if 'Kaynağa sor' in texts(ns):
+        assert 'tr.wikipedia.org/?curid=' in texts(ns)
+        click('Kaynağa sor')
+        wait(lambda ns:'Telefonda yanıtla' in texts(ns))
+        print('Android online article with local follow-up OK',flush=True)
+    else:
+        assert 'Telefonda sor' in texts(ns)
+        print('Android article unavailable, local fallback UI OK',flush=True)
+
+
 def workspace():
     click('Yapay zekâ')
     ns=wait(lambda ns:'Metin özetle' in texts(ns))
@@ -382,6 +417,11 @@ try:
     click('Sorguyu düzenle')
     wait(lambda ns:any(n['class']=='android.widget.EditText' and n['text']=='bana uzayi anlat' for n in ns))
     print('Reviewed Turkish web query and editing OK',flush=True)
+    adb('shell','am','force-stop',package)
+    adb('shell','svc','wifi','enable')
+    adb('shell','svc','data','enable')
+    adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    web_flow()
 finally:
     print(adb('logcat','-d','-s','JarvisTranslation:W')[-3500:])
     print(adb('logcat','-b','crash','-d')[-3000:])

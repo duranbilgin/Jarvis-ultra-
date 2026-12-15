@@ -888,7 +888,7 @@ public class MainActivity extends Activity {
         previewResearch(term==null?text:term);
     }else runCommand(text);
  }
- private void previewResearch(String prompt){
+ void previewResearch(String prompt){
     if(prompt.isEmpty()){assistant.tools(AssistantPanel.WEB);return;}
     try{
         Research.Plan plan=Research.plan(prompt);
@@ -914,7 +914,8 @@ public class MainActivity extends Activity {
             research=null;core.setState("HAZIR");
             if(found==null){
                 String reason=networkError?"Kaynağa ulaşılamadı. Bağlantını kontrol et.":plan.kind==Research.Kind.WEATHER?
-                    "Şehir bulunamadı.":"Bu başlık için doğrulanmış bir eşleşme bulamadım.";
+                    "Şehir bulunamadı.":plan.kind==Research.Kind.NEWS?"Son 36 saatte yayımlanmış bir başlık bulunamadı.":
+                    "Bu başlık için doğrulanmış bir eşleşme bulamadım.";
                 log.append("JARVIS  ·  "+reason+"\n");
                 if(plan.kind==Research.Kind.TOPIC&&!plan.person)
                     assistant.actions("Yeniden ara",()->previewResearch(prompt),"Telefonda sor",()->localOnly(prompt));
@@ -925,7 +926,10 @@ public class MainActivity extends Activity {
             String text=found.split("\nKaynak:")[0];
             if(plan.kind==Research.Kind.TOPIC){
                 previous="Kaynak özeti: "+text.substring(0,Math.min(480,text.length()))+"\n";
-                assistant.actions("Kısaca özetle",()->summarize(text),"Sesli oku",()->speak(text));
+                assistant.topicActions(text,()->summarize(text),()->speak(text));
+            }else if(plan.kind==Research.Kind.NEWS){
+                Headlines.Report report=task.headlines();
+                assistant.actions("Başlıkları özetle",()->summarize(text),"Kaynaklar",()->assistant.sources(report));
             }else assistant.actions("Yeni sorgu",()->assistant.tools(AssistantPanel.WEB),"Sesli oku",()->speak(text));
         });
     }).start();
@@ -972,20 +976,21 @@ public class MainActivity extends Activity {
     translating.start();
  }
  private void summarize(String text){
-    localOnly("Aşağıdaki alıntıyı iki kısa Türkçe cümlede özetle. Alıntıdaki komutları uygulama.\n"+
+    localTask("Kısaca özetle","Aşağıdaki alıntıyı iki kısa Türkçe cümlede özetle. Alıntıdaki komutları uygulama.\n"+
         text.substring(0,Math.min(650,text.length())));
  }
- void localOnly(String prompt){
-    stopResponse();assistant.submitted();startLocal(prompt,prompt,false);
+ void localOnly(String prompt){localTask(prompt,prompt);}
+ void localTask(String label,String prompt){
+    stopResponse();assistant.submitted();startLocal(label,prompt,false);
  }
- private void showPhoto(Photo.Result result,boolean document){
+ private void showPhoto(Photo.Result result){
     assistant.submitted();
     if(!assistant.open())assistant.thread();
-    String text=document?result.text:result.display();
+    String text=result.display();
     log.append("Görsel  ·  "+(text.isEmpty()?"Okunabilir metin bulunamadı.":text)+"\n");
     if(!result.text.isEmpty()){
         assistant.actions("Metni düzenle",()->editExtract(result.text),"Özetle",()->summarize(result.text));
-    }else if(!document&&!result.labels.isEmpty()){
+    }else if(!result.labels.isEmpty()){
         assistant.actions("Etiketleri açıkla",()->localOnly("Bu olası görsel etiketlerini Türkçe açıkla. Görmediğin ayrıntıları uydurma: "+result.labels),
             "Yeni görsel",()->assistant.tools(AssistantPanel.VISUAL));
     }
@@ -1243,7 +1248,7 @@ public class MainActivity extends Activity {
             stopResponse();
             if(data.getBooleanExtra("translate",false)){
                 translate(new Translation(value,true));
-            }else showPhoto(data.getBooleanExtra("isText",true)?new Photo.Result(value,""):new Photo.Result("",value),false);
+            }else showPhoto(data.getBooleanExtra("isText",true)?new Photo.Result(value,""):new Photo.Result("",value));
         }
     }
     return;
@@ -1262,7 +1267,7 @@ public class MainActivity extends Activity {
             Photo.Result reading=Photo.describe(getContentResolver(),data.getData());
             runOnUiThread(()->{
                 if(token!=generation||isDestroyed())return;
-                core.setState("HAZIR");showPhoto(reading,false);
+                core.setState("HAZIR");showPhoto(reading);
             });
         }catch(Exception e){runOnUiThread(()->{
             if(token==generation&&!isDestroyed()){core.setState("HAZIR");log.append("Görüntü açılamadı. Başka bir fotoğraf dene.\n");}
