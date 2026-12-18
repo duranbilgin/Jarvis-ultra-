@@ -364,34 +364,19 @@ try:
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns))
-    if not release and os.getenv('JARVIS_TOOLS_ONLY')=='1':
-        errors=[]
-        capture('dashboard')
-        for name,run in [('workspace',workspace),('txt',lambda:attachment_test('txt')),
-                         ('docx',lambda:attachment_test('docx')),('pdf',lambda:attachment_test('pdf')),
-                         ('phone',phone_tools)]:
-            try:
-                adb('shell','am','force-stop',package)
-                adb('shell','input','keyevent','KEYCODE_HOME')
-                adb('shell','am','start','-W','-f','0x10008000','-n',package+'/com.jarvis.ultra.MainActivity')
-                wait(lambda ns:'Bilgisayarım' in texts(ns))
-                run()
-            except Exception as error:
-                errors.append(name)
-                print('Failed '+name,repr(error),flush=True)
-                try:
-                    capture('failure-'+name)
-                except Exception:
-                    pass
-        if errors:
-            raise AssertionError(errors)
-        raise SystemExit(0)
-    check_core()
+    # Use the same path on the tools-only build and the packaged release.
+    # Each check returns home. Restarting the emulator app between file types
+    # needlessly races DocumentsUI and sometimes hangs ActivityManager's -W.
+    tools_only=not release and os.getenv('JARVIS_TOOLS_ONLY')=='1'
+    if not tools_only:
+        check_core()
     capture('dashboard')
     phone_tools()
     workspace()
-    attachment_test('docx')
-    attachment_test('pdf')
+    for kind in ('txt','docx','pdf'):
+        attachment_test(kind)
+    if tools_only:
+        raise SystemExit(0)
     adb('shell','am','force-stop',package)
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns))
