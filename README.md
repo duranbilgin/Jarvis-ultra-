@@ -6,7 +6,7 @@ Geliştirme dalı. Şartnamedeki nihai kabul henüz sağlanmadı. [117 bölümü
 
 ## Kurulum
 
-[Android ve Windows 0.6.2 kurulumu, güncelleme ve veri taşıma](YAYIN.md)
+[Android ve Windows 0.6.2 kurulumu, güncelleme ve veri taşıma](YAYIN.md) · [Paket doğrulama raporu ve SHA-256 değerleri](releases/0.6.2/README.md)
 
 Normal push derlemeleri geliştirici kontrolleri içindir. Manuel yayın sürecinde imzalanmış Android paketi Jarvis-Android-Release, Windows yükleyicisi Jarvis-Installer, taşınabilir Windows paketi Jarvis-Windows adını taşır. Windows dosyalarında yayıncı imzası yok. Kurumsal cihazlarda yalnızca kurum onayıyla kullanın.
 

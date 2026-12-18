@@ -1,6 +1,6 @@
 # JARVIS Ultra • Android ve Windows 0.6.2
 
-Android paketi için **Jarvis-Ultra-0.6.2.apk**, Windows kullanıcı kurulumu için **Jarvis-Ultra-0.6.2.msi** kullanılır. ZIP içindeki kurulum dosyasını önce çıkartın. Kaynak kodu ZIP dosyasını veya Android-signing-input dosyasını kurmaya çalışmayın.
+Android paketi için **Jarvis-Ultra-0.6.2.apk**, Windows kullanıcı kurulumu için **Jarvis-Ultra-0.6.2.msi** kullanılır. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. Kaynak kodu ZIP dosyasını veya Android-signing-input dosyasını kurmaya çalışmayın.
 
 ## Android
 

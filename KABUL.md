@@ -2,7 +2,7 @@
 
 Kısmi işareti ilgili kaynak kodunun bulunduğunu gösterir. Açık maddeler uygulanmamış veya doğrulanmamıştır. Hiçbir bölüm gerçek cihaz kabulünden geçmedi.
 
-Otomatik kapsam Windows komutları, tanılama, taklit model yanıtı, dört belge biçimi, oturum doğrulama, tekrar önleme, süre aşımı ve örnek arıza kayıtlarıdır. Arıza testi DPAPI yerine test nesnesi kullanır.
+[0.6.2 doğrulama raporu](releases/0.6.2/README.md) Android emülatörü, Windows kurulumu ve iki platformun iletişim sonuçlarını içerir. Paketli uygulamalarda gerçek yerel modelle sohbet ve çeviri denendi. Bazı birim testleri servisleri taklit eder. Arıza testi DPAPI yerine test nesnesi kullanır.
 
 Cihaz testi için iki uçta işletim sistemi, cihaz modeli, uygulama sürümü, izinler ve gözlenen sonucu kaydedin. README eşleştirme adımlarını uygulayın. Word dosyalarının SHA-256 değerlerini karşılaştırın. Ayar isteğini önce reddedip sonra onaylayın. Bağlantıyı kesin, iki cihazda saati sorun, eski kodu tekrar deneyin. Beklenen sonuç yerel komutların çalışması ve eski kodun reddedilmesidir. Yeni oturumda aynı içeriğin yeni görev olarak kaydedilebildiğini dikkate alın.
 
