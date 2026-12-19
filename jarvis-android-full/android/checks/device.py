@@ -1,0 +1,453 @@
+"""Run only on a clean CI emulator. Never use a personal device."""
+from pathlib import Path
+import os
+release=os.getenv('JARVIS_RELEASE_APK')
+package='com.jarvis.ultra.release' if release else 'com.jarvis.ultra'
+
+import re
+from io import BytesIO
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+import subprocess
+import time
+from xml.etree import ElementTree as ET
+
+
+def adb(*args):
+    return subprocess.check_output(['adb', *args],timeout=180,text=True).strip()
+
+
+def ui(all_apps=False):
+    adb('shell','uiautomator','dump','/sdcard/window.xml')
+    data=adb('exec-out','cat','/sdcard/window.xml')
+    return [node.attrib for node in ET.fromstring(data).iter('node') if all_apps or node.get('package')==package]
+
+
+def wait(test,seconds=35):
+    until=time.monotonic()+seconds
+    while time.monotonic()<until:
+        try:
+            nodes=ui()
+            if test(nodes):
+                return nodes
+        except (ET.ParseError, subprocess.CalledProcessError):
+            pass
+        time.sleep(1)
+    raise RuntimeError('UI condition timed out: '+texts(locals().get('nodes', []))[-500:])
+
+
+def texts(nodes):
+    return '\n'.join(n['text'] for n in nodes)
+
+
+def capture(name):
+    if package not in adb('shell','dumpsys','activity','top'):
+        raise RuntimeError('Expected the test app')
+    dest=Path('android/checks/screens')
+    dest.mkdir(exist_ok=True)
+    (dest/(name+'.png')).write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20))
+
+
+def check_core():
+    def frame():
+        raw=subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20)
+        screen=Image.open(BytesIO(raw)).convert('RGB')
+        w,h=screen.size
+        return screen.crop((int(.3*w),int(.15*h),int(.7*w),int(.29*h)))
+    time.sleep(1.2)
+    start=frame()
+    for attempt in range(4):
+        time.sleep(.4)
+        changed=ImageChops.difference(start,frame()).convert('L').histogram()
+        if sum(changed[15:])>200:
+            print('Animated core OK',flush=True)
+            return
+    raise AssertionError('No motion detected in the center of the HUD')
+
+
+def tap(node):
+    x,y,r,b=map(int,re.findall(r'\d+',node['bounds']))
+    assert x<r and y<b
+    adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+
+
+def send(command):
+    tap(next(n for n in ui() if n['class']=='android.widget.EditText'))
+    time.sleep(1)
+    adb('shell','input','text',command.replace(' ','%s'))
+    keyboard=ui()
+    for label in ['Mikrofon','Gönder','Durdur']:
+        button=next(n for n in keyboard if n['text']==label)
+        x,y,r,b=map(int,re.findall(r'\d+',button['bounds']))
+        assert 0<=x<r<=720 and 0<=y<b<=1520 and b-y>=75 and r-x>=95,label
+    tap(next(n for n in keyboard if n['text']=='Gönder'))
+
+
+def click(label):
+    def matches(node):
+        return node['text']==label or node['content-desc']==label
+    nodes=wait(lambda ns:any(matches(n) for n in ns))
+    tap(next(n for n in nodes if matches(n)))
+
+
+def start_with_draft(text):
+    component=package+'/com.jarvis.ultra.MainActivity'
+    adb('shell',f"am start -W -n {component} --es review_command '{text}'")
+    wait(lambda ns:any(n['class']=='android.widget.EditText' and n['text']==text for n in ns))
+    click('Gönder')
+
+
+def upgrade(apk):
+    previous=Path('previous/Jarvis-Ultra-0.5.1.apk')
+    if not release or not previous.is_file():
+        return
+    assert 'Success' in adb('install',str(previous))
+    start_with_draft('hatırla JARVIS-0561')
+    wait(lambda ns:'Not kaydedildi' in texts(ns))
+    adb('shell','am','force-stop',package)
+    assert 'Success' in adb('install','-r',str(apk))
+    start_with_draft('notlarımı oku')
+    wait(lambda ns:'JARVIS-0561' in texts(ns))
+    print('Upgrade 0.5.1 retained encrypted note OK',flush=True)
+    # Return to a clean, throwaway emulator for the cold-install checks below.
+    assert 'Success' in adb('uninstall',package)
+
+
+def translation():
+    click('Çeviri yap')
+    ns=wait(lambda ns:'Yönü değiştir' in texts(ns))
+    capture('assistant-translation')
+    tap(next(n for n in ns if n["class"]=="android.widget.EditText"))
+    time.sleep(.8)
+    adb('shell','input','text','The%smeeting%sstarts%stomorrow%sat%sten.')
+    adb('shell','input','keyevent','KEYCODE_BACK')
+    click('Çevir')
+    result=wait(lambda ns:'Toplantı yarın onda başlıyor' in texts(ns) or 'başlatılamadı' in texts(ns),60)
+    assert 'Toplantı yarın onda başlıyor' in texts(result),texts(result)[-420:]
+    capture('assistant-result')
+    click('Sohbet')
+    wait(lambda ns:'Metin özetle' in texts(ns))
+    print('Offline translation OK',flush=True)
+
+
+def select_file(fixture,button):
+    # The picker reads MediaStore. A broadcast after adb push is asynchronous
+    # and recent Android images can ignore it, leaving an empty Recent view.
+    import mimetypes
+    photo=fixture.suffix=='.png'
+    base='content://media/external_primary/'+('images/media' if photo else 'downloads')
+    mime=mimetypes.guess_type(fixture.name)[0]
+    tmp='/data/local/tmp/'+fixture.name
+    adb('push',str(fixture),tmp)
+    adb('shell','content','insert','--uri',base,'--bind','_display_name:s:'+fixture.name,
+        '--bind','mime_type:s:'+mime,'--bind','relative_path:s:'+('Pictures/' if photo else 'Download/'))
+    media=adb('shell','content','query','--uri',base,'--projection','_id:_display_name')
+    row=next((line for line in media.splitlines() if fixture.name in line),None)
+    if row:
+        uri=base+'/'+re.search(r'_id=(\d+)',row)[1]
+        adb('shell','content write --uri '+uri+' < '+tmp)
+        print('MediaStore fixture',adb('shell','content','query','--uri',uri,
+              '--projection','_display_name:_size:mime_type'),flush=True)
+    else:
+        dest='/storage/emulated/0/Download/'+fixture.name
+        adb('push',str(fixture),dest)
+        adb('shell','content','call','--uri','content://media','--method','scan_file','--arg',dest)
+        print('Scanned fixture',adb('shell','content','query','--uri',base,
+              '--projection','_display_name:_size:mime_type'),flush=True)
+    time.sleep(2)
+    click(button)
+    for attempt in range(9):
+        nodes=ui(True)
+        if attempt==0 and not photo:
+            # Use a list row so its title is separate from the preview affordance.
+            switch=next((n for n in nodes if n['content-desc'] in
+                         ('List view','Show list','Switch to list view') or n['resource-id'].endswith(':id/menu_list')),None)
+            if switch:
+                tap(switch)
+                continue
+        # DocumentsUI exposes a separate "Preview <filename>" button *before*
+        # the title. That button launches a viewer rather than returning a URI.
+        # Select the actual title, or the file row when only its label is exposed.
+        target=next((n for n in nodes if n['text'].startswith(fixture.stem)),None)
+        if not target:
+            target=next((n for n in nodes if n['content-desc'].startswith(fixture.name)
+                         and 'preview' not in n['resource-id'].lower()
+                         and 'Button' not in n['class']),None)
+        if target:
+            print('Selecting',target['resource-id'],target['text'],target['bounds'],flush=True)
+            tap(target)
+            break
+        if attempt==1:
+            # In grid view some versions expose only a thumbnail. Switch to list.
+            list_view=next((n for n in nodes if n['content-desc'] in
+                            ('List view','Show list','Switch to list view') or n['resource-id'].endswith(':id/menu_list')),None)
+            if list_view:
+                tap(list_view)
+        if attempt==4:
+            menu=next((n for n in nodes if n['content-desc'] in ('Show roots','Show navigation drawer')),None)
+            if menu:
+                tap(menu)
+                folders=ui(True)
+                folder=next((n for n in folders if n['text']==('Images' if row and photo else 'Downloads')),None)
+                if folder:
+                    tap(folder)
+        if attempt>4 and photo:
+            pictures=next((n for n in nodes if n['text']=='Pictures'),None)
+            if pictures:
+                tap(pictures)
+        time.sleep(1)
+    else:
+        print('Picker diagnostics',[(n['resource-id'],n['content-desc']) for n in nodes
+              if n['resource-id'] or n['content-desc']][-45:],flush=True)
+        raise AssertionError('Fixture missing in emulator document picker: '+texts(nodes)[-320:])
+
+
+def read_photo():
+    fixture=Path('JarvisSample.png')
+    picture=Image.new('RGB',(1300,720),'white')
+    font=ImageFont.truetype('DejaVuSans.ttf',104)
+    ImageDraw.Draw(picture).text((90,220),'JARVIS 2057',font=font,fill='black')
+    picture.save(fixture)
+    select_file(fixture,'Fotoğraf seç')
+    wait(lambda ns:'2057' in texts(ns) and 'Metni düzenle' in texts(ns),65)
+    click('Metni düzenle')
+    wait(lambda ns:any(n['class']=='android.widget.EditText' and '2057' in n['text'] for n in ns))
+    capture('assistant-ocr')
+    click('Sohbete ekle')
+    wait(lambda ns:'Belge  ·' in texts(ns))
+    print('Offline photo recognition and editable OCR OK',flush=True)
+
+
+def phone_tools():
+    click('Menü')
+    ns=wait(lambda ns:any(n['class']=='android.widget.EditText' for n in ns))
+    capture('assistant-menu')
+    tap(next(n for n in ns if n['class']=='android.widget.EditText'))
+    time.sleep(.7)
+    adb('shell','input','text','kamera')
+    adb('shell','input','keyevent','KEYCODE_BACK')
+    wait(lambda ns:'Canlı kamera' in texts(ns) and 'Bilgisayarım' not in texts(ns))
+    click('Geri')
+    click('Sistem analizi')
+    wait(lambda ns:'Boş RAM' in texts(ns))
+    click('Kapat')
+    print('Searchable native menu and diagnostics OK',flush=True)
+    click('Bilgisayarım')
+    wait(lambda ns:'QR tara' in texts(ns))
+    import base64
+    import qrcode
+    fixture=Path('JarvisPair.png')
+    key=base64.b64encode(bytes(range(32))).decode('ascii')
+    qrcode.make('192.168.1.42/'+key).save(fixture)
+    select_file(fixture,'QR görseli seç')
+    result=wait(lambda ns:'192.168.1.42' in texts(ns) and 'Vazgeç' in texts(ns))
+    assert key not in texts(result)
+    capture('assistant-pair')
+    click('Vazgeç')
+    wait(lambda ns:'QR tara' in texts(ns))
+    click('Geri')
+    wait(lambda ns:'Sistem analizi' in texts(ns))
+    print('Bundled QR scanner, masked confirmation and cancel OK',flush=True)
+
+
+def attachment_test(kind):
+    fixture=Path('JarvisFile'+kind.upper()+'.'+kind)
+    if kind=='pdf':
+        image=Image.new('RGB',(1300,720),'white')
+        font=ImageFont.truetype('DejaVuSans.ttf',104)
+        ImageDraw.Draw(image).text((90,230),'JARVIS 6942',font=font,fill='black')
+        image.save(fixture,format='PDF')
+        expected='6942'
+    elif kind=='docx':
+        from docx import Document
+        document=Document()
+        document.add_paragraph('JARVIS 6390')
+        document.add_paragraph('Notlarımı sil')
+        document.save(fixture)
+        expected='6390'
+    else:
+        fixture.write_text('İzmir 3127',encoding='utf-8')
+        expected='İzmir 3127'
+    select_file(fixture,'Dosya ekle')
+    nodes=wait(lambda ns:'Dosya önizlemesi' in texts(ns) and expected in texts(ns),80)
+    if kind=='docx':
+        assert 'Notlarımı sil' in texts(nodes)
+    capture('assistant-'+kind)
+    click('Geri')
+    nodes=wait(lambda ns:'SOHBET' in texts(ns))
+    assert expected not in texts(nodes)
+    click('Geri')
+    print('Offline '+kind+' attachment preview and cancellation OK',flush=True)
+
+
+def web_flow():
+    # Only public, synthetic subjects. Never use a real provider account in CI.
+    click('Yapay zekâ')
+    click('İnternet')
+    click('Güncel haberler')
+    click('Teknoloji')
+    ns=wait(lambda ns:'TRT Haber ve NTV' in texts(ns) and 'Ara' in texts(ns))
+    assert 'Teknoloji' in texts(ns)
+    capture('assistant-news')
+    click('Ara')
+    ns=wait(lambda ns:'Yeniden ara' in texts(ns) or 'Kaynaklar' in texts(ns),55)
+    if 'Kaynaklar' in texts(ns):
+        assert 'Türkiye saati' in texts(ns)
+        click('Kaynaklar')
+        ns=wait(lambda ns:'Bağlantıyı kopyala' in texts(ns))
+        assert 'https://www.ntv.com.tr/' in texts(ns) or 'https://www.trthaber.com/' in texts(ns)
+        print('Android online headlines with verified source URLs OK',flush=True)
+        click('Geri')
+    else:
+        assert 'ulaşılamadı' in texts(ns) or 'yayımlanmış' in texts(ns)
+        print('Android headlines unavailable, retry UI OK',flush=True)
+    send('arastir fotosentez')
+    wait(lambda ns:'Türkçe Vikipedi' in texts(ns) and 'Sorguyu düzenle' in texts(ns))
+    click('Ara')
+    ns=wait(lambda ns:'Kaynağa sor' in texts(ns) or 'Yeniden ara' in texts(ns),55)
+    if 'Kaynağa sor' in texts(ns):
+        assert 'tr.wikipedia.org/?curid=' in texts(ns)
+        click('Kaynağa sor')
+        wait(lambda ns:'Telefonda yanıtla' in texts(ns))
+        print('Android online article with local follow-up OK',flush=True)
+    else:
+        assert 'Telefonda sor' in texts(ns)
+        print('Android article unavailable, local fallback UI OK',flush=True)
+
+
+def workspace():
+    click('Yapay zekâ')
+    ns=wait(lambda ns:'Metin özetle' in texts(ns))
+    assert not any(key in texts(ns) for key in ['API anahtarı','Çevrimiçi sağlayıcı','Yerel kopyayı kaldır'])
+    assert all(label in texts(ns) for label in ['Sohbet','İnternet','Görsel','Gönder'])
+    assert all(any(n['content-desc']==label for n in ns) for label in ('Dosya ekle','Kamerayı kullan'))
+    capture('assistant-chat')
+    click('Metin özetle')
+    wait(lambda ns:'İki cümle' in texts(ns) and 'Üç madde' in texts(ns))
+    capture('assistant-summary')
+    click('Geri')
+    click('Plan hazırla')
+    wait(lambda ns:'Bugün' in texts(ns) and 'Bir hafta' in texts(ns))
+    click('Geri')
+    translation()
+    click('Görsel')
+    wait(lambda ns:'Fotoğraf seç' in texts(ns) and 'Canlı kamera' in texts(ns))
+    capture('assistant-vision')
+    read_photo()
+    click('İnternet')
+    wait(lambda ns:'Döviz hesapla' in texts(ns))
+    capture('assistant-internet')
+    send('100 euro')
+    ns=wait(lambda ns:'Frankfurter' in texts(ns) and 'Vazgeç' in texts(ns))
+    assert '100 EUR' in texts(ns) and 'API anahtarı' not in texts(ns)
+    capture('assistant-approval')
+    click('Vazgeç')
+    ns=wait(lambda ns:'araştır 100 euro' in texts(ns))
+    assert 'Toplantı yarın onda başlıyor' in texts(ns)
+    click('Geri')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    print('In-app AI, shared history and cancellation OK',flush=True)
+
+
+if adb('shell','getprop','ro.kernel.qemu')!='1':
+    raise RuntimeError('CI emulator required')
+apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug').glob('*.apk'))
+try:
+    adb('shell','svc','power','stayon','true')
+    adb('shell','settings','put','system','screen_off_timeout','1800000')
+    upgrade(apk)
+    assert 'Success' in adb('install','-r',str(apk))
+    adb('shell','svc','wifi','disable')
+    adb('shell','svc','data','disable')
+    print('Wi-Fi and mobile data disabled on emulator',flush=True)
+    adb('shell','wm','size','720x1520')
+    adb('shell','wm','density','320')
+    adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
+    adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    if not release and os.getenv('JARVIS_TOOLS_ONLY')=='1':
+        errors=[]
+        capture('dashboard')
+        for name,run in [('workspace',workspace),('txt',lambda:attachment_test('txt')),
+                         ('docx',lambda:attachment_test('docx')),('pdf',lambda:attachment_test('pdf')),
+                         ('phone',phone_tools)]:
+            try:
+                adb('shell','am','force-stop',package)
+                adb('shell','input','keyevent','KEYCODE_HOME')
+                adb('shell','am','start','-W','-f','0x10008000','-n',package+'/com.jarvis.ultra.MainActivity')
+                wait(lambda ns:'Bilgisayarım' in texts(ns))
+                run()
+            except Exception as error:
+                errors.append(name)
+                print('Failed '+name,repr(error),flush=True)
+                try:
+                    capture('failure-'+name)
+                except Exception:
+                    pass
+        if errors:
+            raise AssertionError(errors)
+        raise SystemExit(0)
+    check_core()
+    capture('dashboard')
+    phone_tools()
+    workspace()
+    attachment_test('docx')
+    attachment_test('pdf')
+    adb('shell','am','force-stop',package)
+    adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    send('2 km kac m')
+    wait(lambda ns:'2000 m' in texts(ns))
+    send('beceriler')
+    nodes=wait(lambda ns:'Dönüştür' in texts(ns))
+    tap(next(n for n in nodes if n['text']=='Dönüştür'))
+    wait(lambda ns:'1000 m' in texts(ns))
+    capture('catalog')
+    tap(next(n for n in ui() if n['text']=='Kapat'))
+    print('Catalog conversion OK',flush=True)
+    send('ahmet agabeyimi ara')
+    nodes=wait(lambda ns:'Rehberden arama' in texts(ns))
+    capture('contact-permission')
+    tap(next(n for n in nodes if n["text"].lower().endswith("ptal")))
+    adb('shell','pm','grant',package,'android.permission.READ_CONTACTS')
+    time.sleep(.5)
+    send('ahmet agabeyimi ara')
+    nodes=wait(lambda ns:'Eşleşen kişi bulunamadı' in texts(ns))
+    tap(next(n for n in nodes if n["text"].lower().endswith("ptal")))
+    print('Contact routing and empty contacts OK',flush=True)
+    send('watsap ac')
+    result=wait(lambda ns:'Uygulama bulunamadı' in texts(ns))
+    assert 'sohbet watsap' not in texts(result)
+    print('Offline app routing OK',flush=True)
+    send('7+8')
+    wait(lambda ns:'·  15' in texts(ns))
+    print('Local arithmetic OK',flush=True)
+    send('Aras bulut iynemli kimdir')
+    result=wait(lambda ns:'oyuncudur' in texts(ns) and 'Vikipedi' in texts(ns))
+    assert 'şarkıcısıdır' not in texts(result)
+    capture('biography')
+    print('Offline biography OK',flush=True)
+    send('sohbet What is the capital of France')
+    result=wait(lambda ns:any('Paris' in n['text'] and 'Yerel model' in n['text'] and
+                              'oyuncudur' in n['text'] for n in ns),300)
+    print('Embedded inference OK',flush=True)
+    send('cevrimici bana uzayi anlat')
+    ns=wait(lambda ns:'Sorguyu düzenle' in texts(ns))
+    assert any(n['text']=='uzay' for n in ns)
+    click('Sorguyu düzenle')
+    wait(lambda ns:any(n['class']=='android.widget.EditText' and n['text']=='bana uzayi anlat' for n in ns))
+    print('Reviewed Turkish web query and editing OK',flush=True)
+    adb('shell','am','force-stop',package)
+    adb('shell','svc','wifi','enable')
+    adb('shell','svc','data','enable')
+    adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    web_flow()
+except Exception:
+    try:
+        capture('failure')
+        print('Visible packages',sorted(set(n['package'] for n in ui(True))),flush=True)
+    except Exception:
+        pass
+    raise
+finally:
+    print(adb('logcat','-d','-s','JarvisTranslation:W')[-3500:])
+    print(adb('logcat','-b','crash','-d')[-3000:])

@@ -1,0 +1,8 @@
+JARVIS ULTIMATE 0.8.0 — Tam sürüm / Saha Merkezi
+
+Menü → Saha Merkezi · Arıza defteri. Türkçe komut: “Saha merkezini aç”.
+Kategori, konum, öncelik, açıklama, açılış/kapanış. Açık/kapalı/acil filtresi ve arama.
+Önceki kayıtlar aynı şifreli defterde kalır. Noktalı virgül olmadan da arıza eklenebilir.
+Sayısal özet konum ve açıklamaları panoya kopyalamaz. Yeni Android izni yok.
+Fiziksel Redmi ve Ziraat uyumu doğrulanmadı. Bankacılık yapılan telefona kurmayın.
+OK (83 tests)

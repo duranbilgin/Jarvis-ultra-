@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
+ android:background="@drawable/widget_card" android:orientation="horizontal" android:padding="10dp">
+ <TextView android:id="@+id/openJarvis" android:text="J.A.R.V.I.S." android:textColor="#68F2FF" android:textStyle="bold" android:gravity="center" android:layout_width="0dp" android:layout_weight="1.3" android:layout_height="match_parent"/>
+ <TextView android:id="@+id/openPlan" android:text="Plan" android:gravity="center" android:textColor="#FFFFFF" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"/>
+ <TextView android:id="@+id/openStock" android:text="Stok" android:gravity="center" android:textColor="#FFFFFF" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"/>
+</LinearLayout>

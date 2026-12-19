@@ -1,0 +1,7 @@
+JARVIS ULTIMATE 0.8.1 • Vardiya Devri
+Temel: 0.8.0 Tam-Saha-Test. Mevcut Android izinleri değiştirilmedi.
+Saha Merkezi > Vardiya Devri: açık ve acil işler ile bugün kapatılan kayıtlar.
+Takip bilgileri: sorumlu ekip, sonraki adım, malzeme/servis bekleme, teyit bekleme.
+Yalnızca teyit bekleyen kayıt teyitli kapatılabilir. Eski kapanışlara otomatik teyit eklenmez.
+Önizleme kayıt değiştirmez ve internete göndermez.
+Fiziksel Redmi/HyperOS ve banka uyumu doğrulanmadı.

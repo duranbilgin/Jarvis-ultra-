@@ -1,0 +1,80 @@
+JARVIS ULTIMATE 0.8.0 — Tam sürüm / Saha Merkezi
+
+Menü → Saha Merkezi · Arıza defteri. Türkçe komut: “Saha merkezini aç”.
+Kategori, konum, öncelik, açıklama, açılış/kapanış. Açık/kapalı/acil filtresi ve arama.
+Önceki kayıtlar aynı şifreli defterde kalır. Noktalı virgül olmadan da arıza eklenebilir.
+Sayısal özet konum ve açıklamaları panoya kopyalamaz. Yeni Android izni yok.
+Fiziksel Redmi ve Ziraat uyumu doğrulanmadı. Bankacılık yapılan telefona kurmayın.
+OK (83 tests)
+JARVIS ULTIMATE 0.7.7 — Redmi Test Merkezi
+
+Menü > Redmi Test Merkezi veya “Redmi test merkezi” komutu. Mikrofon: ses sinyalinin yerel ölçümü; konuşma tanıma ayrı. Uyandırma: tanıtılan sözle 45 saniye, yalnızca ekran tamamen kapalıyken algılama; komut çalıştırılmaz. Wi-Fi: onaylı gerçek durum değişimi, geri almak için testi tekrar çalıştır. Arama: yerel rehber eşleşmesi ve numarasız telefon ekranı, gerçek arama yapılmaz. Cihaz testleri kullanıcının Redmi’sinde yapılmalıdır. 77 JVM testi ve APK imza denetimi geçti.
+
+Önceki sürüm notları:
+JARVIS ULTIMATE 0.7.6 — Geçiş düzeltmesi
+
+Ana sekmeler, ayrıntı ekranındaki sekmeler ve komuta menüsü aynı hedefleri kullanır. Eski merkez listesi kaldırıldı. 18 referans görseli değişmedi. APK derlendi, imzası önceki sürümle eşleşti ve 74 JVM testi geçti. Fiziksel Redmi testi yapılmadı.
+
+Önceki sürüm notları:
+JARVIS ULTIMATE 0.7.5 • Sistem güncellemesi ve Kod Stüdyosu
+Güncelleme Merkezi: imzalı APK dosyası seç veya güvendiğin HTTPS sürüm adresini tanımla. Manifest ve APK aynı HTTPS alan adında olmalıdır. Paket, sürüm ve kurulu JARVIS imzası doğrulanır. Uzaktan indirilen APK ek olarak dosya boyutu ve SHA-256 ile eşleştirilir. Son kurulum Android onayıyla yapılır. Otomatik yayın adresi tanımlı değildir. tools/make_update_manifest.py doğrulanmış bir APK için sürüm JSON dosyasını üretir; dosyayı yayınlamaz. Kod Stüdyosu kaynak taslağı üretir; uygulamaya kod enjekte etmez ve taslağı çalıştırmaz. Fiziksel Redmi testi yapılmadı.
+Android belgesi: https://developer.android.com/reference/android/content/pm/PackageManager
+
+JARVIS ULTIMATE 0.7.4 • Yerel öğrenme
+“Komut öğret” veya “Yanıt öğret”. Onaylanan yerel komut eşleşmeleri ve soru-yanıt düzeltmeleri telefonda şifreli saklanır. JARVIS kendi kodunu, izinlerini ve model ağırlıklarını değiştirmez. Fiziksel Redmi testi yapılmadı.
+
+JARVIS ULTIMATE 0.7.3 • Tam ekran sekmeler
+Dikey ekranı doldurmak için görsel panellerin arasındaki bölücüler ek yüksekliğe uyarlanır. Ana grafikler kırpılmaz. Aynı dönüşüm dokunma alanlarında ve kamera katmanında kullanılır. Bağlantı, ses, parlaklık, komut yazma ve ekran analizi seçicileri tam ekran paneldir. Android izin ve işlem onayları ayrı kalır. Hareket azaltma tercihi korunur. Fiziksel Redmi testleri yapılmadı.
+
+JARVIS ULTIMATE 0.7.2 • İlk ekranda izin merkezi
+Bu sürüm ilk açılışta (güncellemeden sonra da bir kez) izin merkezini gösterir. Temel izinleri sırayla ver seçeneği Android onaylarını ayrı ayrı açar. Özel erişimler tek ekranda listelenir; Android’e gidip kullanıcı kendisi açar. Bir izin açıldı diye ilgili özellik, arka plan dinlemesi veya otomatik arama yanıtlama etkinleşmez. Ekran yakalama her seferinde ayrı onay ister; dosya, takvim ve alarm gerektiğinde sistem seçicilerini kullanır. Fiziksel Redmi testi yapılmadı.
+Android belgeleri: https://developer.android.com/training/permissions/requesting ve https://developer.android.com/training/permissions/requesting-special
+
+JARVIS ULTIMATE 0.7.1 • Hareketli enerji katmanları
+Ana ekran, çekirdek sayfası, kartlı menü ve açılıştaki kürelerde dönen ışık, halkalar ve enerji noktaları. Düşük güçte daha az kare, hareket azaltma açıksa sabit görünüm. Animasyonu JARVIS’e “Animasyonları aç” yazarak etkinleştirebilirsin. Android sistem animasyonları kapalıysa JARVIS bunu bildirir. 18 kaynak görsel değişmedi. Redmi’de fiziksel animasyon testi yapılmadı.
+
+JARVIS ULTIMATE 0.7.0 • Hızlı Kontroller ve holografik merkezler
+Ayarlar araması > İlk kurulum ve izinler > JARVIS Hızlı Kontroller. İsteğe bağlı Android erişilebilirlik izni bir kez açılır. Sonrasında Wi-Fi ve desteklenen diğer ağ komutları Android’in Kontrol Merkezi düğmeleriyle denenir; uygulama Ayarlar’ı kendiliğinden açmaz. Sonuç okunmazsa açıkça bildirir. Genel parlaklık ve sessiz mod ayrı izinlere bağlı. Menü kartlı ve tam ekran. 18 özgün görsel korunur. HyperOS fiziksel test yapılmadı.
+Android Wi-Fi API kısıtı: https://developer.android.com/reference/android/net/wifi/WifiManager
+
+JARVIS ULTIMATE 0.6.9 • Yerel iki aşamalı uyandırma
+Ayarlar > Ses ve uyandırma > Uyandırma sözünü tanıt. Aynı ifadeyi 3 kez kaydet. Ayarlardan Mikrofon ve arka plan > Arka planda dinle. Bir saniyeye yakın bekledikten sonra komutu ayrı söyle; hazırlanan taslağı bilgilendirmeden aç ve incele. Arka plan dinleme en fazla 1 saat, mikrofon açıklaması ve durdurma bildirimi korunur. Ham kayıt saklanmaz. Siri özel sistem erişimi, hardware DSP kullanımı, hata oranı veya fiziksel Redmi uyumu iddia edilmez. Türkçe cihaz içi sistem konuşma tanıyıcısı gerekir.
+
+JARVIS ULTIMATE 0.6.8 • Otomatik arama yanıtlama ve sinyale bağlı Reels geçişi
+İki işlev de isteğe bağlıdır. Arama yanıtlama ekran açık ve kilit çözülmüşken normal telefon aramalarıyla sınırlıdır. Reels işlevi gerçek medya sinyali alınamazsa kaydırmaz. Fiziksel cihazda denenmedi.
+Android belgeleri: https://developer.android.com/reference/android/telecom/TelecomManager ve https://developer.android.com/reference/android/media/session/MediaSessionManager
+
+JARVIS ULTIMATE 0.6.7 • 26 maddelik denetim
+0.6.6 görselleri korundu. Güncel denetim ayrı Word dosyasında. APK aynı önizleme paketiyle imzalıdır; kaynak arşivi özel imza anahtarı içermez.
+
+JARVIS ULTIMATE 0.6.6 • Orijinal ekran tasarımları
+18 orijinal görselin piksel verisi kayıpsız olarak uygulamaya alındı. Sabit tasarım katmanı referanstır; canlı saat, pil, izin, konuşma ve kamera alanları kullanıcıya göre değişir. Ayarlar, sistem izinleri ve seçiciler Android’in işlevsel ekranlarıdır. 15–18 numaralar belge niteliğindeki özgün panoları tam oranla gösterir. 0.6.5 doğrudan arama korunur. Fiziksel cihazda denenmedi.
+
+JARVIS ULTIMATE 0.6.5 • Türkçe ve doğrudan arama
+Mikrofona “Ahmet Demir’i ara” de. Rehber ve telefon izninden sonra tek eşleşme doğrudan aranır. Birden fazla eşleşme için listeden seç veya Sesle seç düğmesine basıp sıra numarasını söyle. Gerçek görüşme cihazda denenmedi.
+
+JARVIS ULTIMATE 0.6.4 • Android ARM64 deneme paketi
+Redmi Note 13 Pro 4G / HyperOS hedefi; fiziksel cihaz testi yapılmadı.
+
+Açılış, ana kontrol, canlı enerji çekirdeği, sohbet, telefon kontrolleri,
+telemetri, uygulama yönetimi, kamera ve ekran analizi, hafıza, geliştirme,
+otomasyon, güvenlik, yapay zekâ bağlantıları, ayarlar ve isteğe bağlı yüzen küre
+gerçek Android arayüzüne bağlandı. Palet, alt navigasyon ve durum görünümleri
+aynı tasarım sisteminin parçaları. Konsept görselleri ayrı referanslar olarak kalır.
+
+Ana ekranda eski sohbet bloğu yoktur: küre, son komut/yanıt, klavye, kamera,
+ekran analizi, geçmiş ve büyük mikrofon kontrolü vardır.
+Cihaz telemetrisi ölçülebilen değerleri okur; işlemci kullanımı tahmin edilmez.
+Ekran analizi için kullanıcı ekran görüntüsü seçer; başka uygulamaların
+ekranları izinsiz okunmaz. Yüzen küre Android üstte gösterim izniyle açılır,
+ekran kapanınca veya kilitlenince gizlenir. Reels bitişiyle otomatik geçiş ve
+otomatik güncelleme bu sürümde yoktur. Rutinler uygulamadan elle çalıştırılır.
+Çevrimdışı sohbet modeli, ayarlardan yaklaşık 1,1 GB olarak ayrı indirilir.
+
+Kaynak derleme:
+JDK 17/21, Gradle 8.9, SDK/Build Tools 35, NDK 27.2.12479018, CMake 3.22.1.
+python native/prepare.py --without-model
+python native/prepare_translations.py
+gradle -p android assembleDebug
+Çıktı: android/app/build/outputs/apk/debug/app-debug.apk.
+Kaynak paketi imzalama anahtarı ve model ağırlıkları içermez.

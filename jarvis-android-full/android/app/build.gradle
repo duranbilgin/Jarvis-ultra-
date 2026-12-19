@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+// Only the disposable OCR/translation job may skip the separate llama.cpp build.
+def hasPrebuiltArm = file('src/main/jniLibs/arm64-v8a/libjarvis.so').isFile()
+def toolsOnly = providers.gradleProperty('offlineToolsOnly').getOrElse('false') == 'true'
+def fieldSideBySide = providers.gradleProperty('fieldSideBySide').getOrElse('false') == 'true'
+if (toolsOnly && gradle.startParameter.taskNames != ['assembleDebug']) {
+    throw new GradleException('offlineToolsOnly requires assembleDebug')
+}
+android { namespace 'com.jarvis.ultra'; compileSdk 35; buildToolsVersion '35.0.0'
+ defaultConfig { applicationId 'com.jarvis.ultra'; minSdk 26; targetSdk 35; versionCode 28; versionName '0.8.1-vardiya'
+     ndk { abiFilters 'arm64-v8a' }
+     if (!toolsOnly && !hasPrebuiltArm) {
+         externalNativeBuild { cmake { targets 'jarvis'; arguments '-DCMAKE_BUILD_TYPE=Release', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
+     }
+ }
+}
+android {
+    buildTypes { debug { applicationIdSuffix(fieldSideBySide ? '.saha.preview' : '.preview') }; release { applicationIdSuffix '.release'; debuggable false; jniDebuggable false } }
+    if (!toolsOnly && !hasPrebuiltArm) {
+        ndkVersion "27.2.12479018"
+        externalNativeBuild { cmake { path file('../../native/CMakeLists.txt'); version '3.22.1' } }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ['gguf'] }
+}
+dependencies {
+    implementation "androidx.javascriptengine:javascriptengine:1.0.0"
+    implementation "androidx.activity:activity:1.9.3"
+    implementation "androidx.camera:camera-camera2:1.4.2"
+    implementation "androidx.camera:camera-lifecycle:1.4.2"
+    implementation "androidx.camera:camera-view:1.4.2"
+    implementation "com.google.mlkit:image-labeling:17.0.9"
+    implementation "com.google.zxing:core:3.5.3"
+    implementation "com.google.mlkit:text-recognition:16.0.1"
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

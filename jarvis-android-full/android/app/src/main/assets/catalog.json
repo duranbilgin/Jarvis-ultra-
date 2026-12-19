@@ -1,0 +1,2263 @@
+{
+ "units": {
+  "Uzunluk": {
+   "pm": [
+    1e-12,
+    0
+   ],
+   "nm": [
+    1e-09,
+    0
+   ],
+   "μm": [
+    1e-06,
+    0
+   ],
+   "mm": [
+    0.001,
+    0
+   ],
+   "cm": [
+    0.01,
+    0
+   ],
+   "dm": [
+    0.1,
+    0
+   ],
+   "m": [
+    1,
+    0
+   ],
+   "dam": [
+    10,
+    0
+   ],
+   "hm": [
+    100,
+    0
+   ],
+   "km": [
+    1000,
+    0
+   ],
+   "inch": [
+    0.0254,
+    0
+   ],
+   "ft": [
+    0.3048,
+    0
+   ],
+   "yd": [
+    0.9144,
+    0
+   ],
+   "mil": [
+    1609.344,
+    0
+   ],
+   "nmi": [
+    1852,
+    0
+   ],
+   "fathom": [
+    1.8288,
+    0
+   ],
+   "chain": [
+    20.1168,
+    0
+   ],
+   "furlong": [
+    201.168,
+    0
+   ],
+   "au": [
+    149597870700,
+    0
+   ],
+   "ly": [
+    9460730472580800,
+    0
+   ],
+   "pc": [
+    3.085677581491367e+16,
+    0
+   ],
+   "pt": [
+    0.00035277777777777776,
+    0
+   ]
+  },
+  "Alan": {
+   "mm²": [
+    1e-06,
+    0
+   ],
+   "cm²": [
+    0.0001,
+    0
+   ],
+   "dm²": [
+    0.01,
+    0
+   ],
+   "m²": [
+    1,
+    0
+   ],
+   "km²": [
+    1000000.0,
+    0
+   ],
+   "ar": [
+    100,
+    0
+   ],
+   "dönüm": [
+    1000,
+    0
+   ],
+   "ha": [
+    10000.0,
+    0
+   ],
+   "in²": [
+    0.00064516,
+    0
+   ],
+   "ft²": [
+    0.09290304,
+    0
+   ],
+   "yd²": [
+    0.83612736,
+    0
+   ],
+   "acre": [
+    4046.8564224,
+    0
+   ],
+   "mi²": [
+    2589988.110336,
+    0
+   ]
+  },
+  "Hacim": {
+   "mm³": [
+    1e-09,
+    0
+   ],
+   "mL": [
+    1e-06,
+    0
+   ],
+   "cL": [
+    1e-05,
+    0
+   ],
+   "dL": [
+    0.0001,
+    0
+   ],
+   "L": [
+    0.001,
+    0
+   ],
+   "hL": [
+    0.1,
+    0
+   ],
+   "m³": [
+    1,
+    0
+   ],
+   "km³": [
+    1000000000.0,
+    0
+   ],
+   "in³": [
+    1.6387064e-05,
+    0
+   ],
+   "ft³": [
+    0.028316846592000004,
+    0
+   ],
+   "yd³": [
+    0.764554857984,
+    0
+   ],
+   "gal-US": [
+    0.003785411784,
+    0
+   ],
+   "gal-UK": [
+    0.00454609,
+    0
+   ],
+   "qt-US": [
+    0.000946352946,
+    0
+   ],
+   "pint-US": [
+    0.000473176473,
+    0
+   ],
+   "cup-US": [
+    0.0002365882365,
+    0
+   ],
+   "floz-US": [
+    2.95735295625e-05,
+    0
+   ],
+   "tsp-US": [
+    4.9289215937500005e-06,
+    0
+   ],
+   "tbsp-US": [
+    1.478676478125e-05,
+    0
+   ],
+   "bbl": [
+    0.158987294928,
+    0
+   ]
+  },
+  "Kütle": {
+   "ng": [
+    1e-12,
+    0
+   ],
+   "μg": [
+    1e-09,
+    0
+   ],
+   "mg": [
+    1e-06,
+    0
+   ],
+   "g": [
+    0.001,
+    0
+   ],
+   "kg": [
+    1,
+    0
+   ],
+   "ton": [
+    1000,
+    0
+   ],
+   "kental": [
+    100,
+    0
+   ],
+   "ct": [
+    0.0002,
+    0
+   ],
+   "lb": [
+    0.45359237,
+    0
+   ],
+   "oz": [
+    0.028349523125,
+    0
+   ],
+   "stone": [
+    6.35029318,
+    0
+   ],
+   "grain": [
+    6.479891e-05,
+    0
+   ],
+   "ozt": [
+    0.0311034768,
+    0
+   ],
+   "tonUS": [
+    907.18474,
+    0
+   ],
+   "tonUK": [
+    1016.0469088,
+    0
+   ]
+  },
+  "Süre": {
+   "ns": [
+    1e-09,
+    0
+   ],
+   "μs": [
+    1e-06,
+    0
+   ],
+   "ms": [
+    0.001,
+    0
+   ],
+   "s": [
+    1,
+    0
+   ],
+   "dk": [
+    60,
+    0
+   ],
+   "saat": [
+    3600,
+    0
+   ],
+   "gün": [
+    86400,
+    0
+   ],
+   "hafta": [
+    604800,
+    0
+   ],
+   "yıl365": [
+    31536000,
+    0
+   ]
+  },
+  "Sıcaklık": {
+   "°C": [
+    1,
+    273.15
+   ],
+   "°F": [
+    0.5555555555555556,
+    255.3722222222222
+   ],
+   "K": [
+    1,
+    0
+   ],
+   "°R": [
+    0.5555555555555556,
+    0
+   ]
+  },
+  "Hız": {
+   "m/s": [
+    1,
+    0
+   ],
+   "km/sa": [
+    0.2777777777777778,
+    0
+   ],
+   "cm/s": [
+    0.01,
+    0
+   ],
+   "km/s": [
+    1000,
+    0
+   ],
+   "m/dk": [
+    0.016666666666666666,
+    0
+   ],
+   "mph": [
+    0.44704,
+    0
+   ],
+   "knot": [
+    0.5144444444444445,
+    0
+   ],
+   "ft/s": [
+    0.3048,
+    0
+   ],
+   "ft/dk": [
+    0.00508,
+    0
+   ]
+  },
+  "Basınç": {
+   "Pa": [
+    1,
+    0
+   ],
+   "hPa": [
+    100,
+    0
+   ],
+   "kPa": [
+    1000,
+    0
+   ],
+   "MPa": [
+    1000000.0,
+    0
+   ],
+   "GPa": [
+    1000000000.0,
+    0
+   ],
+   "bar": [
+    100000.0,
+    0
+   ],
+   "mbar": [
+    100,
+    0
+   ],
+   "atm": [
+    101325,
+    0
+   ],
+   "psi": [
+    6894.757293168,
+    0
+   ],
+   "torr": [
+    133.32236842105263,
+    0
+   ],
+   "mmHg": [
+    133.322387415,
+    0
+   ],
+   "cmH2O": [
+    98.0665,
+    0
+   ],
+   "inHg": [
+    3386.389,
+    0
+   ],
+   "kgfcm2": [
+    98066.5,
+    0
+   ]
+  },
+  "Enerji": {
+   "mJ": [
+    0.001,
+    0
+   ],
+   "J": [
+    1,
+    0
+   ],
+   "kJ": [
+    1000,
+    0
+   ],
+   "MJ": [
+    1000000.0,
+    0
+   ],
+   "GJ": [
+    1000000000.0,
+    0
+   ],
+   "Wh": [
+    3600,
+    0
+   ],
+   "kWh": [
+    3600000.0,
+    0
+   ],
+   "MWh": [
+    3600000000.0,
+    0
+   ],
+   "cal": [
+    4.184,
+    0
+   ],
+   "kcal": [
+    4184,
+    0
+   ],
+   "BTU": [
+    1055.05585262,
+    0
+   ],
+   "erg": [
+    1e-07,
+    0
+   ],
+   "eV": [
+    1.602176634e-19,
+    0
+   ],
+   "ftlb": [
+    1.355817948,
+    0
+   ]
+  },
+  "Güç": {
+   "µW": [
+    1e-06,
+    0
+   ],
+   "mW": [
+    0.001,
+    0
+   ],
+   "W": [
+    1,
+    0
+   ],
+   "kW": [
+    1000,
+    0
+   ],
+   "MW": [
+    1000000.0,
+    0
+   ],
+   "GW": [
+    1000000000.0,
+    0
+   ],
+   "hp": [
+    745.69987158,
+    0
+   ],
+   "PS": [
+    735.49875,
+    0
+   ],
+   "BTU/h": [
+    0.29307107,
+    0
+   ],
+   "kcal/h": [
+    1.1622222222222223,
+    0
+   ],
+   "TR": [
+    3516.85284,
+    0
+   ]
+  },
+  "Kuvvet": {
+   "mN": [
+    0.001,
+    0
+   ],
+   "N": [
+    1,
+    0
+   ],
+   "kN": [
+    1000,
+    0
+   ],
+   "MN": [
+    1000000.0,
+    0
+   ],
+   "dyn": [
+    1e-05,
+    0
+   ],
+   "kgf": [
+    9.80665,
+    0
+   ],
+   "gf": [
+    0.00980665,
+    0
+   ],
+   "lbf": [
+    4.44822161526,
+    0
+   ]
+  },
+  "Debi": {
+   "L/s": [
+    0.001,
+    0
+   ],
+   "L/dk": [
+    1.6666666666666667e-05,
+    0
+   ],
+   "L/sa": [
+    2.7777777777777776e-07,
+    0
+   ],
+   "m³/s": [
+    1,
+    0
+   ],
+   "m³/dk": [
+    0.016666666666666666,
+    0
+   ],
+   "m³/sa": [
+    0.0002777777777777778,
+    0
+   ],
+   "ft³/s": [
+    0.028316846592000004,
+    0
+   ],
+   "CFM": [
+    0.0004719474432000001,
+    0
+   ],
+   "GPM-US": [
+    6.30901964e-05,
+    0
+   ]
+  },
+  "Açı": {
+   "°": [
+    0.017453292519943295,
+    0
+   ],
+   "rad": [
+    1,
+    0
+   ],
+   "grad": [
+    0.015707963267948967,
+    0
+   ],
+   "tur": [
+    6.283185307179586,
+    0
+   ],
+   "arcmin": [
+    0.0002908882086657216,
+    0
+   ],
+   "arcsec": [
+    4.84813681109536e-06,
+    0
+   ]
+  },
+  "Frekans": {
+   "Hz": [
+    1,
+    0
+   ],
+   "kHz": [
+    1000.0,
+    0
+   ],
+   "MHz": [
+    1000000.0,
+    0
+   ],
+   "GHz": [
+    1000000000.0,
+    0
+   ],
+   "THz": [
+    1000000000000.0,
+    0
+   ],
+   "rpm": [
+    0.016666666666666666,
+    0
+   ]
+  },
+  "Akım": {
+   "pA": [
+    1e-12,
+    0
+   ],
+   "nA": [
+    1e-09,
+    0
+   ],
+   "µA": [
+    1e-06,
+    0
+   ],
+   "mA": [
+    0.001,
+    0
+   ],
+   "A": [
+    1,
+    0
+   ],
+   "kA": [
+    1000,
+    0
+   ],
+   "MA": [
+    1000000,
+    0
+   ],
+   "GA": [
+    1000000000,
+    0
+   ]
+  },
+  "Gerilim": {
+   "pV": [
+    1e-12,
+    0
+   ],
+   "nV": [
+    1e-09,
+    0
+   ],
+   "µV": [
+    1e-06,
+    0
+   ],
+   "mV": [
+    0.001,
+    0
+   ],
+   "V": [
+    1,
+    0
+   ],
+   "kV": [
+    1000,
+    0
+   ],
+   "MV": [
+    1000000,
+    0
+   ],
+   "GV": [
+    1000000000,
+    0
+   ]
+  },
+  "Direnç": {
+   "pΩ": [
+    1e-12,
+    0
+   ],
+   "nΩ": [
+    1e-09,
+    0
+   ],
+   "µΩ": [
+    1e-06,
+    0
+   ],
+   "mΩ": [
+    0.001,
+    0
+   ],
+   "Ω": [
+    1,
+    0
+   ],
+   "kΩ": [
+    1000,
+    0
+   ],
+   "MΩ": [
+    1000000,
+    0
+   ],
+   "GΩ": [
+    1000000000,
+    0
+   ]
+  },
+  "Kapasitans": {
+   "pF": [
+    1e-12,
+    0
+   ],
+   "nF": [
+    1e-09,
+    0
+   ],
+   "µF": [
+    1e-06,
+    0
+   ],
+   "mF": [
+    0.001,
+    0
+   ],
+   "F": [
+    1,
+    0
+   ],
+   "kF": [
+    1000,
+    0
+   ],
+   "MF": [
+    1000000,
+    0
+   ],
+   "GF": [
+    1000000000,
+    0
+   ]
+  },
+  "Endüktans": {
+   "pH": [
+    1e-12,
+    0
+   ],
+   "nH": [
+    1e-09,
+    0
+   ],
+   "µH": [
+    1e-06,
+    0
+   ],
+   "mH": [
+    0.001,
+    0
+   ],
+   "H": [
+    1,
+    0
+   ],
+   "kH": [
+    1000,
+    0
+   ],
+   "MH": [
+    1000000,
+    0
+   ],
+   "GH": [
+    1000000000,
+    0
+   ]
+  },
+  "Veri": {
+   "bit": [
+    1,
+    0
+   ],
+   "B": [
+    8,
+    0
+   ],
+   "Kbit": [
+    1000,
+    0
+   ],
+   "Kibit": [
+    1024,
+    0
+   ],
+   "KB": [
+    8000,
+    0
+   ],
+   "KiB": [
+    8192,
+    0
+   ],
+   "Mbit": [
+    1000000,
+    0
+   ],
+   "Mibit": [
+    1048576,
+    0
+   ],
+   "MB": [
+    8000000,
+    0
+   ],
+   "MiB": [
+    8388608,
+    0
+   ],
+   "Gbit": [
+    1000000000,
+    0
+   ],
+   "Gibit": [
+    1073741824,
+    0
+   ],
+   "GB": [
+    8000000000,
+    0
+   ],
+   "GiB": [
+    8589934592,
+    0
+   ],
+   "Tbit": [
+    1000000000000,
+    0
+   ],
+   "Tibit": [
+    1099511627776,
+    0
+   ],
+   "TB": [
+    8000000000000,
+    0
+   ],
+   "TiB": [
+    8796093022208,
+    0
+   ],
+   "Pbit": [
+    1000000000000000,
+    0
+   ],
+   "Pibit": [
+    1125899906842624,
+    0
+   ],
+   "PB": [
+    8000000000000000,
+    0
+   ],
+   "PiB": [
+    9007199254740992,
+    0
+   ],
+   "Ebit": [
+    1000000000000000000,
+    0
+   ],
+   "Eibit": [
+    1152921504606846976,
+    0
+   ],
+   "EB": [
+    8000000000000000000,
+    0
+   ],
+   "EiB": [
+    9223372036854775808,
+    0
+   ]
+  },
+  "Aktarım hızı": {
+   "bit/s": [
+    1,
+    0
+   ],
+   "B/s": [
+    8,
+    0
+   ],
+   "Kbit/s": [
+    1000,
+    0
+   ],
+   "Kibit/s": [
+    1024,
+    0
+   ],
+   "KB/s": [
+    8000,
+    0
+   ],
+   "KiB/s": [
+    8192,
+    0
+   ],
+   "Mbit/s": [
+    1000000,
+    0
+   ],
+   "Mibit/s": [
+    1048576,
+    0
+   ],
+   "MB/s": [
+    8000000,
+    0
+   ],
+   "MiB/s": [
+    8388608,
+    0
+   ],
+   "Gbit/s": [
+    1000000000,
+    0
+   ],
+   "Gibit/s": [
+    1073741824,
+    0
+   ],
+   "GB/s": [
+    8000000000,
+    0
+   ],
+   "GiB/s": [
+    8589934592,
+    0
+   ],
+   "Tbit/s": [
+    1000000000000,
+    0
+   ],
+   "Tibit/s": [
+    1099511627776,
+    0
+   ],
+   "TB/s": [
+    8000000000000,
+    0
+   ],
+   "TiB/s": [
+    8796093022208,
+    0
+   ],
+   "Pbit/s": [
+    1000000000000000,
+    0
+   ],
+   "Pibit/s": [
+    1125899906842624,
+    0
+   ],
+   "PB/s": [
+    8000000000000000,
+    0
+   ],
+   "PiB/s": [
+    9007199254740992,
+    0
+   ],
+   "Ebit/s": [
+    1000000000000000000,
+    0
+   ],
+   "Eibit/s": [
+    1152921504606846976,
+    0
+   ],
+   "EB/s": [
+    8000000000000000000,
+    0
+   ],
+   "EiB/s": [
+    9223372036854775808,
+    0
+   ]
+  }
+ },
+ "formulas": [
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "KDV dahil",
+   "fields": [
+    "Net TL",
+    "KDV %"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "1",
+    "b",
+    "100",
+    "/",
+    "+",
+    "*"
+   ],
+   "example": [
+    "100",
+    "20"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "KDV hariç",
+   "fields": [
+    "Brüt TL",
+    "KDV %"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "1",
+    "b",
+    "100",
+    "/",
+    "+",
+    "/"
+   ],
+   "example": [
+    "120",
+    "20"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "İndirimli fiyat",
+   "fields": [
+    "Etiket TL",
+    "İndirim %"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "1",
+    "b",
+    "100",
+    "/",
+    "-",
+    "*"
+   ],
+   "example": [
+    "250",
+    "15"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "İndirim oranı",
+   "fields": [
+    "İlk fiyat",
+    "Yeni fiyat"
+   ],
+   "unit": "%",
+   "expr": [
+    "a",
+    "b",
+    "-",
+    "a",
+    "/",
+    "100",
+    "*"
+   ],
+   "example": [
+    "250",
+    "200"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Zamlı tutar",
+   "fields": [
+    "Eski tutar",
+    "Zam %"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "1",
+    "b",
+    "100",
+    "/",
+    "+",
+    "*"
+   ],
+   "example": [
+    "100",
+    "25"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Kâr marjı",
+   "fields": [
+    "Maliyet",
+    "Satış"
+   ],
+   "unit": "%",
+   "expr": [
+    "b",
+    "a",
+    "-",
+    "b",
+    "/",
+    "100",
+    "*"
+   ],
+   "example": [
+    "80",
+    "100"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Başabaş satış",
+   "fields": [
+    "Sabit maliyet",
+    "Birim fiyat",
+    "Birim gider"
+   ],
+   "unit": "adet",
+   "expr": [
+    "a",
+    "b",
+    "c",
+    "-",
+    "/",
+    "ceil"
+   ],
+   "example": [
+    "1200",
+    "80",
+    "50"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Birim maliyet",
+   "fields": [
+    "Alım TL",
+    "Nakliye TL",
+    "Adet"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "+",
+    "c",
+    "/"
+   ],
+   "example": [
+    "1200",
+    "150",
+    "15"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Hesap bölüşme",
+   "fields": [
+    "Hesap TL",
+    "Bahşiş %",
+    "Kişi"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "1",
+    "b",
+    "100",
+    "/",
+    "+",
+    "*",
+    "c",
+    "/"
+   ],
+   "example": [
+    "900",
+    "10",
+    "3"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Aylık birikim",
+   "fields": [
+    "Gelir",
+    "Sabit gider",
+    "Değişken gider"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "-",
+    "c",
+    "-"
+   ],
+   "example": [
+    "50000",
+    "18000",
+    "12000"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Hedefe kalan süre",
+   "fields": [
+    "Hedef",
+    "Mevcut",
+    "Aylık tasarruf"
+   ],
+   "unit": "ay",
+   "expr": [
+    "a",
+    "b",
+    "-",
+    "0",
+    "max",
+    "c",
+    "/",
+    "ceil"
+   ],
+   "example": [
+    "100000",
+    "25000",
+    "5000"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Basit faiz getirisi",
+   "fields": [
+    "Anapara",
+    "Yıllık %",
+    "Gün"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "100",
+    "/",
+    "c",
+    "*",
+    "365",
+    "/"
+   ],
+   "example": [
+    "10000",
+    "35",
+    "90"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Bileşik toplam",
+   "fields": [
+    "Anapara",
+    "Dönem %",
+    "Dönem sayısı"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "1",
+    "b",
+    "100",
+    "/",
+    "+",
+    "c",
+    "pow",
+    "*"
+   ],
+   "example": [
+    "1000",
+    "2",
+    "12"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Vardiya ücreti",
+   "fields": [
+    "Saat",
+    "Saatlik TL",
+    "Ek mesai saat",
+    "Mesai katsayısı"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "c",
+    "d",
+    "*",
+    "+",
+    "b",
+    "*"
+   ],
+   "example": [
+    "8",
+    "150",
+    "2",
+    "1.5"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Kur çevir",
+   "fields": [
+    "Döviz miktarı",
+    "Elle girilen TL kuru"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "*"
+   ],
+   "example": [
+    "100",
+    "40"
+   ]
+  },
+  {
+   "category": "Bütçe ve ticaret",
+   "title": "Taksit tutarı",
+   "fields": [
+    "Toplam TL",
+    "Peşinat TL",
+    "Taksit sayısı"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "-",
+    "c",
+    "/"
+   ],
+   "example": [
+    "24000",
+    "4000",
+    "10"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Yol masrafı",
+   "fields": [
+    "Mesafe km",
+    "Litre/100 km",
+    "TL/litre",
+    "Geçiş ücreti"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "100",
+    "/",
+    "c",
+    "*",
+    "d",
+    "+"
+   ],
+   "example": [
+    "250",
+    "6.5",
+    "45",
+    "100"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Ortalama tüketim",
+   "fields": [
+    "Litre",
+    "Mesafe km"
+   ],
+   "unit": "L/100km",
+   "expr": [
+    "a",
+    "100",
+    "*",
+    "b",
+    "/"
+   ],
+   "example": [
+    "35",
+    "500"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Menzil",
+   "fields": [
+    "Kalan litre",
+    "Litre/100 km"
+   ],
+   "unit": "km",
+   "expr": [
+    "a",
+    "100",
+    "*",
+    "b",
+    "/"
+   ],
+   "example": [
+    "40",
+    "7"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Sürüş süresi",
+   "fields": [
+    "Mesafe km",
+    "Ortalama km/sa",
+    "Mola dk"
+   ],
+   "unit": "dk",
+   "expr": [
+    "a",
+    "b",
+    "/",
+    "60",
+    "*",
+    "c",
+    "+"
+   ],
+   "example": [
+    "250",
+    "100",
+    "20"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Elektrikli araç şarjı",
+   "fields": [
+    "Batarya kWh",
+    "Başlangıç %",
+    "Hedef %",
+    "Güç kW",
+    "Verim %"
+   ],
+   "unit": "saat",
+   "expr": [
+    "a",
+    "c",
+    "b",
+    "-",
+    "*",
+    "d",
+    "/",
+    "e",
+    "/"
+   ],
+   "example": [
+    "60",
+    "20",
+    "80",
+    "11",
+    "90"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Kilometre maliyeti",
+   "fields": [
+    "Yakıt TL",
+    "Bakım TL",
+    "Mesafe km"
+   ],
+   "unit": "TL/km",
+   "expr": [
+    "a",
+    "b",
+    "+",
+    "c",
+    "/"
+   ],
+   "example": [
+    "800",
+    "200",
+    "500"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Ortalama hız",
+   "fields": [
+    "Mesafe km",
+    "Dakika"
+   ],
+   "unit": "km/sa",
+   "expr": [
+    "a",
+    "60",
+    "*",
+    "b",
+    "/"
+   ],
+   "example": [
+    "90",
+    "75"
+   ]
+  },
+  {
+   "category": "Araç ve yolculuk",
+   "title": "Yıllık yakıt gideri",
+   "fields": [
+    "Aylık km",
+    "Litre/100 km",
+    "Litre fiyatı"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "12",
+    "*",
+    "b",
+    "*",
+    "100",
+    "/",
+    "c",
+    "*"
+   ],
+   "example": [
+    "1000",
+    "7",
+    "45"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Duvar boyası",
+   "fields": [
+    "En m",
+    "Boy m",
+    "Yükseklik m",
+    "Açıklık m²",
+    "Kat",
+    "Kaplama m²/L"
+   ],
+   "unit": "L",
+   "expr": [
+    "a",
+    "b",
+    "+",
+    "2",
+    "*",
+    "c",
+    "*",
+    "d",
+    "-",
+    "0",
+    "max",
+    "e",
+    "*",
+    "f",
+    "/"
+   ],
+   "example": [
+    "4",
+    "5",
+    "3",
+    "4",
+    "2",
+    "10"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Seramik adedi",
+   "fields": [
+    "Alan m²",
+    "En cm",
+    "Boy cm",
+    "Fire %"
+   ],
+   "unit": "adet",
+   "expr": [
+    "a",
+    "10000",
+    "*",
+    "b",
+    "c",
+    "*",
+    "/",
+    "1",
+    "d",
+    "100",
+    "/",
+    "+",
+    "*",
+    "ceil"
+   ],
+   "example": [
+    "20",
+    "60",
+    "60",
+    "10"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Parke paketi",
+   "fields": [
+    "Alan m²",
+    "Paket m²",
+    "Fire %"
+   ],
+   "unit": "paket",
+   "expr": [
+    "a",
+    "1",
+    "c",
+    "100",
+    "/",
+    "+",
+    "*",
+    "b",
+    "/",
+    "ceil"
+   ],
+   "example": [
+    "25",
+    "2.2",
+    "8"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Beton hacmi",
+   "fields": [
+    "En m",
+    "Boy m",
+    "Kalınlık cm"
+   ],
+   "unit": "m³",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "c",
+    "*",
+    "100",
+    "/"
+   ],
+   "example": [
+    "4",
+    "6",
+    "15"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Silindir hacmi",
+   "fields": [
+    "Çap cm",
+    "Yükseklik cm"
+   ],
+   "unit": "L",
+   "expr": [
+    "a",
+    "2",
+    "/",
+    "2",
+    "pow",
+    "pi",
+    "*",
+    "b",
+    "*",
+    "1000",
+    "/"
+   ],
+   "example": [
+    "100",
+    "150"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Dikdörtgen alanı",
+   "fields": [
+    "En m",
+    "Boy m"
+   ],
+   "unit": "m²",
+   "expr": [
+    "a",
+    "b",
+    "*"
+   ],
+   "example": [
+    "4",
+    "5"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Üçgen alanı",
+   "fields": [
+    "Taban m",
+    "Yükseklik m"
+   ],
+   "unit": "m²",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "2",
+    "/"
+   ],
+   "example": [
+    "4",
+    "3"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Daire alanı",
+   "fields": [
+    "Yarıçap m"
+   ],
+   "unit": "m²",
+   "expr": [
+    "a",
+    "2",
+    "pow",
+    "pi",
+    "*"
+   ],
+   "example": [
+    "2"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Çevre uzunluğu",
+   "fields": [
+    "En m",
+    "Boy m"
+   ],
+   "unit": "m",
+   "expr": [
+    "a",
+    "b",
+    "+",
+    "2",
+    "*"
+   ],
+   "example": [
+    "4",
+    "5"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Çapraz uzunluk",
+   "fields": [
+    "En m",
+    "Boy m"
+   ],
+   "unit": "m",
+   "expr": [
+    "a",
+    "2",
+    "pow",
+    "b",
+    "2",
+    "pow",
+    "+",
+    "sqrt"
+   ],
+   "example": [
+    "3",
+    "4"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Eğim",
+   "fields": [
+    "Yükselme m",
+    "Yatay mesafe m"
+   ],
+   "unit": "%",
+   "expr": [
+    "a",
+    "b",
+    "/",
+    "100",
+    "*"
+   ],
+   "example": [
+    "2",
+    "10"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Havuz hacmi",
+   "fields": [
+    "En m",
+    "Boy m",
+    "Ortalama derinlik m"
+   ],
+   "unit": "L",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "c",
+    "*",
+    "1000",
+    "*"
+   ],
+   "example": [
+    "4",
+    "8",
+    "1.5"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Dolum süresi",
+   "fields": [
+    "Hacim L",
+    "Debi L/dk"
+   ],
+   "unit": "dk",
+   "expr": [
+    "a",
+    "b",
+    "/"
+   ],
+   "example": [
+    "500",
+    "25"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Havalandırma debisi",
+   "fields": [
+    "Alan m²",
+    "Yükseklik m",
+    "Saatlik değişim"
+   ],
+   "unit": "m³/sa",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "c",
+    "*"
+   ],
+   "example": [
+    "40",
+    "3",
+    "4"
+   ]
+  },
+  {
+   "category": "Yapı ve ölçüm",
+   "title": "Yalıtım bedeli",
+   "fields": [
+    "Alan m²",
+    "Malzeme TL/m²",
+    "İşçilik TL/m²"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "c",
+    "+",
+    "*"
+   ],
+   "example": [
+    "50",
+    "250",
+    "140"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Aylık elektrik gideri",
+   "fields": [
+    "Watt",
+    "Saat/gün",
+    "Gün",
+    "TL/kWh"
+   ],
+   "unit": "TL",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "c",
+    "*",
+    "d",
+    "*",
+    "1000",
+    "/"
+   ],
+   "example": [
+    "120",
+    "8",
+    "30",
+    "3"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Enerji tüketimi",
+   "fields": [
+    "Watt",
+    "Saat"
+   ],
+   "unit": "kWh",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "1000",
+    "/"
+   ],
+   "example": [
+    "1500",
+    "2"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Pil enerjisi",
+   "fields": [
+    "Kapasite mAh",
+    "Volt"
+   ],
+   "unit": "Wh",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "1000",
+    "/"
+   ],
+   "example": [
+    "5000",
+    "3.7"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Tahmini pil süresi",
+   "fields": [
+    "Enerji Wh",
+    "Tüketim W",
+    "Verim %"
+   ],
+   "unit": "saat",
+   "expr": [
+    "a",
+    "b",
+    "/",
+    "c",
+    "*",
+    "100",
+    "/"
+   ],
+   "example": [
+    "60",
+    "8",
+    "90"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Güneş üretimi",
+   "fields": [
+    "Kurulu kW",
+    "Eşdeğer güneş saati",
+    "Verim %"
+   ],
+   "unit": "kWh",
+   "expr": [
+    "a",
+    "b",
+    "*",
+    "c",
+    "*",
+    "100",
+    "/"
+   ],
+   "example": [
+    "5",
+    "4",
+    "80"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "İndirme süresi",
+   "fields": [
+    "Dosya GB",
+    "Hız Mbit/s"
+   ],
+   "unit": "dk",
+   "expr": [
+    "a",
+    "8000",
+    "*",
+    "b",
+    "/",
+    "60",
+    "/"
+   ],
+   "example": [
+    "1.2",
+    "100"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Video boyutu",
+   "fields": [
+    "Süre dk",
+    "Toplam Mbit/s"
+   ],
+   "unit": "GB",
+   "expr": [
+    "a",
+    "60",
+    "*",
+    "b",
+    "*",
+    "8000",
+    "/"
+   ],
+   "example": [
+    "60",
+    "8"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Piksel yoğunluğu",
+   "fields": [
+    "Yatay piksel",
+    "Dikey piksel",
+    "Köşegen inç"
+   ],
+   "unit": "PPI",
+   "expr": [
+    "a",
+    "2",
+    "pow",
+    "b",
+    "2",
+    "pow",
+    "+",
+    "sqrt",
+    "c",
+    "/"
+   ],
+   "example": [
+    "1920",
+    "1080",
+    "24"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Kare süresi",
+   "fields": [
+    "FPS"
+   ],
+   "unit": "ms",
+   "expr": [
+    "1000",
+    "a",
+    "/"
+   ],
+   "example": [
+    "60"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Veri kotası",
+   "fields": [
+    "Kota GB",
+    "Günlük MB"
+   ],
+   "unit": "gün",
+   "expr": [
+    "a",
+    "1000",
+    "*",
+    "b",
+    "/"
+   ],
+   "example": [
+    "20",
+    "650"
+   ]
+  },
+  {
+   "category": "Enerji ve teknoloji",
+   "title": "Su gideri",
+   "fields": [
+    "İlk endeks",
+    "Son endeks",
+    "TL/m³"
+   ],
+   "unit": "TL",
+   "expr": [
+    "b",
+    "a",
+    "-",
+    "c",
+    "*"
+   ],
+   "example": [
+    "125",
+    "142",
+    "18"
+   ]
+  }
+ ],
+ "aliases": {
+  "kilometre": "km",
+  "metre": "m",
+  "santimetre": "cm",
+  "milimetre": "mm",
+  "inç": "inch",
+  "feet": "ft",
+  "fit": "ft",
+  "deniz mili": "nmi",
+  "metrekare": "m²",
+  "kilometrekare": "km²",
+  "santimetrekare": "cm²",
+  "hektar": "ha",
+  "dekar": "dönüm",
+  "litre": "L",
+  "mililitre": "mL",
+  "metreküp": "m³",
+  "kilo": "kg",
+  "kilogram": "kg",
+  "gram": "g",
+  "miligram": "mg",
+  "pound": "lb",
+  "saniye": "s",
+  "dakika": "dk",
+  "milisaniye": "ms",
+  "santigrat": "°C",
+  "celsius": "°C",
+  "fahrenheit": "°F",
+  "kelvin": "K",
+  "derece": "°",
+  "radyan": "rad",
+  "watt": "W",
+  "kilowatt": "kW",
+  "megabayt": "MB",
+  "gigabayt": "GB",
+  "terabayt": "TB",
+  "bayt": "B",
+  "kilobayt": "KB",
+  "kilobit": "Kbit",
+  "megabit": "Mbit",
+  "gigabit": "Gbit",
+  "volt": "V",
+  "amper": "A",
+  "ohm": "Ω",
+  "pascal": "Pa",
+  "beygir": "PS",
+  "kilovat": "kW",
+  "kilovatsaat": "kWh",
+  "kalori": "cal",
+  "kilokalori": "kcal"
+ }
+}
