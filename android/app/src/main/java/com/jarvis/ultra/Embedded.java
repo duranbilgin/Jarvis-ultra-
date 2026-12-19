@@ -8,8 +8,8 @@ import java.security.MessageDigest;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class Embedded {
-    private static final String HASH="b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897";
-    private static final long SIZE=1107409472L;
+    private static final String HASH=ModelImport.HASH;
+    private static final long SIZE=ModelImport.SIZE;
     private static final AtomicInteger epoch=new AtomicInteger();
     private static volatile boolean loaded;
     private static native byte[] infer(String file,byte[] prompt,java.util.function.Consumer<byte[]> receiver);
@@ -19,7 +19,15 @@ final class Embedded {
     static void stop(){epoch.incrementAndGet();if(loaded)cancel();}
     private static File weights(Context c){return new File(c.getNoBackupFilesDir(),"qwen-"+HASH.substring(0,12)+".gguf");}
     static boolean installed(Context c){return weights(c).length()==SIZE;}
+    static boolean bundled(Context c){
+        try{
+            String[] assets=c.getAssets().list("model");
+            return assets!=null&&java.util.Arrays.asList(assets).contains("000.gguf");
+        }catch(IOException ex){return false;}
+    }
+    static boolean available(Context c){return installed(c)||bundled(c);}
     static String status(Context c){
+        if(!available(c))return "Bu sürümde sohbet modeli indirilmez. Çeviri ve görsel tanıma cihazda hazır.";
         return "Qwen3 1.7B  •  Q4_K_M  •  1056 MiB\nApache 2.0  •  Türkçe desteği sınırlı\n"+
           (weights(c).length()==SIZE?"Yerel kopya hazır.":"İlk sohbette doğrulanıp kurulacak.")+
           "\nSHA-256  "+HASH;
@@ -28,6 +36,20 @@ final class Embedded {
     static synchronized boolean remove(Context c){
         File file=weights(c);
         return !file.exists()||file.delete();
+    }
+
+    static synchronized void importFile(Context c,android.net.Uri uri,int id,java.util.function.IntConsumer progress)throws Exception{
+        if(installed(c))return;
+        if(weights(c).getParentFile().getUsableSpace()<SIZE+50_000_000L)throw new IOException("storage");
+        File part=new File(c.getNoBackupFilesDir(),"model.part");
+        try{
+            try(InputStream source=c.getContentResolver().openInputStream(uri);FileOutputStream dest=new FileOutputStream(part)){
+                if(source==null)throw new IOException();
+                ModelImport.copy(source,dest,()->id!=ticket(),progress);
+                dest.getFD().sync();
+            }
+            if(id!=ticket()||!part.renameTo(weights(c)))throw new IOException();
+        }finally{part.delete();}
     }
 
     private static File prepare(Context c,int id,java.util.function.IntConsumer progress)throws Exception {

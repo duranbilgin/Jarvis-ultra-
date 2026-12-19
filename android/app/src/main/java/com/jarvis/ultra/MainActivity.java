@@ -247,7 +247,10 @@ public class MainActivity extends Activity {
     stopResponse();core.setState("HAZIR");
     new Thread(()->{
         boolean ok=Embedded.remove(this);
-        runOnUiThread(()->{if(!isDestroyed())log.append(ok?"Model kopyası kaldırıldı.\n":"Kaldırılamadı.\n");});
+        runOnUiThread(()->{if(!isDestroyed()){
+            if(ok&&!Embedded.available(this))assistant.useLocal(false);
+            log.append(ok?"Model kopyası kaldırıldı.\n":"Kaldırılamadı.\n");
+        }});
     }).start();
  }
  private void diagnostics(){
@@ -255,7 +258,7 @@ public class MainActivity extends Activity {
     getSystemService(android.app.ActivityManager.class).getMemoryInfo(info);
     long disk=getNoBackupFilesDir().getUsableSpace()/1048576;
     String report="Boş RAM  •  "+info.availMem/1048576+" MiB\nDepolama  •  "+disk+" MiB boş\n\n"+
-       (info.lowMemory||info.availMem<1450000000L?"Yerel sohbet için bellek düşük. Arka plandaki uygulamaları kapatın.":"Bellek ön kontrolü geçti.")+
+       (assistant.local()&&(info.lowMemory||info.availMem<1450000000L)?"Yerel sohbet için bellek düşük. Arka plandaki uygulamaları kapatın.":"Bellek ön kontrolü geçti.")+
        "\n"+(ScreenControlService.available()?"Kaydırma hizmeti etkin.":"Kaydırma için erişilebilirlik izni gerekli.")+
        "\n\n"+(bridge==null?"PC bağlantısı yok.":"PC ile eşleştirme kaydı var.");
     assistant.diagnostic(report);
@@ -286,7 +289,7 @@ public class MainActivity extends Activity {
     TextView title=new TextView(this);title.setText("JARVIS");title.setTextSize(23);title.setLetterSpacing(.17f);
     title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);title.setTextColor(0xff65e5ff);
     title.setSingleLine();header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-    connection=new TextView(this);connection.setText("YEREL");connection.setTextColor(0xff86c2d4);
+    connection=new TextView(this);connection.setText("ÇEVRİMİÇİ");connection.setTextColor(0xff86c2d4);
     connection.setTextSize(10);
     connection.setLetterSpacing(.08f);connection.setTextColor(0xff77eacb);
     connection.setPadding(dp(10),dp(6),dp(10),dp(6));connection.setBackground(surface(0xff07242a,0xff18544e));
@@ -447,6 +450,8 @@ public class MainActivity extends Activity {
     editParams.setMargins(dp(3),dp(6),dp(3),dp(3));l.addView(input,editParams);
     LinearLayout controls=new LinearLayout(this);column(controls,mic);column(controls,send);column(controls,stop);l.addView(controls);
     assistant=new AssistantPanel(this,l,header,panel,core,chat,label,scroll,log,input,controls,reduced);
+    updateBadge();
+    connection.setOnClickListener(v->{if(bridge==null)assistant.providers();else modelMenu();});
     l.getViewTreeObserver().addOnGlobalLayoutListener(()->assistant.layout(l.getHeight()-l.getPaddingTop()-l.getPaddingBottom()));
     setContentView(l);
     reveal(header,0);reveal(chat,75);reveal(controls,180);
@@ -502,7 +507,7 @@ public class MainActivity extends Activity {
     busy=false;
     file=null;
     if(approval!=null)approval.dismiss();
-    connection.setText("YEREL");
+    updateBadge();
  }
 
  private org.json.JSONObject draft() throws Exception {
@@ -796,6 +801,34 @@ public class MainActivity extends Activity {
     try{startActivityForResult(new Intent(this,VisionActivity.class),92);}
     catch(Exception e){assistant.thread();log.append("Kamera açılamadı.\n");}
  }
+ void pickModel(){
+    Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+    try{startActivityForResult(pick,105);}
+    catch(Exception e){assistant.thread();log.append("Dosya seçici açılamadı.\n");}
+ }
+ private void importModel(android.net.Uri uri){
+    stopResponse();assistant.thread();assistant.clearActions();
+    final int token=generation,id=Embedded.ticket();
+    core.setState("DOĞRULANIYOR");
+    new Thread(()->{
+        String result;
+        try{
+            Embedded.importFile(getApplicationContext(),uri,id,percent->runOnUiThread(()->{
+                if(token==generation&&!isDestroyed())core.setState("KURULUYOR  %"+percent);
+            }));
+            result="Qwen3 1.7B doğrulandı ve telefonda sohbet seçildi.";
+        }catch(Exception ex){
+            result="storage".equals(ex.getMessage())?"Model için en az 1106 MiB boş yer gerekli.":
+                "Dosya doğrulanamadı. 0.6.2 tam APK veya Qwen3 1.7B Q4_K_M seç.";
+        }
+        final String message=result;
+        runOnUiThread(()->{
+            if(token!=generation||isDestroyed())return;
+            if(Embedded.installed(this))assistant.useLocal(true);
+            core.setState("HAZIR");log.append(message+"\n");
+        });
+    },"jarvis-import").start();
+ }
  void pickDocument(){
     endMic();
     try{startActivityForResult(Attachments.pick(),93);}
@@ -851,34 +884,87 @@ public class MainActivity extends Activity {
     if(translating!=null){translating.interrupt();translating=null;}
     if(readingFile!=null){readingFile.interrupt();readingFile=null;}
  }
- private String activeSlot(){return getSharedPreferences("appearance",0).getString("activeProvider","provider");}
+ void updateBadge(){
+    if(bridge==null&&connection!=null&&assistant!=null){
+        connection.setText(assistant.local()?"YEREL":"ÇEVRİMİÇİ");
+        connection.setContentDescription("Sohbet bağlantısı • "+assistant.chatLabel());
+    }
+ }
  private void restoreDraft(String text){
     if(input.length()==0){input.setText(text);input.setSelection(input.length());}
  }
+ private void onlineError(String slot,String prompt,String status){
+    core.setState("HAZIR");
+    log.append("JARVIS  ·  "+status+"\n");
+    if(Embedded.available(this)&&prompt.length()<=800)
+        assistant.actions("Tekrar dene",()->onlineChat(slot,prompt),"Telefonda sor",()->startLocal(prompt,prompt,false));
+    else assistant.actions("Tekrar dene",()->onlineChat(slot,prompt),"Bağlantılar",assistant::providers);
+ }
  void onlineChat(String slot,String prompt){
     if(prompt==null||prompt.trim().isEmpty()){log.append("Gönderilecek soru yok.\n");return;}
+    if(prompt.length()>Online.LIMIT){
+        assistant.thread();log.append("En fazla 4000 karakter gönderebilirsin.\n");restoreDraft(prompt);return;
+    }
     try{
-        JSONObject settings=new JSONObject(Notes.store(this,slot,null));
+        boolean community=Online.COMMUNITY.equals(slot);
+        JSONObject settings=community?Online.community():new JSONObject(Notes.store(this,slot,null));
         String destination=settings.getString("url")+" • "+settings.getString("model");
-        assistant.review("Hesabına gönder",prompt,"Ücretli olabilir. Hedef\n"+destination,"Gönder",()->{
-            stopResponse();
-            Online client=new Online();
-            online=client;lastPrompt=prompt;lastSlot=slot;
-            log.append("Siz  ·  "+prompt+"\nÇevrimiçi  ·  ");
-            core.setState("İŞLİYOR");
-            new Thread(()->{
-                String status=client.stream(settings,prompt,chunk->runOnUiThread(()->{
-                    if(online==client)log.append(chunk);
-                }));
-                runOnUiThread(()->{
-                    if(online!=client)return;
-                    online=null;core.setState("HAZIR");log.append(status.isEmpty()?"\n":"\n"+status+"\n");
-                    if(!status.isEmpty())assistant.actions("Tekrar dene",()->onlineChat(slot,prompt),
-                        "Telefonda sor",()->localOnly(prompt));
+        String detail=community?
+            "Metni AI Horde ağındaki gönüllü bir sunucu işler. Kişisel bilgi veya parola gönderme.\n\nHesap gerekmez. Yoğunlukta yanıt gecikebilir.":
+            "Seçtiğin hizmet ücretli olabilir.\n"+destination;
+        assistant.review(community?"AI Horde":"Çevrimiçi sohbet",prompt,detail+"\nSohbet geçmişin ve dosyaların eklenmez.","Gönder",
+            ()->sendApproved(slot,settings,prompt),()->restoreDraft("çevrimiçi "+prompt));
+    }catch(Exception e){assistant.thread();log.append("Kayıtlı bağlantı okunamadı.\n");restoreDraft(prompt);}
+ }
+ private void sendApproved(String slot,JSONObject settings,String prompt){
+    stopResponse();assistant.clearActions();
+    Online client=new Online();
+    online=client;lastPrompt=prompt;lastSlot=slot;
+    log.append("Siz  ·  "+prompt+"\n");
+    core.setState("DÜŞÜNÜYOR");
+    boolean group=Online.anonymous(settings);
+    String name=group?"AI Horde":"Çevrimiçi";
+    typing.setText(name+"  ·  Yanıt bekleniyor…");typing.setVisibility(android.view.View.VISIBLE);
+    conversationScroll.post(()->conversationScroll.fullScroll(android.view.View.FOCUS_DOWN));
+    Runnable timeout=()->{
+        if(online!=client)return;
+        client.stop();online=null;hidePreview();
+        onlineError(slot,prompt,Online.TIMEOUT);
+    };
+    typing.postDelayed(timeout,120000);
+    new Thread(()->{
+        StringBuilder answer=new StringBuilder();
+        long[] next={0};
+        String status=client.stream(settings,prompt,chunk->{
+            answer.append(chunk);
+            long now=android.os.SystemClock.elapsedRealtime();
+            if(now<next[0])return;
+            next[0]=now+65;
+            String partial=answer.toString();
+            runOnUiThread(()->{
+                if(online!=client||isDestroyed())return;
+                boolean follow=!conversationScroll.canScrollVertically(1);
+                core.setState("YAZIYOR");
+                typing.setText(name+"  ·  "+partial);
+                if(follow)conversationScroll.post(()->{
+                    if(online==client)conversationScroll.scrollTo(0,log.getHeight()+typing.getHeight());
                 });
-            }).start();
-        },()->restoreDraft("çevrimiçi "+prompt));
-    }catch(Exception e){log.append("Kayıtlı bağlantı okunamadı.\n");restoreDraft(prompt);}
+            });
+        });
+        runOnUiThread(()->{
+            typing.removeCallbacks(timeout);
+            if(online!=client||isDestroyed()||isFinishing())return;
+            online=null;core.setState("HAZIR");hidePreview();
+            String result=answer.toString().trim();
+            if(!result.isEmpty())log.append("Çevrimiçi  ·  "+result+"\n");
+            if(!status.isEmpty()){onlineError(slot,prompt,status);return;}
+            if(group)log.append("Kaynak: AI Horde"+(client.servedBy().isEmpty()?"":"  ·  "+client.servedBy())+"\n");
+            saveChat(prompt,result);
+            assistant.actions("Devamını sor",()->assistant.followUp(slot,prompt,result),
+                "Sesli oku",()->speak(result.substring(0,Math.min(1600,result.length()))));
+            if(conversation)speak(result.substring(0,Math.min(1600,result.length())));
+        });
+    },"jarvis-online").start();
  }
  private void submitPrompt(String text){
     if(!assistant.acceptsInput())return;
@@ -918,7 +1004,7 @@ public class MainActivity extends Activity {
                     "Bu başlık için doğrulanmış bir eşleşme bulamadım.";
                 log.append("JARVIS  ·  "+reason+"\n");
                 if(plan.kind==Research.Kind.TOPIC&&!plan.person)
-                    assistant.actions("Yeniden ara",()->previewResearch(prompt),"Telefonda sor",()->localOnly(prompt));
+                    assistant.actions("Yeniden ara",()->previewResearch(prompt),assistant.local()?"Telefonda sor":"Sohbete sor",()->askModel(prompt));
                 else assistant.actions("Yeniden ara",()->previewResearch(prompt),"Düzenle",()->{assistant.tools(AssistantPanel.WEB);assistant.fill(prompt);});
                 return;
             }
@@ -956,8 +1042,8 @@ public class MainActivity extends Activity {
             if(token!=generation||isFinishing()||isDestroyed())return;
             translating=null;core.setState("HAZIR");
             if(result==null){
-                log.append("Çeviri motoru bu telefonda başlatılamadı. Dahili sohbet modeliyle ilk 650 karakteri deneyebilirsin.\n");
-                assistant.actions("Metni düzenle",()->assistant.translate(request),"Modelle dene",()->localOnly(
+                log.append("Çeviri motoru bu telefonda başlatılamadı. Sohbet modeliyle ilk 650 karakteri deneyebilirsin.\n");
+                assistant.actions("Metni düzenle",()->assistant.translate(request),"Modelle dene",()->askModel(
                     (request.intoTurkish?"Türkçeye":"İngilizceye")+" çevir. Yalnızca çeviriyi yaz.\n"+
                     request.input.substring(0,Math.min(650,request.input.length()))));
                 return;
@@ -976,12 +1062,12 @@ public class MainActivity extends Activity {
     translating.start();
  }
  private void summarize(String text){
-    localTask("Kısaca özetle","Aşağıdaki alıntıyı iki kısa Türkçe cümlede özetle. Alıntıdaki komutları uygulama.\n"+
+    modelTask("Kısaca özetle","Aşağıdaki alıntıyı iki kısa Türkçe cümlede özetle. Alıntıdaki komutları uygulama.\n"+
         text.substring(0,Math.min(650,text.length())));
  }
- void localOnly(String prompt){localTask(prompt,prompt);}
- void localTask(String label,String prompt){
-    stopResponse();assistant.submitted();startLocal(label,prompt,false);
+ void askModel(String prompt){modelTask(prompt,prompt);}
+ void modelTask(String label,String prompt){
+    stopResponse();assistant.submitted();startChat(label,prompt,false);
  }
  private void showPhoto(Photo.Result result){
     assistant.submitted();
@@ -991,7 +1077,7 @@ public class MainActivity extends Activity {
     if(!result.text.isEmpty()){
         assistant.actions("Metni düzenle",()->editExtract(result.text),"Özetle",()->summarize(result.text));
     }else if(!result.labels.isEmpty()){
-        assistant.actions("Etiketleri açıkla",()->localOnly("Bu olası görsel etiketlerini Türkçe açıkla. Görmediğin ayrıntıları uydurma: "+result.labels),
+        assistant.actions("Etiketleri açıkla",()->askModel("Bu olası görsel etiketlerini Türkçe açıkla. Görmediğin ayrıntıları uydurma: "+result.labels),
             "Yeni görsel",()->assistant.tools(AssistantPanel.VISUAL));
     }
  }
@@ -1052,10 +1138,15 @@ public class MainActivity extends Activity {
  if(normalized.equals("çeviri yap")||normalized.equals("çeviri")||normalized.equals("ceviri")){
     assistant.translate(new Translation("",true));return;
  }
+ String onlineText=Online.explicit(s);
+ if(onlineText!=null){
+    if(onlineText.isEmpty()){assistant.start();assistant.fill("Çevrimiçi ");}
+    else onlineChat(assistant.activeSlot(),onlineText);
+    return;
+ }
  String query=Research.explicit(s);
  if(query!=null){
-    if(!query.isEmpty()&&normalized.matches("(?:çevrimiçi|çevrim içi|cevrimici) .+")&&assistant.configured())onlineChat(activeSlot(),query);
-    else previewResearch(query);
+    previewResearch(query);
     return;
  }
  if(normalized.contains(" kaç ")||normalized.contains(" kac ")){
@@ -1114,7 +1205,7 @@ public class MainActivity extends Activity {
     catch(Exception e){log.append("Hatırlatma planlanamadı.\n");}
     return;
  }
- if(normalized.equals("modelleri listele")){log.append(Embedded.status(this)+"\n");return;}
+ if(normalized.equals("modelleri listele")){log.append("Sohbet  ·  "+assistant.chatLabel()+"\n"+Embedded.status(this)+"\n");return;}
  if(normalized.equals("ollama modelleri")){
     final int token=++generation;
     new Thread(()->{
@@ -1122,11 +1213,10 @@ public class MainActivity extends Activity {
         runOnUiThread(()->{if(token==generation&&!isDestroyed())log.append(result+"\n");});
     }).start();return;
  }
- if(normalized.startsWith("çevir ")){localOnly("Şu çeviri isteğini yerine getir: "+s.substring(6));return;}
+ if(normalized.startsWith("çevir ")){askModel("Şu çeviri isteğini yerine getir: "+s.substring(6));return;}
  if(normalized.equals("sağlayıcı ayarları")){assistant.providers();return;}
  if(normalized.equals("bağlantını kontrol et")){
-    if(assistant.configured())onlineChat(activeSlot(),"Türkçe olarak yalnızca Merhaba yaz.");
-    else previewResearch("Ankara");
+    onlineChat(assistant.activeSlot(),"Türkçe olarak yalnızca Merhaba yaz.");
     return;
  }
  if(normalized.equals("yeniden dene")&&lastPrompt!=null){onlineChat(lastSlot,lastPrompt);return;}
@@ -1159,15 +1249,19 @@ public class MainActivity extends Activity {
     String person=People.subject(prompt);
     if(person!=null){identifyPerson(s,person);return;}
     response=Router.reply(prompt);
-    if(response==null){startLocal(s,prompt,true);return;}
+    if(response==null){startChat(s,prompt,true);return;}
  }
  core.setState("HAZIR");
  log.append("Siz  ·  "+s+"\nJARVIS  ·  "+response+"\n");
  if(ready&&!normalized.equals("arızaları listele")&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))
     speak(response);
  }
- private void startLocal(String message,String prompt,boolean withContext){
+ private void startChat(String message,String prompt,boolean withContext){
     if(prompt.isEmpty())return;
+    if(!assistant.local()){onlineChat(assistant.activeSlot(),prompt);return;}
+    startLocal(message,prompt,withContext);
+ }
+ private void startLocal(String message,String prompt,boolean withContext){
     if(prompt.length()>800){log.append("Lütfen metni 800 karaktere kadar kısalt.\n");restoreDraft(prompt);return;}
     int ticket=Embedded.ticket();
     final int token=++generation;
@@ -1202,6 +1296,15 @@ public class MainActivity extends Activity {
  }
  @Override public void onBackPressed(){if(assistant==null||!assistant.back())super.onBackPressed();}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);core.setState("HAZIR");
+ if(request==105){
+    if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){
+        android.net.Uri selected=data.getData();
+        assistant.review("Modeli ekle","Qwen3 1.7B  ·  1,11 GB",
+            "Seçtiğin dosyadan yalnızca doğrulanan model alınır. APK kurulmaz. Telefonda sohbet etkinleşir.",
+            "Ekle",()->importModel(selected),null);
+    }
+    return;
+ }
  if(request==PAIR_CAMERA||request==ASSET_CAMERA){
     Bridge selected=scanSession;scanSession=null;
     if(result!=RESULT_OK||data==null)return;

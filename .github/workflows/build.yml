@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       check_upgrade:
-        description: Verify upgrade from 0.5.1 while its signed APK artifact is available
+        description: Verify upgrade from 0.6.2 while its signed APK artifact is available
         type: boolean
         default: false
       source_run:
@@ -87,11 +87,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r windows/requirements.txt
-      - uses: actions/cache@v4
-        with:
-          path: native/qwen.gguf
-          key: qwen3-b139949c
-      - run: python native/prepare.py
+      - run: python native/prepare.py --engine-only
       - run: python native/prepare_translations.py
       - run: node android/checks/translation.cjs
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;3.22.1" "ndk;27.2.12479018"
@@ -111,7 +107,10 @@ jobs:
       - name: Prepare release signing request
         if: github.event_name == 'workflow_dispatch'
         run: |
-          python tools/release_apk.py digest android/app/build/outputs/apk/release/app-release-unsigned.apk
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test "$(stat -c %s "$apk")" -lt 136314880
+          python -c 'import sys,zipfile; assert not any(n.endswith(".gguf") or n.startswith("assets/model/") for n in zipfile.ZipFile(sys.argv[1]).namelist())' "$apk"
+          python tools/release_apk.py digest "$apk"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
@@ -125,7 +124,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Test cold install, command routing and offline inference on Android 15
+      - name: Test cold install, command routing and online consent on Android 15
         if: github.event_name == 'push'
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
         timeout-minutes: 24
@@ -153,23 +152,19 @@ jobs:
           python-version: '3.12'
       - run: pip install -r windows/requirements.txt -r windows/requirements-ai.txt
       - run: python -m unittest discover -s windows -p 'test_*.py'
-      - uses: actions/cache@v4
-        with:
-          path: native/qwen.gguf
-          key: windows-qwen3-b139949c
-      - run: python native/prepare.py
+      - run: python native/prepare.py --engine-only
       - run: python native/prepare_translations.py
       - run: python native/prepare_vision.py
       - run: cmake -S native -B build/native -A x64
       - run: cmake --build build/native --config Release --target jarvis --parallel 3
       - run: pip install "pyinstaller>=6.15"
       - run: pyinstaller --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name JarvisUltra windows/main.py
-      - name: Include offline model and license notices
+      - name: Include license notices and check online package size
         shell: pwsh
         run: |
-          Copy-Item native/qwen.gguf dist/
+          if ((Test-Path dist/qwen.gguf) -or (Get-Item dist/JarvisUltra.exe).Length -gt 180MB) { throw "Unexpected weights or oversized EXE" }
           Copy-Item android/app/src/main/assets/*-LICENSE.txt dist/
-      - name: Test packaged EXE with offline AI, translation, OCR, DPAPI and documents
+      - name: Test packaged EXE with online chat protocol, offline translation, OCR, DPAPI and documents
         shell: pwsh
         timeout-minutes: 6
         run: |
@@ -184,7 +179,6 @@ jobs:
           compression-level: 0
           path: |
             dist/JarvisUltra.exe
-            dist/qwen.gguf
             dist/*-LICENSE.txt
       - run: dotnet tool install --global wix --version 5.0.2
       - run: wix build -arch x64 windows/installer.wxs -o dist/JarvisUltra.msi
@@ -193,7 +187,7 @@ jobs:
         timeout-minutes: 7
         run: |
           $msi = (Resolve-Path "dist/JarvisUltra.msi").Path
-          $exe = Join-Path $env:LOCALAPPDATA "JarvisUltraApp/JarvisUltra.exe"
+          $exe = Join-Path $env:LOCALAPPDATA "JarvisUltraOnline/JarvisUltra.exe"
           if (Test-Path $exe) { throw "Runner already contains an installation" }
           $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v install.log" -Wait -PassThru
           if ($install.ExitCode -ne 0) {
@@ -236,13 +230,14 @@ jobs:
         run: |
           set -euo pipefail
           test -s portable/JarvisUltra.exe
-          echo "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897  portable/qwen.gguf" | sha256sum -c -
-          mv JarvisUltra.msi Jarvis-Ultra-0.6.2.msi
-          (cd portable && zip -0 -qr ../Jarvis-Ultra-0.6.2-Portable.zip .)
-          sha256sum Jarvis-Ultra-0.6.2.msi Jarvis-Ultra-0.6.2-Portable.zip | tee SHA256SUMS.txt
-          gh release create v0.6.2-windows --draft --target "$GITHUB_SHA" --title 'JARVIS Ultra • Windows 0.6.2' \
-            --notes 'Windows 10/11 x64 • Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. Yerel sohbet, Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
-            Jarvis-Ultra-0.6.2.msi Jarvis-Ultra-0.6.2-Portable.zip SHA256SUMS.txt
+          test ! -e portable/qwen.gguf
+          test "$(stat -c %s portable/JarvisUltra.exe)" -lt 188743680
+          mv JarvisUltra.msi Jarvis-Ultra-0.7.0.msi
+          (cd portable && zip -0 -qr ../Jarvis-Ultra-0.7.0-Portable.zip .)
+          sha256sum Jarvis-Ultra-0.7.0.msi Jarvis-Ultra-0.7.0-Portable.zip | tee SHA256SUMS.txt
+          gh release create v0.7.0-windows --draft --target "$GITHUB_SHA" --title 'JARVIS Ultra • Windows 0.7.0' \
+            --notes 'Windows 10/11 x64 • Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
+            Jarvis-Ultra-0.7.0.msi Jarvis-Ultra-0.7.0-Portable.zip SHA256SUMS.txt
 
   signed-android:
     if: github.event_name == 'workflow_dispatch' && inputs.source_run != ''
@@ -266,31 +261,31 @@ jobs:
         if: inputs.check_upgrade
         with:
           name: Jarvis-Android-Release
-          run-id: '49356874530'
+          run-id: '49664775927'
           github-token: ${{ github.token }}
           path: previous
       - name: Verify previous signed release
         if: inputs.check_upgrade
-        run: echo "e36b8fd0159ac995a9dea8c578df2d1015ebcc545ec5d66ebc52e59ad527880f  previous/Jarvis-Ultra-0.5.1.apk" | sha256sum -c -
+        run: echo "775ef9f4b33e9bba586b9e84226a89504b9ee0017b891078655b9cf1d76667fd  previous/Jarvis-Ultra-0.6.2.apk" | sha256sum -c -
       - name: Verify release certificate, package and build flags
         env:
           SIGNATURE: ${{ inputs.signature }}
         run: |
-          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.6.2.apk "$SIGNATURE"
+          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.7.0.apk "$SIGNATURE"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.6.2.apk | tee verify.txt
+          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.7.0.apk | tee verify.txt
           grep -Fi "certificate SHA-256 digest: bccf354dc597e385bcc57163ecf17cec1d3e928390ee0258017d783b9b9a2576" verify.txt
-          "$tools/zipalign" -c 4 Jarvis-Ultra-0.6.2.apk
-          "$tools/aapt" dump badging Jarvis-Ultra-0.6.2.apk > package.txt
-          grep "package: name='com.jarvis.ultra.release'.*versionCode='9'.*versionName='0.6.2'" package.txt
+          "$tools/zipalign" -c 4 Jarvis-Ultra-0.7.0.apk
+          "$tools/aapt" dump badging Jarvis-Ultra-0.7.0.apk > package.txt
+          grep "package: name='com.jarvis.ultra.release'.*versionCode='10'.*versionName='0.7.0'" package.txt
           if grep -q application-debuggable package.txt; then exit 1; fi
-          sha256sum Jarvis-Ultra-0.6.2.apk
+          sha256sum Jarvis-Ultra-0.7.0.apk
       - name: Permit CI emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Test cold install, command routing and offline inference on Android 15
+      - name: Test cold install, command routing and online consent on Android 15
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
         timeout-minutes: 24
         with:
@@ -300,12 +295,12 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           disable-animations: false
-          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.6.2.apk python android/checks/device.py
+          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.7.0.apk python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android-Release
           compression-level: 0
-          path: Jarvis-Ultra-0.6.2.apk
+          path: Jarvis-Ultra-0.7.0.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -345,12 +340,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.conclusion')" = success
           revision=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)
           test "$revision" = "$GITHUB_SHA"
-          packages=(Jarvis-Ultra-0.6.2.apk)
+          packages=(Jarvis-Ultra-0.7.0.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
-            mv JarvisUltra.msi Jarvis-Ultra-0.6.2.msi
-            packages+=(Jarvis-Ultra-0.6.2.msi)
+            mv JarvisUltra.msi Jarvis-Ultra-0.7.0.msi
+            packages+=(Jarvis-Ultra-0.7.0.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create v0.6.2-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.6.2' \
-            --notes 'Android 8+ • 0.5.1 yayın paketi üzerine kurulabilir. Sohbet, Türkçe ↔ İngilizce çeviri ve görsel tanıma uygulamaya dahil. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
+          gh release create v0.7.0-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.7.0' \
+            --notes 'Android 8+ • 0.6.2 yayın paketi üzerine kurulabilir. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
             "${packages[@]}" SHA256SUMS.txt screens/assistant-*.png

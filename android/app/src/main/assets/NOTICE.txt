@@ -2,7 +2,12 @@ QR kod okuma
 ZXing Core 3.5.3 • ZXing authors • Apache License 2.0
 https://github.com/zxing/zxing/tree/zxing-3.5.3
 
-Cihazda sohbet
+Çevrimiçi sohbet
+AI Horde  •  https://aihorde.net/
+Gönüllü sunucular yalnızca onayladığın istekleri işler.
+https://oai.aihorde.net/docs
+
+İsteğe bağlı cihazda sohbet
 Qwen3-1.7B • Qwen Team • Apache License 2.0
 https://huggingface.co/Qwen/Qwen3-1.7B
 Q4_K_M • Unsloth
@@ -28,4 +33,4 @@ https://www.naturalearthdata.com/
 Haber başlıkları ve bağlantılar
 TRT Haber • https://www.trthaber.com/
 NTV • https://www.ntv.com.tr/
-Başlıklar kaynak yayına aittir. Özetler telefondaki model tarafından üretilir.
+Başlıklar kaynak yayına aittir. Özetleri seçtiğin model üretir.

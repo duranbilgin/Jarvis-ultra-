@@ -97,7 +97,7 @@ def start_with_draft(text):
 
 
 def upgrade(apk):
-    previous=Path('previous/Jarvis-Ultra-0.5.1.apk')
+    previous=Path('previous/Jarvis-Ultra-0.6.2.apk')
     if not release or not previous.is_file():
         return
     assert 'Success' in adb('install',str(previous))
@@ -107,7 +107,7 @@ def upgrade(apk):
     assert 'Success' in adb('install','-r',str(apk))
     start_with_draft('notlarımı oku')
     wait(lambda ns:'JARVIS-0561' in texts(ns))
-    print('Upgrade 0.5.1 retained encrypted note OK',flush=True)
+    print('Upgrade 0.6.2 retained encrypted note OK',flush=True)
     # Return to a clean, throwaway emulator for the cold-install checks below.
     assert 'Success' in adb('uninstall',package)
 
@@ -279,6 +279,30 @@ def attachment_test(kind):
     print('Offline '+kind+' attachment preview and cancellation OK',flush=True)
 
 
+def online_chat():
+    # Only this short generic prompt can leave the ephemeral emulator.
+    send('cevrimici Su kac derecede donar')
+    ns=wait(lambda ns:'AI Horde' in texts(ns) and 'Vazgeç' in texts(ns))
+    assert 'gönüllü' in texts(ns) and 'Su kac derecede donar' in texts(ns)
+    click('Gönder')
+    ns=wait(lambda ns:'Devamını sor' in texts(ns) or 'Tekrar dene' in texts(ns),145)
+    if 'Devamını sor' in texts(ns):
+        assert 'Kaynak: AI Horde' in texts(ns) and 'Çevrimiçi  ·' in texts(ns)
+        capture('assistant-cloud-answer')
+        click('Devamını sor')
+        wait(lambda ns:'Gönderimi incele' in texts(ns) and 'Önceki yanıt' in texts(ns))
+        print('Android live AI Horde HTTPS reply and explicit follow-up OK',flush=True)
+        click('Geri')
+    else:
+        assert 'Bağlantılar' in texts(ns)
+        print('No online worker or connection, retry UI OK',flush=True)
+        click('Tekrar dene')
+        wait(lambda ns:'AI Horde' in texts(ns) and 'Vazgeç' in texts(ns))
+        click('Vazgeç')
+    click('Geri')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+
+
 def web_flow():
     # Only public, synthetic subjects. Never use a real provider account in CI.
     click('Yapay zekâ')
@@ -307,11 +331,11 @@ def web_flow():
     if 'Kaynağa sor' in texts(ns):
         assert 'tr.wikipedia.org/?curid=' in texts(ns)
         click('Kaynağa sor')
-        wait(lambda ns:'Telefonda yanıtla' in texts(ns))
-        print('Android online article with local follow-up OK',flush=True)
+        wait(lambda ns:'Gönderimi incele' in texts(ns))
+        print('Android online article with follow-up review OK',flush=True)
     else:
-        assert 'Telefonda sor' in texts(ns)
-        print('Android article unavailable, local fallback UI OK',flush=True)
+        assert 'Sohbete sor' in texts(ns)
+        print('Android article unavailable, chat fallback UI OK',flush=True)
 
 
 def workspace():
@@ -320,7 +344,13 @@ def workspace():
     assert not any(key in texts(ns) for key in ['API anahtarı','Çevrimiçi sağlayıcı','Yerel kopyayı kaldır'])
     assert all(label in texts(ns) for label in ['Sohbet','İnternet','Görsel','Gönder'])
     assert all(any(n['content-desc']==label for n in ns) for label in ('Dosya ekle','Kamerayı kullan'))
+    assert 'Çevrimiçi sohbet' in texts(ns) and 'AI Horde' in texts(ns)
     capture('assistant-chat')
+    click('Çevrimiçi sohbet')
+    ns=wait(lambda ns:'Bağlantılar' in texts(ns) and 'gönüllü' in texts(ns).lower())
+    assert 'Ücretsiz, hesapsız' in texts(ns)
+    capture('assistant-providers')
+    click('AI Horde')
     click('Metin özetle')
     wait(lambda ns:'İki cümle' in texts(ns) and 'Üç madde' in texts(ns))
     capture('assistant-summary')
@@ -411,11 +441,19 @@ try:
     assert 'şarkıcısıdır' not in texts(result)
     capture('biography')
     print('Offline biography OK',flush=True)
-    send('sohbet What is the capital of France')
-    result=wait(lambda ns:any('Paris' in n['text'] and 'Yerel model' in n['text'] and
-                              'oyuncudur' in n['text'] for n in ns),300)
-    print('Embedded inference OK',flush=True)
-    send('cevrimici bana uzayi anlat')
+    send('sohbet Ay neden parlar')
+    ns=wait(lambda ns:'AI Horde' in texts(ns) and 'Vazgeç' in texts(ns))
+    assert 'Ay neden parlar' in texts(ns) and 'oyuncudur' not in texts(ns)
+    capture('assistant-online')
+    click('Vazgeç')
+    ns=wait(lambda ns:'çevrimiçi Ay neden parlar' in texts(ns))
+    assert 'oyuncudur' in texts(ns) and 'Çevrimiçi  ·' not in texts(ns)
+    click('Gönder')
+    wait(lambda ns:'Vazgeç' in texts(ns))
+    click('Gönder')
+    wait(lambda ns:'Tekrar dene' in texts(ns),75)
+    print('Online review, cancellation, retained draft and offline recovery OK',flush=True)
+    send('arastir bana uzayi anlat')
     ns=wait(lambda ns:'Sorguyu düzenle' in texts(ns))
     assert any(n['text']=='uzay' for n in ns)
     click('Sorguyu düzenle')
@@ -425,6 +463,8 @@ try:
     adb('shell','svc','wifi','enable')
     adb('shell','svc','data','enable')
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    online_chat()
     web_flow()
 except Exception:
     try:

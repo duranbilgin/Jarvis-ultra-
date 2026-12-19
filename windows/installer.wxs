@@ -1,17 +1,16 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="JARVIS Ultra" Manufacturer="JarvisUltra" Version="0.6.2"
-           UpgradeCode="A6AE68FB-9686-47AE-8829-598CA8F6F3F2" Scope="perUser">
+  <Package Name="JARVIS Ultra Online" Manufacturer="JarvisUltra" Version="0.7.0"
+           UpgradeCode="757B94EC-A86A-49A6-B295-8E75B1E60E41" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version is installed."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>
     <StandardDirectory Id="LocalAppDataFolder">
-      <Directory Id="INSTALLFOLDER" Name="JarvisUltraApp">
-        <Component Id="Application" Guid="0B599BA5-B55E-4217-BCB0-DCEA782D42C0">
+      <Directory Id="INSTALLFOLDER" Name="JarvisUltraOnline">
+        <Component Id="Application" Guid="B16256A0-D6ED-4D35-85CF-F85F5CF04E00">
           <File Id="JarvisExe" Source="dist\JarvisUltra.exe"/>
-          <File Id="Qwen" Source="dist\qwen.gguf"/>
           <File Id="QwenLicense" Source="dist\Qwen-LICENSE.txt"/>
           <File Id="LlamaLicense" Source="dist\llama-LICENSE.txt"/>
-          <Shortcut Id="Menu" Directory="ProgramMenuFolder" Name="Jarvis Ultra" Target="[#JarvisExe]" WorkingDirectory="INSTALLFOLDER"/>
-          <RegistryValue Root="HKCU" Key="Software\JarvisUltra" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+          <Shortcut Id="Menu" Directory="ProgramMenuFolder" Name="Jarvis Ultra Online" Target="[#JarvisExe]" WorkingDirectory="INSTALLFOLDER"/>
+          <RegistryValue Root="HKCU" Key="Software\JarvisUltraOnline" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
           <RemoveFolder Id="Cleanup" On="uninstall"/>
         </Component>
       </Directory>
