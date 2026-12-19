@@ -15,7 +15,7 @@ def report():
         ai=False
     disk=shutil.disk_usage(folder)
     data={'os':platform.system(),'version':platform.release(),'architecture':platform.machine(),'free_disk_gb':round(disk.free/1024**3,1),'local_ai_port_available':ai,'recommendations':[]}
-    if not ai:data['recommendations'].append('Ollama yerel model hizmetini kontrol edin.')
+    if not ai and os.environ.get('JARVIS_MODEL'):data['recommendations'].append('Ollama yerel model hizmetini kontrol edin.')
     if disk.free<5*1024**3:data['recommendations'].append('Disk alanını kontrol edin.')
     if not data['recommendations']:data['recommendations'].append('Temel kontrollerde sorun bulunmadı.')
     target=folder/'diagnostics.json'

@@ -3,6 +3,7 @@ import urllib.request
 import urllib.error
 
 ENDPOINTS={
+    'OpenRouter':'https://openrouter.ai/api/v1/chat/completions',
     'OpenAI':'https://api.openai.com/v1/chat/completions',
     'Gemini':'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
     'Claude':'https://api.anthropic.com/v1/messages'
@@ -34,4 +35,4 @@ def ask(provider,model,key,prompt):
     except urllib.error.HTTPError as error:
         return f'{provider} • HTTP {error.code}. Hesap, model ve kota bilgilerini kontrol edin.'
     except Exception:
-        return 'Sağlayıcıya ulaşılamadı. Yerel sohbet kullanılabilir.'
+        return 'Sağlayıcıya ulaşılamadı. Bağlantınızı ve hesabınızı kontrol edin.'

@@ -20,10 +20,16 @@ def run():
     ImageDraw.Draw(example).text((100,120),'JARVIS 2057',fill='black',font=font)
     if '2057' not in local_tools.extract(example):
         raise RuntimeError('Offline OCR')
-    import embedded
+    # The packaged client must parse a complete UTF-8 reply even on an offline runner.
+    import cloud_chat,json,time
+    from io import BytesIO
+    request=cloud_chat.request('Merhaba')
+    if 'Authorization' in request.headers or json.loads(request.data)['messages'][-1]['content']!='Merhaba':
+        raise RuntimeError('Online request isolation')
+    response=BytesIO('data: {"choices":[{"delta":{"content":"Dünya"}}]}\n\ndata: [DONE]\n\n'.encode())
     partial=[]
-    if not embedded.ready() or 'paris' not in embedded.answer("Fransa'nın başkenti neresi?",preview=partial.append).lower() or not partial:
-        raise RuntimeError('Offline text generation')
+    if cloud_chat.Turn().read(response,partial.append,time.monotonic()+5)!='Dünya' or partial!=['Dünya']:
+        raise RuntimeError('Online stream')
     with TemporaryDirectory() as folder:
         os.environ['LOCALAPPDATA'] = folder
         remember('Örnek')

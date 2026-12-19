@@ -1,6 +1,7 @@
 """CPU-only text generation. Weights are separate to avoid unzipping 1 GiB at each launch."""
 import ctypes
 import hashlib
+import os
 from pathlib import Path
 import sys
 import threading
@@ -8,6 +9,10 @@ import threading
 DIGEST='b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897'
 folder=Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[1]/'native'
 weights=folder/'qwen.gguf'
+# An existing full installation can continue serving explicitly local requests.
+if getattr(sys,'frozen',False) and not weights.is_file() and os.environ.get('LOCALAPPDATA'):
+    legacy=Path(os.environ['LOCALAPPDATA'])/'JarvisUltraApp'/'qwen.gguf'
+    if legacy.is_file():weights=legacy
 library=Path(getattr(sys,'_MEIPASS',folder))/'jarvis.dll'
 lock=threading.Lock()
 engine=None
