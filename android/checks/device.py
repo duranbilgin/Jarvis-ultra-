@@ -19,7 +19,18 @@ def adb(*args):
 def ui(all_apps=False):
     adb('shell','uiautomator','dump','/sdcard/window.xml')
     data=adb('exec-out','cat','/sdcard/window.xml')
-    return [node.attrib for node in ET.fromstring(data).iter('node') if all_apps or node.get('package')==package]
+    nodes=[node.attrib for node in ET.fromstring(data).iter('node')]
+    # On a fresh AVD, resizing can briefly stall Pixel Launcher on top of a healthy app.
+    # Only handle that named system dialog. A JARVIS ANR must always fail this run.
+    system=[n for n in nodes if n.get('package')=='android']
+    if any(n['text'].startswith('Pixel Launcher') and 'responding' in n['text'] for n in system):
+        wait_button=next((n for n in system if n['text']=='Wait' or n.get('resource-id')=='android:id/aerr_wait'),None)
+        if wait_button:
+            print('Waiting for Pixel Launcher on the disposable emulator',flush=True)
+            tap(wait_button)
+            time.sleep(1)
+            return []
+    return [n for n in nodes if all_apps or n.get('package')==package]
 
 
 def wait(test,seconds=35):
@@ -393,7 +404,7 @@ try:
     adb('shell','wm','density','320')
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
-    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    wait(lambda ns:'Bilgisayarım' in texts(ns),65)
     # Use the same path on the tools-only build and the packaged release.
     # Each check returns home. Restarting the emulator app between file types
     # needlessly races DocumentsUI and sometimes hangs ActivityManager's -W.
