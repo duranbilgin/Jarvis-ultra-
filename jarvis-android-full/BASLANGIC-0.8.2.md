@@ -14,3 +14,5 @@ Yabancı projeden kod alınmadı.
 
 Test paketi `com.jarvis.ultra.plan.preview` eskisinin yanına kurulur;
 kayıtları taşımaz. Gerçek HyperOS veya banka uygulaması uyumu doğrulanmadı.
+
+Yerel doğrulama: Komut planlayıcı ve mevcut yönlendirme için 11 birim testi geçti.
