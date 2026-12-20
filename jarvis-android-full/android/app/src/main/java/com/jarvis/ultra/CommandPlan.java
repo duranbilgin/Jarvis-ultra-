@@ -11,6 +11,10 @@ final class CommandPlan {
     private static final Pattern SEPARATOR=Pattern.compile("(?iu)\\s*(?:;|,?\\s+(?:sonra|ardından|ve))\\s+|\\s*;\\s*");
     private static final Pattern LAUNCH=Pattern.compile("(?:whatsapp(?: business)?|instagram|youtube|spotify|telegram|tiktok|facebook|chrome|gmail|haritalar|galeri) aç|hesap makinesini aç|takvimi aç");
     private static final Pattern LOCAL=Pattern.compile("saat kaç|pil durumunu söyle|ram durumunu söyle|depolama alanını söyle|bugünün tarihi|telefon bilgilerini söyle|pil sıcaklığını söyle|feneri (?:aç|kapat)|sesi (?:yükselt|azalt|kapat)");
+    private static final Pattern ALARM=Pattern.compile("alarm kur (?:[01]?[0-9]|2[0-3]):[0-5][0-9]");
+    private static final Pattern TIMER=Pattern.compile("zamanlayıcı kur ([0-9]{1,4})");
+    private static final Pattern TIMER_WORDS=Pattern.compile("(?:([0-9]{1,4}) dakikaya? zamanlayıcı kur|zamanlayıcı kur ([0-9]{1,4}) dakika)");
+    private static final Pattern SMS=Pattern.compile("(?isu)(?:^|\\s*;\\s*|,?\\s+(?:sonra|ardından|ve)\\s+)sms tasla[ğg][ıi] +([+]?[0-9]{8,15}) *: *([^\\r\\n]{1,160})$");
     final List<String> steps;
     final String problem;
 
@@ -21,24 +25,67 @@ final class CommandPlan {
 
     private static CommandPlan reject(String problem){return new CommandPlan(Collections.emptyList(),problem);}
     static boolean launch(String action){return LAUNCH.matcher(action).matches();}
-    static boolean supported(String action){return launch(action)||LOCAL.matcher(action).matches();}
+    private static boolean terminal(String action){
+        return launch(action)||action.equals("kamerayı aç")||ALARM.matcher(action).matches()
+            ||TIMER.matcher(action).matches()||action.startsWith("sms yaz ");
+    }
+
+    static boolean supported(String action){
+        java.util.regex.Matcher t=TIMER.matcher(action);
+        if(t.matches()){int n=Integer.parseInt(t.group(1));return n>=1&&n<=1440;}
+        return terminal(action)||LOCAL.matcher(action).matches()||
+            (action.startsWith("hesapla ")&&calculation(action)!=null);
+    }
+
+    private static String canonicalStep(String raw){
+        String action=Router.canon(raw).toLowerCase(Router.TR).replaceAll("[.!?]+$","").trim();
+        if(action.equals("sesi kıs"))return "sesi azalt";
+        java.util.regex.Matcher timer=TIMER_WORDS.matcher(action);
+        if(timer.matches())return "zamanlayıcı kur "+(timer.group(1)!=null?timer.group(1):timer.group(2));
+        return action;
+    }
+
+    static String calculation(String step){
+        if(!step.startsWith("hesapla "))return null;
+        String response=Calculation.evaluate(step);
+        return response!=null&&response.matches("-?[0-9]+(?:,[0-9]+)?")?response:null;
+    }
+
+    String label(String step){
+        if(step.startsWith("sms yaz ")){
+            int i=step.indexOf(' ',8);
+            return "SMS taslağı: "+step.substring(8,i)+" · "+step.substring(i+1)+" (gönderilmez)";
+        }
+        if(step.startsWith("alarm kur "))return "Alarm ekranı: "+step.substring(10);
+        if(step.startsWith("zamanlayıcı kur "))return "Zamanlayıcı ekranı: "+step.substring(16)+" dk";
+        return step;
+    }
 
     static CommandPlan parse(String input){
-        String text=input.trim().replaceFirst("(?iu)^(?:(?:hey|yamaç) +)?jarvis[, :!]+","").trim()
-            .replaceAll("\\s+"," ").toLowerCase(Router.TR);
-        boolean explicit=text.equals("planla")||text.startsWith("planla ");
-        if(explicit)text=text.length()==6?"":text.substring(7).trim();
-        String[] parts=SEPARATOR.split(text,-1);
-        if(!explicit&&(parts.length<2||!supported(Router.canon(parts[0]))))return null;
-        if(parts.length<2||parts.length>5||text.length()>500)
+        String raw=input.trim().replaceFirst("(?iu)^(?:(?:hey|yamaç) +)?jarvis[, :!]+","").trim()
+            .replaceAll("\\s+"," ");
+        String lower=raw.toLowerCase(Router.TR);
+        boolean explicit=lower.equals("planla")||lower.startsWith("planla ");
+        if(explicit)raw=raw.length()==6?"":raw.substring(7).trim();
+        String tail=null;
+        java.util.regex.Matcher sms=SMS.matcher(raw);
+        if(sms.find()&&sms.start()>0){
+            tail="sms yaz "+sms.group(1)+" "+sms.group(2).trim();
+            raw=raw.substring(0,sms.start()).trim();
+        }
+        String[] parts=SEPARATOR.split(raw,-1);
+        int count=parts.length+(tail==null?0:1);
+        String first=canonicalStep(parts[0]);
+        if(!explicit&&(count<2||first.startsWith("sms yaz ")||!supported(first)))return null;
+        if(count<2||count>5||input.length()>500)
             return reject("Bir planda 2–5 işlem olmalı. Örnek: Feneri aç, sonra pil durumunu söyle ve YouTube'u aç.");
         List<String> steps=new ArrayList<>();
-        for(int i=0;i<parts.length;i++){
-            String part=Router.canon(parts[i]).toLowerCase(Router.TR).replaceAll("[.!?]+$","").trim();
-            if(!supported(part))
+        for(int i=0;i<count;i++){
+            String part=i==parts.length?tail:canonicalStep(parts[i]);
+            if((part.startsWith("sms yaz ")&&i<parts.length)||!supported(part))
                 return reject((i+1)+". işlem desteklenmiyor. Hiçbir adım çalıştırılmadı.");
-            if(launch(part)&&i!=parts.length-1)
-                return reject("Başka bir uygulama yalnızca son adımda açılabilir. Hiçbir adım çalıştırılmadı.");
+            if(terminal(part)&&i!=count-1)
+                return reject("Bir uygulama veya taslak yalnızca son adımda açılabilir. Hiçbir adım çalıştırılmadı.");
             steps.add(part);
         }
         return new CommandPlan(steps,null);
@@ -69,6 +116,10 @@ final class CommandPlan {
     private static boolean failed(String step,String response){
         if(step.equals("feneri aç"))return !response.equals("Fener açıldı");
         if(step.equals("feneri kapat"))return !response.equals("Fener kapatıldı");
+        if(step.equals("kamerayı aç"))return !response.equals("Kamera açıldı");
+        if(step.startsWith("alarm kur "))return !response.contains("alarm taslağı açıldı");
+        if(step.startsWith("zamanlayıcı kur "))return !response.equals("Zamanlayıcı ayarlama ekranı açıldı");
+        if(step.startsWith("sms yaz "))return !response.startsWith("SMS taslağı açıldı.");
         if(launch(step))return !response.equals("Başlatma isteği gönderildi.")&&!response.equals("Takvim açıldı");
         String lower=response.toLowerCase(Router.TR);
         return lower.contains("okunamadı")||lower.contains("gerçekleştirilemedi")||lower.contains("desteklenmiyor");

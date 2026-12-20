@@ -61,4 +61,37 @@ public class CommandPlanTest {
         assertEquals(Arrays.asList("feneri aç"),seen);
         assertTrue(result.contains("Kalan işlemler çalıştırılmadı"));
     }
+
+    @Test public void extendedPlannerCanCalculateAndOpenTimer(){
+        CommandPlan p=CommandPlan.parse("Hesapla 12 çarpı 7, sonra pil durumunu söyle ve 5 dakikaya zamanlayıcı kur.");
+        assertNull(p.problem); assertEquals("84",CommandPlan.calculation(p.steps.get(0)));
+        assertEquals("zamanlayıcı kur 5",p.steps.get(2));
+        assertEquals("Zamanlayıcı ekranı: 5 dk",p.label(p.steps.get(2)));
+    }
+
+    @Test public void validatesTimerAndAlarmBeforeAnyAction(){
+        assertNotNull(CommandPlan.parse("feneri aç ve zamanlayıcı kur 0").problem);
+        assertNotNull(CommandPlan.parse("feneri aç ve alarm kur 25:00").problem);
+        CommandPlan p=CommandPlan.parse("saat kaç ve sabah sekize alarm kur");
+        assertNull(p.problem);assertEquals("alarm kur 08:00",p.steps.get(1));
+    }
+
+    @Test public void cameraCanOnlyBeOpenedAtEnd(){
+        assertNull(CommandPlan.parse("feneri kapat ve kamerayı aç").problem);
+        assertNotNull(CommandPlan.parse("saat kaç ve kamerayı aç ve pil durumunu söyle").problem);
+        assertNotNull(CommandPlan.parse("saat kaç ve gizlice fotoğraf çek").problem);
+    }
+
+    @Test public void smsDraftPreservesMeaningAndCase(){
+        CommandPlan p=CommandPlan.parse("Pil durumunu söyle, sonra SMS taslağı 05550000000: Merhaba Ayşe ve Ali! Sonra görüşürüz.");
+        assertNull(p.problem);
+        assertEquals("sms yaz 05550000000 Merhaba Ayşe ve Ali! Sonra görüşürüz.",p.steps.get(1));
+        assertTrue(p.label(p.steps.get(1)).endsWith("(gönderilmez)"));
+        assertNull(CommandPlan.parse("sms yaz 05550000000 Merhaba ve sonra görüşürüz."));
+        assertNotNull(CommandPlan.parse("saat kaç ve sms yaz 05550000000 Selam").problem);
+    }
+
+    @Test public void invalidCalculationCannotRunEarlierSteps(){
+        assertNotNull(CommandPlan.parse("pil durumunu söyle ve hesapla 3 bölü 0").problem);
+    }
 }

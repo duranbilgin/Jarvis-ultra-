@@ -1522,7 +1522,7 @@ public class MainActivity extends Activity {
  }
  private void submitPrompt(String text){
     if(!assistant.acceptsInput())return;
-    if(assistant.web()&&!text.toLowerCase(Router.TR).matches("(?:jarvis )?dur|bütün işlemleri durdur")){
+    if(assistant.web()&&CommandPlan.parse(text)==null&&!text.toLowerCase(Router.TR).matches("(?:jarvis )?dur|bütün işlemleri durdur")){
         stopResponse();
         String term=Research.explicit(text);
         previewResearch(term==null?text:term);
@@ -1744,7 +1744,7 @@ public class MainActivity extends Activity {
         return;
     }
     StringBuilder detail=new StringBuilder();
-    for(int i=0;i<plan.steps.size();i++)detail.append(i+1).append(". ").append(plan.steps.get(i)).append('\n');
+    for(int i=0;i<plan.steps.size();i++)detail.append(i+1).append(". ").append(plan.label(plan.steps.get(i))).append('\n');
     if(approval!=null)approval.dismiss();
     approval=new android.app.AlertDialog.Builder(this).setTitle("Komut planı")
         .setMessage(detail.toString().trim())
@@ -1753,11 +1753,21 @@ public class MainActivity extends Activity {
                 callFeedback("Fener için kamera izni gerekli. Hiçbir adım çalıştırılmadı.",false);
                 return;
             }
-            callFeedback(plan.execute(step->DeviceCommands.execute(this,step)),true);
+            callFeedback(plan.execute(step->{
+                String calculated=CommandPlan.calculation(step);
+                return calculated==null?DeviceCommands.execute(this,step):"Sonuç: "+calculated;
+            }),true);
         }).show();
  }
 
  void runCommand(String s){
+ if(s.trim().toLowerCase(Router.TR).matches("komut planları|komut örnekleri")){
+     String[] examples={"Feneri aç, sonra pil durumunu söyle ve YouTube'u aç",
+         "Pil durumunu söyle ve 5 dakikaya zamanlayıcı kur",
+         "Hesapla 12 çarpı 7, sonra saat kaç ve kamerayı aç"};
+     FullPanel.list(this,"Komut planları","Örnek seç veya mikrofonla kendi planını söyle. Her plan çalışmadan önce onay ister.",examples,i->runCommand(examples[i]));
+     return;
+ }
  CommandPlan plan=CommandPlan.parse(s);
  if(plan!=null){stopResponse();assistant.submitted();previewCommandPlan(plan);return;}
  s=Router.canon(s);
