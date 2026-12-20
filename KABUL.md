@@ -2,11 +2,13 @@
 
 Kısmi işareti ilgili kaynak kodunun bulunduğunu gösterir. Açık maddeler uygulanmamış veya doğrulanmamıştır. Hiçbir bölüm gerçek cihaz kabulünden geçmedi.
 
+[0.7.0 doğrulama raporu](releases/0.7.0/README.md) imzalı Android güncellemesini, temiz kurulumu, Windows kurulumunu ve çevrimiçi sohbeti kapsar. İki platformda AI Horde üzerinden Türkçe yanıt alındı. Onay, iptal ve bağlantı kesilmesi kontrolleri yapıldı. Kişisel sağlayıcı hesaplarıyla ücretli deneme yapılmadı.
+
 [0.6.2 doğrulama raporu](releases/0.6.2/README.md) Android emülatörü, Windows kurulumu ve iki platformun iletişim sonuçlarını içerir. Paketli uygulamalarda gerçek yerel modelle sohbet ve çeviri denendi. Bazı birim testleri servisleri taklit eder. Arıza testi DPAPI yerine test nesnesi kullanır.
 
 Cihaz testi için iki uçta işletim sistemi, cihaz modeli, uygulama sürümü, izinler ve gözlenen sonucu kaydedin. README eşleştirme adımlarını uygulayın. Word dosyalarının SHA-256 değerlerini karşılaştırın. Ayar isteğini önce reddedip sonra onaylayın. Bağlantıyı kesin, iki cihazda saati sorun, eski kodu tekrar deneyin. Beklenen sonuç yerel komutların çalışması ve eski kodun reddedilmesidir. Yeni oturumda aynı içeriğin yeni görev olarak kaydedilebildiğini dikkate alın.
 
-PC ana ekranı Android’den 30–120 FPS hedefiyle izlenebilir. PC onayıyla tek yönlü giriş ve Tailscale adresleri desteklenir. Gerçek cihazlarda kare hızı ve farklı ağ testi bekliyor. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, çoklu kayıt eşitlemesi, görsel model dağıtımı, imzalı güncelleme ve geri dönüş açıktır.
+PC ana ekranı Android’den 30–120 FPS hedefiyle izlenebilir. PC onayıyla tek yönlü giriş ve Tailscale adresleri desteklenir. Gerçek cihazlarda kare hızı ve farklı ağ testi bekliyor. Android ekranını PC’den izleme, iki yönlü uzaktan giriş ve ses, çoklu kayıt eşitlemesi, görsel model dağıtımı, otomatik güncelleme ve geri dönüş açıktır. 0.6.2’den imzalı APK ile elle güncelleme emülatörde doğrulandı.
 
 Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerini ayrı ayrı reddedin ve açın. PC’de izin iptalinden sonra yeni görüntü alınamadığını doğrulayın. İki cihazda ortak notu farklı düzenleyin, telefonun değişikliği onaysız ezmediğini kontrol edin. Zamanlı kaydırmada uygulamadan çıkın ve artık hareket olmadığını doğrulayın. Ücretli sağlayıcı testi için yalnızca kendi izinli test hesabınızı kullanın. Bu cihaz ve servis kontrolleri henüz gerçekleştirilmedi.
 
@@ -149,8 +151,14 @@ Yeni kontroller için test verisi kullanın. Ekran, ortak not ve model izinlerin
 - Bildirim aktarımının önizleme ve iptal davranışı, QR etiketinin yalnız kayıt izni açıkken sonuç vermesi ve kamera durdurma davranışı kontrol edilmeli.
 - Kamera sınıflandırması ve çevirisi model tahminidir. Çeviri modelleri ve QR okuyucu APK içindedir. Kamera yönü, düşük ışık, üreticiye özgü WebView ve ses desteği gerçek telefon gerektirir.
 - Hava, döviz, Türkçe Vikipedi ve haber kaynakları gerçek HTTPS istekleriyle Java ortamında kontrol edildi. Kullanıcının sağlayıcı hesapları, Home Assistant, harita sonuçları ve donanım sensörleri doğrulanmadı.
-- Sanal kamera/mikrofon sürücüsü, bağımsız ikinci ekran, yerleşik sesli video kodeği, konum otomasyonları, imzalı üretim güncellemesi ve sertifikalı belge imzası henüz sağlanmadı.
+- Sanal kamera/mikrofon sürücüsü, bağımsız ikinci ekran, yerleşik sesli video kodeği, konum otomasyonları, otomatik üretim güncellemesi ve sertifikalı belge imzası henüz sağlanmadı.
 
+
+### Android 0.7.0 için ek kontroller
+
+- [İmzalı paket](https://github.com/duranbilgin/Jarvis-ultra-/actions/runs/50611346657) Android 15 üzerinde şifreli not korunarak güncellendi. Ardından temiz kurulum, yerel komutlar, AI Horde’a gönderim öncesi önizleme, vazgeçme, bağlantı hatası, canlı Türkçe yanıt, takip sorusu ve haber kaynakları sınandı.
+- [Çevrimdışı araçlar](https://github.com/duranbilgin/Jarvis-ultra-/actions/runs/50610911780) Wi-Fi ve mobil veri kapalıyken çeviri, görselden yazı okuma, QR kodu, belge önizleme ve iptal denemelerinden geçti.
+- Rehbere erişim talebi ve boş rehber sonucu kontrol edildi. WhatsApp yüklü olmayan emülatörde uygulamanın eksik olduğu uyarısı görüldü. Gerçek kişiyi bulma, arama başlatma ve yüklü WhatsApp ile işlem yapma fiziksel cihazda kontrol gerektirir.
 
 ### Android 0.6.2 için ek kontroller
 
