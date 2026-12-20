@@ -1,7 +1,7 @@
 name: JARVIS Android Tam Saha Testi
 on:
   push:
-    branches: ['test/jarvis-0.8.1-vardiya']
+    branches: ['test/jarvis-0.8.2-komut-planlayici']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
         run: gradle --no-daemon -p android -PfieldSideBySide=true testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-Android-0.8.1-Vardiya-Test
+          name: JARVIS-Android-0.8.2-Komut-Planlayici-Test
           path: jarvis-android-full/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

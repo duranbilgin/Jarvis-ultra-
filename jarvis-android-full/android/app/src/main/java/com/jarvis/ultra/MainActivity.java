@@ -874,21 +874,6 @@ public class MainActivity extends Activity {
         }catch(IllegalArgumentException e){callFeedback(e.getMessage(),false);return true;}
         catch(RuntimeException e){callFeedback("Takvim uygulaması açılamadı.",false);return true;}
     }
-    if(k.startsWith("planla ")){
-        String[] actions=k.substring(7).split("(?:,? sonra |;\\s*)",-1);
-        if(actions.length<2||actions.length>5){
-            callFeedback("Örnek: planla saat kaç sonra pil durumunu söyle. En fazla beş adım.",false);return true;
-        }
-        for(String action:actions)if(!action.trim().matches("saat kaç|pil durumunu söyle|ram durumunu söyle|depolama alanını söyle|bugünün tarihi|feneri aç|feneri kapat")){
-            callFeedback("Bu plan yalnızca cihaz bilgileri ve fener gibi yerel işlemleri destekler.",false);return true;
-        }
-        new android.app.AlertDialog.Builder(this).setTitle("Komut planı").setMessage(String.join(" → ",actions))
-            .setNegativeButton("İptal",null).setPositiveButton("Çalıştır",(d,i)->{
-                StringBuilder summary=new StringBuilder();
-                for(String action:actions)summary.append(DeviceCommands.execute(this,action.trim())).append('\n');
-                callFeedback(summary.toString().trim(),true);
-            }).show();return true;
-    }
     String[] draft=WhatsDraft.parse(raw);
     if(draft!=null){whatsapp(draft[0],draft[1]);return true;}
     if(k.matches("whatsapp (mesaj yaz|mesaj taslağı|sohbet aç)")){whatsapp("","");return true;}
@@ -1752,7 +1737,30 @@ public class MainActivity extends Activity {
         }).setNegativeButton("İptal",null).show();
  }
 
- void runCommand(String s){s=Router.canon(s);
+ private void previewCommandPlan(CommandPlan plan){
+    if(plan.problem!=null){callFeedback(plan.problem,false);return;}
+    if(plan.requiresCamera()&&checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
+        callFeedback("Fener için kamera izni gerekli. Hiçbir adım çalıştırılmadı.",false);
+        return;
+    }
+    StringBuilder detail=new StringBuilder();
+    for(int i=0;i<plan.steps.size();i++)detail.append(i+1).append(". ").append(plan.steps.get(i)).append('\n');
+    if(approval!=null)approval.dismiss();
+    approval=new android.app.AlertDialog.Builder(this).setTitle("Komut planı")
+        .setMessage(detail.toString().trim())
+        .setNegativeButton("İptal",null).setPositiveButton("Çalıştır",(d,i)->{
+            if(plan.requiresCamera()&&checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
+                callFeedback("Fener için kamera izni gerekli. Hiçbir adım çalıştırılmadı.",false);
+                return;
+            }
+            callFeedback(plan.execute(step->DeviceCommands.execute(this,step)),true);
+        }).show();
+ }
+
+ void runCommand(String s){
+ CommandPlan plan=CommandPlan.parse(s);
+ if(plan!=null){stopResponse();assistant.submitted();previewCommandPlan(plan);return;}
+ s=Router.canon(s);
  if(s.isEmpty())return;
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
  shownCommand=s;
@@ -1859,10 +1867,6 @@ public class MainActivity extends Activity {
          .setNegativeButton("İptal",null).setPositiveButton("Başlat",(d,w)->
              log.append(ScreenControlService.start(pieces[0],Integer.parseInt(pieces[2]))+"\n")).show();
      return;
- }
- if(normalized.matches("^(feneri aç|feneri kapat|saat kaç|pil durumunu söyle),? sonra .+")){
-     String[] stages=s.split("(?iu),? sonra ",2);
-     runCommand(stages[0]);runCommand(stages[1]);return;
  }
  long commandStarted=android.os.SystemClock.elapsedRealtime();
  String response=DeviceCommands.execute(this,s);
