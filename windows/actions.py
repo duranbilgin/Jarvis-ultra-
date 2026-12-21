@@ -66,7 +66,7 @@ def action(command, text):
         return 'Windows güç isteğini aldı.'
     if command == 'ekran görüntüsü al':
         from PIL import ImageGrab
-        folder = Path.home()/'Documents'/'JarvisUltra'
+        folder = Path.home()/'Documents'/'YankiData'
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / f'{uuid4()}.jpg'
         ImageGrab.grab().convert('RGB').save(target, quality=92)

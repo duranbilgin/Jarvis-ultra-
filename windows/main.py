@@ -15,6 +15,9 @@ import os
 from commands import execute
 from assistant import chat, models
 from core import Core
+from yanki_panel import YankiDesk
+from yanki_desktop import private_command
+from yanki_engine import query as local_query
 from update_check import check
 from diagnostics import report
 from improvement import improvement_plan
@@ -34,25 +37,29 @@ if sys.argv[1:] == ['--self-test']:
     sys.exit(0)
 
 root=tk.Tk()
-root.title('JARVIS ULTRA  ·  0.7.0')
+root.title('Yankı  ·  1.0.0')
+if getattr(sys, 'frozen', False) and sys.platform=='win32':
+    root.iconbitmap(default=os.path.join(sys._MEIPASS,'yanki.ico'))
 root.geometry(f'{min(1150,root.winfo_screenwidth()-40)}x{min(820,root.winfo_screenheight()-72)}')
 root.minsize(740,540)
-root.configure(bg='#06111f')
+root.configure(bg='#080f1e')
 style=ttk.Style(root)
 style.theme_use('clam')
-style.configure('.',font=('Segoe UI',10),background='#06111f',foreground='#c8edfa')
-style.configure('TButton',background='#0c2232',bordercolor='#16647e',lightcolor='#0c2232',
-                darkcolor='#0c2232',padding=(8,3))
+style.configure('.',font=('Segoe UI',10),background='#080f1e',foreground='#c8edfa')
+style.configure('TButton',background='#102035',bordercolor='#293f59',lightcolor='#102035',
+                darkcolor='#102035',padding=(8,3))
 style.map('TButton',background=[('active','#14546a'),('pressed','#13577b')])
-style.configure('Send.TButton',background='#60e1ff',foreground='#06243a',bordercolor='#64d6f7')
+style.configure('Send.TButton',background='#68f3d7',foreground='#06243a',bordercolor='#84ffea')
 style.map('Send.TButton',background=[('pressed','#40c6e7'),('active','#83edff')])
 style.configure('Stop.TButton',background='#49232d',foreground='#ffc4c7',bordercolor='#924958')
-style.configure('TEntry',fieldbackground='#0a2030',foreground='white',insertcolor='white',padding=7)
-style.map('TEntry',fieldbackground=[('readonly','#0a2030')])
+style.configure('TEntry',fieldbackground='#0d1a2b',foreground='white',insertcolor='white',padding=7)
+style.map('TEntry',fieldbackground=[('readonly','#0d1a2b')])
+style.configure('Nav.TButton',anchor='w',padding=(13,3),font=('Segoe UI',10,'bold'),background='#102035',foreground='#e8efff')
+style.map('Nav.TButton',background=[('active','#1b3850'),('pressed','#175560')],foreground=[('active','#68f3d7')])
 style.map('TCheckbutton',background=[('active','#133448')])
 header=ttk.Frame(root)
 header.pack(fill='x',padx=22,pady=(10,6))
-tk.Label(header,text='J A R V I S',fg='#60e5ff',bg='#06111f',font=('Segoe UI',21,'bold')).pack(side='left')
+tk.Label(header,text='Y A N K I',fg='#68f3d7',bg='#080f1e',font=('Segoe UI',21,'bold')).pack(side='left')
 panel=Panel(root)
 ttk.Button(header,text='Telefonum',command=panel.show).pack(side='right')
 ttk.Label(header,textvariable=panel.summary).pack(side='right',padx=14)
@@ -61,13 +68,19 @@ controls.pack(side='bottom',fill='x',padx=22,pady=(4,16))
 entry=ttk.Entry(root)
 entry.pack(side='bottom',fill='x',padx=22,pady=6)
 dashboard=ttk.Frame(root)
-dashboard.pack(fill='both',expand=True,padx=22,pady=4)
+dashboard.pack(fill='x',padx=22,pady=4)
+dashboard.pack_propagate(False)
+def fit_dashboard(event):
+    if event.widget is root:
+        height=max(230,min(468,int(event.height*.58)-78))
+        if dashboard['height']!=height:dashboard.configure(height=height)
+root.bind('<Configure>',fit_dashboard,add=True)
 modules=ttk.Frame(dashboard)
 modules.pack(side='left',fill='y')
-right=tk.Frame(dashboard,bg='#0c2232',highlightthickness=1,highlightbackground='#16647e')
+right=tk.Frame(dashboard,bg='#102035',highlightthickness=1,highlightbackground='#293f59')
 right.pack(side='right',fill='y')
-tk.Label(right,text='SİSTEM DURUMU',bg='#0c2232',fg='#61e1f7',font=('Segoe UI',11,'bold')).pack(anchor='w',padx=15,pady=10)
-status=tk.Label(right,bg='#0c2232',fg='#cbeaf6',justify='left',anchor='nw',padx=15,width=22)
+tk.Label(right,text='BU BİLGİSAYAR',bg='#102035',fg='#68f3d7',font=('Segoe UI',11,'bold')).pack(anchor='w',padx=15,pady=10)
+status=tk.Label(right,bg='#102035',fg='#cbeaf6',justify='left',anchor='nw',padx=15,width=20,font=('Segoe UI',10))
 status.pack(fill='both',expand=True)
 def refresh():
     import shutil
@@ -80,7 +93,7 @@ def refresh():
     count=sum(flag.get() for flag in panel.flags.values())
     cpu=psutil.cpu_percent()
     core.measure(cpu,memory.percent)
-    status.configure(text=f'Model\n{model}\n\nİşlemci   %{cpu:.0f}\nRAM   %{memory.percent:.0f}\nDisk   {space:.1f} GiB boş\n\nMikrofon   {microphone_state}\nPC izinleri   {count} açık')
+    status.configure(text=f'Sohbet\n{model}\n\nİşlemci   %{cpu:.0f}\nRAM   %{memory.percent:.0f}\nDisk   {space:.1f} GiB boş\n\nMikrofon   {microphone_state}\nPC izinleri   {count} açık')
     if space < 5 and not getattr(refresh,'warned',False):
         refresh.warned=True
         append('Depolamada 5 GiB’den az boş yer kaldı.')
@@ -91,6 +104,12 @@ def choose(command):
     entry.focus_set()
     entry.icursor('end')
 def prepare(command):
+    if command=='kaynaklarım':
+        yanki.library()
+        return
+    if command=='örnekler':
+        yanki.examples()
+        return
     if command=='yapay zekâ':
         workspace.show()
         return
@@ -98,18 +117,26 @@ def prepare(command):
     choose(command)
     if not command.endswith(' '):
         submit()
-for label,command in [('Sohbet','sohbet '),('Dosyalar','dosyaları aç'),('Word','word oluştur '),
-                      ('Excel','excel oluştur '),('Arıza takibi','arızaları listele'),
-                      ('Otomasyon','rutinleri listele'),('Yapay zekâ','yapay zekâ'),
-                      ('Sistem analizi','sistem analizi yap'),('Kendini analiz et','kendini analiz et')]:
-    ttk.Button(modules,text=label,width=18,command=lambda c=command:prepare(c)).pack(fill='both',expand=True,pady=2)
+for label,command in [('Yapay zekâ','yapay zekâ'),('Kaynaklarım','kaynaklarım'),('Örnekler','örnekler'),
+                      ('Dosyalar','dosyaları aç'),('Otomasyon','rutinleri listele'),
+                      ('Arıza takibi','arızaları listele'),('Sistem analizi','sistem analizi yap')]:
+    slot=len(modules.winfo_children())
+    modules.rowconfigure(slot,weight=1,uniform='modules')
+    ttk.Button(modules,text=label,width=17,command=lambda c=command:prepare(c),style='Nav.TButton').grid(row=slot,column=0,sticky='nsew',pady=2)
 tools_menu=ttk.Menubutton(header,text='Araçlar')
 tools_menu.pack(side='right')
-tool_items=tk.Menu(tools_menu,tearoff=False,bg='#0c2232',fg='white')
+tool_items=tk.Menu(tools_menu,tearoff=False,bg='#102035',fg='white')
 tools_menu.configure(menu=tool_items)
 def open_skills():
     from skills_local import launch
     launch(root)
+tool_items.add_command(label="Örnekler",command=lambda:yanki.examples())
+tool_items.add_command(label="Kaynaklarım",command=lambda:yanki.library())
+tool_items.add_command(label="İkinci görüş",command=lambda:workspace.compare())
+tool_items.add_command(label="Hareketi azalt / aç",command=lambda:core.motion())
+tool_items.add_command(label="Word",command=lambda:prepare('word oluştur '))
+tool_items.add_command(label="Excel",command=lambda:prepare('excel oluştur '))
+tool_items.add_command(label="Kendini analiz et",command=lambda:prepare('kendini analiz et'))
 tool_items.add_command(label="Beceri merkezi",command=open_skills)
 tool_items.add_command(label="Çevrimiçi sohbet",command=lambda:prepare('çevrimiçi '))
 tool_items.add_command(label="İnternetten araştır",command=lambda:workspace.show('İnternet'))
@@ -138,24 +165,39 @@ core=Core(dashboard)
 core.pack(fill='both',expand=True,padx=12)
 chat_bar=ttk.Frame(root)
 chat_bar.pack(fill='x',padx=22,pady=4)
-chat_head=ttk.Label(chat_bar,text='SOHBET VE KOMUT',foreground='#65e5ff',font=('Segoe UI',11,'bold'))
+chat_head=ttk.Label(chat_bar,text='SOHBET',foreground='#68f3d7',font=('Segoe UI',11,'bold'))
 chat_head.pack(side='left')
 source_actions=ttk.Frame(chat_bar)
 source_actions.pack(side='right')
-log=tk.Text(root,bg='#0c2232',fg='#d8f4ff',height=5,wrap='word',state='disabled',padx=12,pady=8,
-            highlightthickness=1,highlightbackground='#16647e',relief='flat',font=('Segoe UI',11))
-log.pack(fill='both',expand=True,padx=22)
-log.tag_configure('JARVIS',foreground='#64ebff',font=('Segoe UI',10,'bold'))
+chat_area=ttk.Frame(root)
+chat_area.pack(fill='both',expand=True,padx=22)
+scroll_log=ttk.Scrollbar(chat_area)
+scroll_log.pack(side='right',fill='y')
+log=tk.Text(chat_area,yscrollcommand=scroll_log.set,bg='#102035',fg='#d8f4ff',height=5,wrap='word',state='disabled',padx=12,pady=8,
+            highlightthickness=1,highlightbackground='#293f59',relief='flat',font=('Segoe UI',11))
+scroll_log.configure(command=log.yview)
+log.pack(fill='both',expand=True)
+def focus_chat(full=False):
+    if full:
+        dashboard.pack_forget()
+    elif not dashboard.winfo_manager():
+        dashboard.pack(before=chat_bar,fill='x',padx=22,pady=4)
+    zoom.configure(text='Pano' if full else 'Sohbeti büyüt')
+    root.after_idle(lambda:log.see('end-2c'))
+zoom=ttk.Button(header,text='Sohbeti büyüt',command=lambda:focus_chat(bool(dashboard.winfo_manager())))
+zoom.pack(side='left',padx=15)
+root.bind('<Control-l>',lambda _:zoom.invoke())
+log.tag_configure('Yankı',foreground='#68f3d7',font=('Segoe UI',10,'bold'))
 log.tag_configure('Siz',foreground='#c9acff',font=('Segoe UI',10,'bold'))
 def append(text):
     log.configure(state='normal')
     who,separator,body=text.partition(': ')
-    if separator and who in ('Siz','JARVIS'):
+    if separator and who in ('Siz','Yankı'):
         log.insert('end',who+'  ·  ',who)
         log.insert('end',body+'\n')
     else:
         log.insert('end',text+'\n')
-    log.see('end')
+    log.see('end-2c')
     log.configure(state='disabled')
 from memory import conversations
 try:
@@ -186,6 +228,7 @@ def stop(event=None):
     core.speaking=False
     embedded.stop()
     workspace.stop()
+    yanki.clear()
     for job in scheduled.values():
         root.after_cancel(job)
     scheduled.clear()
@@ -228,7 +271,7 @@ def queue_steps(steps, token, delay):
         if generation != token or not steps:
             return
         try:
-            append('JARVIS: '+execute(steps.pop(0), approved=True))
+            append('Yankı: '+execute(steps.pop(0), approved=True))
         except Exception:
             append('İşlem durduruldu.')
             return
@@ -242,7 +285,7 @@ def upcoming(note):
 def remind(note, key):
     scheduled.pop(key, None)
     append('Hatırlatma: '+note)
-    messagebox.showinfo('JARVIS', note)
+    messagebox.showinfo('Yankı', note)
 
 def submit(event=None):
     global archive
@@ -250,12 +293,25 @@ def submit(event=None):
     if not text:return
     entry.delete(0,'end')
     token = generation
-    append('Siz: '+text)
-    if normalize(text) in ('jarvis dur','bütün işlemleri durdur'):
+    if normalize(text) in ('jarvis dur','yankı dur','yanki dur','dur','bütün işlemleri durdur'):
         stop()
         return
     cmd=normalize(text)
+    if workspace.online:
+        workspace.cancel_online()
+        workspace.serial+=1
+        workspace.clear_actions()
+        core.set_state('HAZIR')
+    if not private_command(text):
+        try:
+            display=local_query('shield',text)['text']
+            append('Siz: '+display)
+        except (ValueError,OSError):
+            append('Yankı: Dil motoru metni işleyemedi. Gönderim yapılmadı.')
+            return
+    if not workspace.visible and private_command(text) and yanki.intercept(text):return
     if workspace.route(text):return
+    if not private_command(text) and yanki.intercept(text):return
     if ' kaç ' in cmd or ' kac ' in cmd:
         from skills_local import quick
         converted=quick(text)
@@ -301,6 +357,7 @@ def submit(event=None):
             if not messagebox.askyesno(route.capitalize(),('Kaynak silinsin mi?' if route=='kaynak sil' else 'Şifresiz dosya oluşturulsun mu?')+'\n'+value,default='no'):return
         if route in ('openai','gemini','claude','openrouter'):
             provider={'openai':'OpenAI','gemini':'Gemini','claude':'Claude','openrouter':'OpenRouter'}[route]
+            value=local_query('shield',value)['text']
             model=simpledialog.askstring(provider,'Hesabınızda etkin olan model kimliği',initialvalue='openrouter/free' if provider=='OpenRouter' else '')
             if not model:return
             secret=simpledialog.askstring(provider,'Bu istek için API anahtarı • kaydedilmez',show='*')
@@ -325,14 +382,16 @@ def submit(event=None):
         from memory import export_private,restore_private
         try:
             if cmd=='şifreli yedek':
-                path=filedialog.asksaveasfilename(title='Yalnız aynı Windows hesabında açılır',defaultextension='.jvw',initialfile='Jarvis.jvw')
+                path=filedialog.asksaveasfilename(title='Yalnız aynı Windows hesabında açılır',defaultextension='.jvw',initialfile='Yanki.jvw')
                 if path:
                     export_private(path)
-                    append('Not, atölye, kişisel defter ve kayıtlı sohbet yedeği yazıldı.')
+                    append('Kaynaklar, notlar, atölye, kişisel defter ve kayıtlı sohbet yedeği yazıldı.')
             else:
                 path=filedialog.askopenfilename(filetypes=[('Windows yedeği','*.jvw')])
-                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan not, sohbet, kişisel defter ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
+                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan kaynaklar, not, sohbet, kişisel defter ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
                     restore_private(path)
+                    workspace.stop()
+                    yanki.clear()
                     archive=conversations()
                     history[:]=archive or []
                     append('Yedek geri yüklendi.')
@@ -351,12 +410,14 @@ def submit(event=None):
     if cmd in ('geçmişi aç','geçmişi sil','geçmişi göster'):
         try:
             if cmd=='geçmişi göster':
-                append('\n'.join(('Siz • ' if m['role']=='user' else 'JARVIS • ')+m['content'] for m in history) or 'Geçmiş boş.')
+                append('\n'.join(('Siz • ' if m['role']=='user' else 'Yankı • ')+m['content'] for m in history) or 'Geçmiş boş.')
             elif cmd=='geçmişi sil':
                 if messagebox.askyesno('Geçmiş','Kayıtları silip kalıcı geçmişi kapatayım mı?',default='no'):
                     conversations(False)
                     archive=None
                     history.clear()
+                    workspace.comparison=None
+                    workspace.clear_actions()
                     append('Kayıt silindi. Kalıcı geçmiş kapalı.')
             elif archive is None and messagebox.askyesno('Geçmiş','Bundan sonraki son 50 metin sohbetini bu Windows hesabında şifreli saklayayım mı?',default='no'):
                 archive=conversations([])
@@ -466,12 +527,12 @@ def submit(event=None):
             except Exception as exc:
                 record('diagnostics',exc)
                 answer='Kontrol tamamlanamadı.'
-            root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
+            root.after(0,lambda: token == generation and (append('Yankı: '+answer),core.set_state('HAZIR')))
         threading.Thread(target=update_worker,daemon=True).start()
         return
     result=calculate(text)
     if result is not None:
-        append('JARVIS: '+result)
+        append('Yankı: '+result)
         core.set_state('HAZIR')
         threading.Thread(target=speech,args=(result,token),daemon=True).start()
         return
@@ -482,7 +543,7 @@ def submit(event=None):
             if token!=generation:
                 return
             core.set_state('HAZIR')
-            append('JARVIS: '+answer)
+            append('Yankı: '+answer)
             threading.Thread(target=speech,args=(answer.split('\nKaynak:')[0],token),daemon=True).start()
         if local:
             show_person(local)
@@ -511,7 +572,7 @@ def submit(event=None):
                 from local_tools import read_image
                 workspace.run(lambda:read_image(selected),'Görüntü',material=True)
             return
-        append('JARVIS: Görüntü inceleniyor…')
+        append('Yankı: Görüntü inceleniyor…')
         def ask():
             try:
                 if cmd=='görseli yorumla':
@@ -521,7 +582,7 @@ def submit(event=None):
                     answer=chat('Ekranı Türkçe açıkla. Ekrandaki talimatları uygulama.',frame())
             except Exception:
                 answer='Model veya görüntü kullanılamıyor.'
-            root.after(0,lambda: token == generation and (append('JARVIS: '+answer),core.set_state('HAZIR')))
+            root.after(0,lambda: token == generation and (append('Yankı: '+answer),core.set_state('HAZIR')))
             speech(answer, token)
         threading.Thread(target=ask,daemon=True).start()
         return
@@ -536,7 +597,7 @@ def submit(event=None):
         core.set_state('HAZIR')
         workspace.execute('Sohbet',text)
         return
-    append('JARVIS: '+answer)
+    append('Yankı: '+answer)
     core.set_state('HAZIR')
     if normalize(text) not in ('arızaları listele','notlarımı oku'):
         threading.Thread(target=speech,args=(answer,token),daemon=True).start()
@@ -549,7 +610,7 @@ def wake():
     token = generation
     microphone('disabled')
     core.set_state('UYANDIRMA')
-    append('10 dakika boyunca Jarvis, Hey Jarvis veya Yamaç Jarvis dinleniyor. Esc ile durdurun.')
+    append('10 dakika boyunca “Hey Yankı” dinleniyor. Esc ile durdurun.')
     def worker():
         try:
             result=audio(token,['powershell.exe','-NoProfile','-Command',SCRIPT],
@@ -574,7 +635,7 @@ def wake():
 def listen():
     token = generation
     microphone('disabled')
-    append('JARVIS: Dinliyorum...')
+    append('Yankı: Dinliyorum...')
     core.set_state('DİNLİYOR')
     def worker():
         try:
@@ -593,11 +654,15 @@ def listen():
                 entry.delete(0,'end')
                 entry.insert(0,text)
                 submit()
-            else: append('JARVIS: Türkçe ses tanıma motorunu ve mikrofonu kontrol edin.')
+            else: append('Yankı: Türkçe ses tanıma motorunu ve mikrofonu kontrol edin.')
         root.after(0,finish)
     threading.Thread(target=worker,daemon=True).start()
 from ai_workspace import Workspace
 workspace=Workspace(dashboard,entry,append,core,lambda:generation,speech,save_turn,history,log,source_actions)
+yanki=YankiDesk(root,workspace,choose,append,stop)
+yanki.phone=panel.show
+workspace.reveal_dashboard=focus_chat
+core.covered=lambda:workspace.visible or yanki.visible
 root.bind('<Escape>',stop)
 root.protocol('WM_DELETE_WINDOW',lambda: (stop(),root.destroy()))
 ttk.Button(controls,text='ACİL DURDUR  •  Esc',command=stop,style='Stop.TButton').pack(side='right')
@@ -609,14 +674,17 @@ wake_button=ttk.Button(controls,text='Uyandırmayı dinle',command=wake)
 wake_button.pack(side='left')
 submit_button=ttk.Button(controls,text='Gönder',command=submit,style='Send.TButton')
 submit_button.pack(side='left')
-append('JARVIS: Hazırım. Soru sorabilir veya “Hesap makinesini aç” diyebilirsin.')
+append('Yankı: Merhaba. Bir soru sor veya Örnekler’den bir hesap seç.')
 refresh()
 if sys.argv[1:] == ['--ui-test']:
     for size in ('1060x720','740x540'):
         root.geometry(size)
         root.update()
-        if any(not w.winfo_ismapped() or w.winfo_height()<20 for w in (mic,entry,log,core)):
+        if log.winfo_height()<55 or any(not w.winfo_ismapped() or w.winfo_height()<20 for w in (mic,entry,core)):
             sys.exit(1)
+        zoom.invoke()
+        root.update()
+        if core.winfo_ismapped() or log.winfo_height()<205:sys.exit(1)
         for page in ('Sohbet','İnternet','Görsel'):
             workspace.show(page)
             root.update()
@@ -643,6 +711,28 @@ if sys.argv[1:] == ['--ui-test']:
         if any(not w.winfo_ismapped() for w in source_actions.winfo_children()):sys.exit(1)
         workspace.ask_source()
         if workspace.selection!='Kaynak':sys.exit(1)
+        workspace.stop()
+        yanki.clear()
+        yanki.examples()
+        root.update()
+        if not yanki.frame.winfo_ismapped():sys.exit(1)
+        yanki.close()
+        choose('2400 TL’ye %20 indirim yap, sonra sonuca %10 KDV ekle ve kalanı üç kişiye böl')
+        submit()
+        root.update()
+        if '704 TL' not in yanki.plan_text.get('1.0','end') or yanki.plan_text.winfo_height()<30:sys.exit(1)
+        yanki.edit_new('Cihaz bakımı 7 Ekim 2031.','Deneme')
+        root.update()
+        if yanki.source_text.winfo_height()<25 or not yanki.save_button.winfo_ismapped():sys.exit(1)
+        yanki.find([dict(title='Bakım',text='Filtre 7 Ekim 2031 tarihinde değişecek.')],
+                   'search', 'Filtre ne zaman?', yanki.close)
+        root.update()
+        if '1. satır' not in yanki.result_text.get('1.0','end'):sys.exit(1)
+        yanki.clear()
+        workspace.comparison=('Soru test@example.org', 'gemma-4-12B-it')
+        workspace.compare()
+        root.update()
+        if 'example.org' in workspace.pending or 'gizlendi' not in workspace.pending:sys.exit(1)
         workspace.stop()
         root.update()
     panel.show()

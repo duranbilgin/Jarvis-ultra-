@@ -97,7 +97,7 @@ def launch(root):
     from tkinter import ttk,simpledialog,messagebox
     from zoneinfo import ZoneInfo,available_timezones
     win=tk.Toplevel(root)
-    win.title('JARVIS • Beceri merkezi')
+    win.title('Yankı • Beceri merkezi')
     win.geometry('720x530')
     win.configure(bg='#06111f')
     ttk.Label(win,text='BECERİ MERKEZİ',foreground='#65e5ff',font=('Segoe UI',16,'bold')).pack(anchor='w',padx=20,pady=12)

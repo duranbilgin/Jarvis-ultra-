@@ -72,7 +72,7 @@ def document(kind, text):
 
 
 def save(kind, text, folder=None):
-    folder = folder or Path.home()/'Documents'/'JarvisUltra'
+    folder = folder or Path.home()/'Documents'/'YankiData'
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f'{uuid4()}.{kind}'
     data = document(kind, text)

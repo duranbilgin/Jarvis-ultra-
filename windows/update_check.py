@@ -1,25 +1,33 @@
+"""Check public, stable Yankı desktop releases. Never install an update automatically."""
 import json
-import urllib.request
 import re
+import urllib.request
 import webbrowser
 
-CURRENT_VERSION=(0,5,1)
-RELEASES='https://github.com/duranbilgin/Jarvis-ultra-/releases'
-API='https://api.github.com/repos/duranbilgin/Jarvis-ultra-/releases/latest'
+CURRENT_VERSION = (1, 0, 0)
+RELEASES = 'https://github.com/duranbilgin/Jarvis-ultra-/releases'
+API = 'https://api.github.com/repos/duranbilgin/Jarvis-ultra-/releases?per_page=50'
+
 
 def check():
-    req=urllib.request.Request(API,headers={'Accept':'application/vnd.github+json','User-Agent':'JarvisUltra'})
+    req = urllib.request.Request(API, headers={'Accept':'application/vnd.github+json','User-Agent':'Yanki/1.0.0'})
     try:
         with urllib.request.urlopen(req,timeout=10) as response:
-            release=json.loads(response.read(262144))
-        tag=release.get('tag_name','')
-        match=re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)',tag)
-        if not match:return 'Sürüm numarası doğrulanamadı.'
-        version=tuple(map(int,match.groups()))
-        if version>CURRENT_VERSION:return 'Yeni sürüm mevcut: '+tag+'. Sürümleri aç komutuyla inceleyin.'
-        return 'Daha yeni kararlı sürüm bulunamadı.'
+            releases = json.loads(response.read(2**20))
+        versions = {}
+        for release in releases:
+            if release.get('draft') or release.get('prerelease'):
+                continue
+            tag = release.get('tag_name','')
+            match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)-yanki-windows', tag)
+            if match:
+                versions[tuple(map(int,match.groups()))] = tag
+        if versions and max(versions) > CURRENT_VERSION:
+            return 'Yankı için yeni sürüm mevcut. '+versions[max(versions)]+' sürümünü GitHub’da inceleyebilirsin.'
+        return 'Herkese açık daha yeni bir Yankı Windows sürümü bulunamadı.'
     except Exception:
-        return 'Güncelleme bilgisi alınamadı. Sürümler sayfasını kontrol edin.'
+        return 'Güncelleme bilgisi alınamadı. Sürümler sayfasını kontrol et.'
+
 
 def open_releases():
     webbrowser.open(RELEASES)

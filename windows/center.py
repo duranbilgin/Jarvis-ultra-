@@ -81,7 +81,7 @@ def operate(db,cmd,value='',today=None):
     if cmd=='etiket oluştur':
         import qrcode
         asset=assets[value]
-        folder=Path.home()/'Documents'/'JarvisUltra'
+        folder=Path.home()/'Documents'/'YankiData'
         folder.mkdir(parents=True,exist_ok=True)
         path=folder/f'QR-{uuid4()}.png'
         qrcode.make('JARVIS-ASSET:'+value).save(path)

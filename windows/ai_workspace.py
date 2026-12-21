@@ -2,6 +2,7 @@
 import threading
 import os
 import cloud_chat
+from yanki_engine import query as local_query
 import embedded
 from queue import Empty,SimpleQueue
 import tkinter as tk
@@ -9,9 +10,9 @@ from tkinter import ttk,filedialog
 import local_tools
 import research
 
-_INK='#06111f'
-_PANEL='#0b2032'
-_CYAN='#63e6ff'
+_INK='#080f1e'
+_PANEL='#102035'
+_CYAN='#68f3d7'
 _TEXT='#e7f7ff'
 _MUTED='#a7c6d9'
 
@@ -22,7 +23,10 @@ class Workspace:
         self.core,self.generation,self.speech=core,generation,speech
         self.save_turn,self.history=save_turn,history
         self.root=parent.winfo_toplevel()
-        self.frame=tk.Frame(parent,bg=_PANEL,highlightbackground='#24617c',highlightthickness=1)
+        self.comparison=None
+        self.inspect=None
+        self.reveal_dashboard=lambda:None
+        self.frame=tk.Frame(parent,bg=_PANEL,highlightbackground='#293f59',highlightthickness=1)
         self.log,self.actions=log,actions
         self.mark=None
         self.visible=False
@@ -53,7 +57,15 @@ class Workspace:
         self.frame.place_forget()
         self.entry.focus_set()
 
+    def compare(self):
+        if self.comparison is None:
+            self.append('İkinci görüş için önce AI Horde’dan bir yanıt al.')
+            return
+        prompt, model = self.comparison
+        self.review_cloud(prompt,avoid=model)
+
     def stop(self):
+        self.comparison=None
         self.cancel_online()
         self.serial+=1
         self.source=''
@@ -61,6 +73,7 @@ class Workspace:
         self.close()
 
     def show(self,tab='Sohbet'):
+        self.reveal_dashboard()
         self.visible=True
         self.review_box=None
         self.pending=None
@@ -70,7 +83,7 @@ class Workspace:
         self.frame.lift()
         top=tk.Frame(self.frame,bg=_PANEL)
         top.pack(fill='x',padx=14,pady=(10,4))
-        tk.Label(top,text='JARVIS   /   YAPAY ZEKÂ',font=('Segoe UI',11,'bold'),bg=_PANEL,fg=_CYAN).pack(side='left',padx=(0,12))
+        tk.Label(top,text='YANKI   /   YAPAY ZEKÂ',font=('Segoe UI',11,'bold'),bg=_PANEL,fg=_CYAN).pack(side='left',padx=(0,12))
         for label in ('Sohbet','İnternet','Görsel'):
             ttk.Button(top,text=label,style='Send.TButton' if label==tab else 'TButton',
                        command=lambda name=label:self.show(name)).pack(side='left',padx=2)
@@ -172,10 +185,12 @@ class Workspace:
             self.mark=None
 
     def result_actions(self):
+        if self.inspect:
+            ttk.Button(self.actions,text='İncele',width=7,command=self.inspect).pack(side='left',padx=2)
         for text,command in [('Özetle',self.summarize_source),('Kaynağa sor',self.ask_source),
-                              ('Türkçeye çevir',lambda:self.execute('entr',self.source)),
+                              ('Çevir',lambda:self.execute('entr',self.source)),
                               ('Kopyala',self.copy_source)]:
-            ttk.Button(self.actions,text=text,command=command).pack(side='left',padx=2)
+            ttk.Button(self.actions,text=text,width=11 if text=='Kaynağa sor' else 7,command=command).pack(side='left',padx=2)
 
     def copy_source(self):
         if not self.source:return
@@ -190,14 +205,24 @@ class Workspace:
         self.note.configure(text='Sorunu alttaki kutuya yaz. Son kaynağın ilk 495 karakteri kullanılır.')
         self.grid([('Vazgeç',self.close)])
 
-    def review_cloud(self,prompt,editing=False):
+    def review_cloud(self,prompt,editing=False,avoid=''):
+        try:
+            safe=local_query('shield',prompt)
+        except (OSError, ValueError):
+            self.append('Bu metin için gönderim hazırlanamadı. Gönderim yapılmadı.')
+            return
+        masked=safe['masked']
+        if not editing:prompt=safe['text']
         # This is the only path to Turn.send. The approval is bound to the displayed string.
         self.show('Sohbet')
         self.selection='Onay'
         self.pending=prompt
         for widget in self.body.winfo_children():widget.destroy()
         self.cards=[]
-        self.note.configure(text='AI Horde  ·  Gönüllü bir sunucu bu metni görür. Özel bilgi gönderme. Başka metin eklenmez.',fg=_TEXT)
+        detail='AI Horde  ·  Gönüllü bir sunucu bu metni görür. Özel bilgi gönderme.'
+        if avoid:detail='İkinci görüş  ·  Başka bir model ailesine yalnızca bu metin gider. '+detail
+        if masked and not editing:detail='Olası özel bilgileri gizledim. '+detail
+        self.note.configure(text=detail,fg=_TEXT)
         row=tk.Frame(self.body,bg=_PANEL)
         row.pack(side='bottom',fill='x',pady=(5,0))
         scroll=ttk.Scrollbar(self.body)
@@ -215,18 +240,21 @@ class Workspace:
                 self.entry.insert(0,'çevrimiçi '+value)
                 self.entry.icursor('end')
         def edit():
-            self.review_cloud(prompt,True)
+            self.review_cloud(prompt,True,avoid)
         def preview():
             value=box.get('1.0','end-1c').strip()
             if not value or len(value)>cloud_chat.LIMIT:
                 self.note.configure(text='1–4000 karakter gir.')
                 return
-            self.review_cloud(value)
+            self.review_cloud(value,avoid=avoid)
         def confirm():
             if editing or self.pending!=prompt or self.review_box is not box or not self.visible:return
             self.pending=None
-            turn=cloud_chat.Turn()
-            self.run(lambda cb:turn.send(prompt,cb),'AI Horde',save=prompt,stream=True,online=turn)
+            if not 0 < len(prompt) <= cloud_chat.LIMIT:
+                self.note.configure(text='1–4000 karakter gir.')
+                return
+            turn=cloud_chat.Turn(avoid)
+            self.run(lambda cb:turn.send(prompt,cb),'İkinci görüş' if avoid else 'AI Horde',save=prompt,stream=True,online=turn)
         buttons=[('Vazgeç',cancel),('Önizle',preview)] if editing else [('Vazgeç',cancel),('Düzenle',edit),('Onayla ve gönder',confirm)]
         for label,action in buttons:
             b=ttk.Button(row,text=label,command=action,style='Send.TButton' if action in (preview,confirm) else 'TButton')
@@ -255,7 +283,7 @@ class Workspace:
 
         serial,token=self.serial,self.generation()
         self.core.set_state('İŞLİYOR')
-        self.append('JARVIS: '+label+' hazırlanıyor…')
+        self.append('Yankı: '+label+' hazırlanıyor…')
         if stream:
             self.mark=('reply_left','reply_right')
             self.log.mark_set('reply_left','end-2c linestart')
@@ -266,7 +294,7 @@ class Workspace:
             if serial!=self.serial or token!=self.generation() or not self.mark:return
             self.log.configure(state='normal')
             self.log.delete(*self.mark)
-            self.log.insert('reply_right','JARVIS  ·  ','JARVIS')
+            self.log.insert('reply_right','İkinci görüş  ·  ' if label=='İkinci görüş' else 'Yankı  ·  ','Yankı')
             self.log.insert('reply_right',value)
             self.log.see('reply_right')
             self.log.configure(state='disabled')
@@ -281,14 +309,19 @@ class Workspace:
             if stream:
                 render(value)
                 self.clear_actions()
-            else:self.append('JARVIS: '+value)
+            else:self.append('Yankı: '+value)
             if online:
                 self.online=None
                 if failed:
-                    ttk.Button(self.actions,text='Tekrar dene',command=lambda:self.review_cloud(save)).pack(side='left')
+                    ttk.Button(self.actions,text='Tekrar dene',command=lambda:self.review_cloud(save,avoid=online.avoid)).pack(side='left')
                 else:
                     self.append('Kaynak: AI Horde'+('  ·  '+online.model if online.model else ''))
                     ttk.Button(self.actions,text='Devamını sor',command=lambda:self.follow_up(save,value)).pack(side='left')
+                    if cloud_chat.can_compare(online.model):
+                        self.comparison=(save,online.model)
+                        ttk.Button(self.actions,text='İkinci görüş',command=self.compare).pack(side='left',padx=4)
+                    else:
+                        self.comparison=None
                     ttk.Button(self.actions,text='Sesli oku',command=lambda:threading.Thread(
                         target=self.speech,args=(value[:1500],token),daemon=True).start()).pack(side='left',padx=4)
                     self.save_turn(token,save,value)
@@ -346,7 +379,7 @@ class Workspace:
 
     def screen(self):
         if not self.visible:self.show('Görsel')
-        self.note.configure(text='Ana ekranın tek karesi bu bilgisayarda okunacak. Hassas pencereleri kapat. JARVIS küçüldükten bir saniye sonra görüntü alınır.')
+        self.note.configure(text='Ana ekranın tek karesi bu bilgisayarda okunacak. Hassas pencereleri kapat. Yankı küçüldükten bir saniye sonra görüntü alınır.')
         self.grid([('Vazgeç',lambda:self.show('Görsel')),('Ekranı oku',self.capture)])
 
     def capture(self):

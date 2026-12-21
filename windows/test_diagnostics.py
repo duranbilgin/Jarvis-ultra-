@@ -10,7 +10,7 @@ class DiagnosticsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with patch.dict('os.environ',{'LOCALAPPDATA':directory}),patch('diagnostics.socket.create_connection',side_effect=OSError()):
                 report()
-                data=json.loads((Path(directory)/'JarvisUltra'/'diagnostics.json').read_text(encoding='utf-8'))
+                data=json.loads((Path(directory)/'YankiData'/'diagnostics.json').read_text(encoding='utf-8'))
                 self.assertFalse(data['local_ai_port_available'])
                 self.assertTrue(data['recommendations'])
 if __name__=='__main__':

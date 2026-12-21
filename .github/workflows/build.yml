@@ -158,9 +158,11 @@ jobs:
       - run: cmake -S native -B build/native -A x64
       - run: cmake --build build/native --config Release --target jarvis yanki --parallel 3
       - run: python -X utf8 yanki/checks/test_engine.py
+      - run: python -X utf8 yanki/checks/test_desktop.py
       - run: python -X utf8 yanki/checks/measure.py
       - run: pip install "pyinstaller>=6.15"
-      - run: pyinstaller --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --add-binary "build/native/Release/yanki.dll:." --add-data "android/app/src/main/assets/yanki.nlp:." --add-data "android/app/src/main/assets/notice/nlohmann-MIT.txt:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name Yanki windows/main.py
+      - run: python tools/desktop_icon.py
+      - run: pyinstaller --icon build/yanki.ico --add-data "build/yanki.ico:." --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --add-binary "build/native/Release/yanki.dll:." --add-data "android/app/src/main/assets/yanki.nlp:." --add-data "android/app/src/main/assets/notice/nlohmann-MIT.txt:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name Yanki windows/main.py
       - name: Include license notices and check online package size
         shell: pwsh
         run: |

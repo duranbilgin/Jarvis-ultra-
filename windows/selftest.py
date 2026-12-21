@@ -6,6 +6,16 @@ import os
 
 
 def run():
+    from yanki_desktop import Dialogue
+    from yanki_engine import query
+    import yanki_library as library
+    d = Dialogue()
+    if d.think('2400 TL’ye %20 indirim yap, sonra sonuca %10 KDV ekle ve kalanı üç kişiye böl')['steps'][-1]['answer'] != '704 TL':
+        raise RuntimeError('Yankı shared inference failed')
+    if not query('shield','örnek@example.org')['masked']:
+        raise RuntimeError('Preview filter')
+    if query('intent','şarjım kaçta')['intent'] != 'pil':
+        raise RuntimeError('Intent model')
     import people
     if 'oyuncudur' not in (people.offline('Aras bulut iynemli') or ''):
         raise RuntimeError('Offline biography data')
@@ -32,6 +42,11 @@ def run():
         raise RuntimeError('Online stream')
     with TemporaryDirectory() as folder:
         os.environ['LOCALAPPDATA'] = folder
+        item = dict(title='Bakım', text='Filtre değişimi 24 Mart 2031.')
+        library.replace([], None, item)
+        hit = query('search','filtre ne zaman', sources=library.read())
+        if '24 Mart' not in hit['evidence'][0]['excerpt']:
+            raise RuntimeError('Private source')
         remember('Örnek')
         if recall() != ['Örnek']:
             raise RuntimeError('DPAPI')
@@ -39,7 +54,10 @@ def run():
         target=Path(folder)/'test.jvw'
         export_private(target)
         clear()
+        library.replace([item], 0, None)
         restore_private(target)
+        if library.read() != [item]:
+            raise RuntimeError('Private backup')
         if recall()!=['Örnek']:
             raise RuntimeError('Backup')
         clear()

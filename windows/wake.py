@@ -7,7 +7,7 @@ $engine = [System.Speech.Recognition.SpeechRecognitionEngine]::new($culture)
 try {
     $builder = [System.Speech.Recognition.GrammarBuilder]::new()
     $builder.Culture = $culture
-    $words = [System.Speech.Recognition.Choices]::new([string[]]@('Jarvis','Hey Jarvis','Yamaç Jarvis'))
+    $words = [System.Speech.Recognition.Choices]::new([string[]]@('Yankı','Hey Yankı','Hey Yanki'))
     $builder.Append($words)
     $engine.LoadGrammar([System.Speech.Recognition.Grammar]::new($builder))
     $engine.SetInputToDefaultAudioDevice()

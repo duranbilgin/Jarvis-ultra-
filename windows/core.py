@@ -1,39 +1,126 @@
+"""A layered polar wave rendered locally. The phone uses the same contour equations."""
+from functools import lru_cache
+import json
 import math
+from pathlib import Path
 import time
 import tkinter as tk
+from PIL import Image, ImageDraw, ImageChops, ImageFilter, ImageOps, ImageTk
+
+_INK = '#080f1e'
+_SIN = [math.sin(math.pi*i/90) for i in range(180)]
+_COS = [math.cos(math.pi*i/90) for i in range(180)]
+_BARS = (.033, .094, .157, .082, .13, .059, .03)
+
+
+@lru_cache(maxsize=1)
+def palette(side):
+    gradient = Image.new('RGB', (1, 5))
+    gradient.putdata([(193,158,255), (110,127,255), (36,211,242), (71,244,210), (217,255,248)])
+    gradient = gradient.resize((side, side), Image.Resampling.BICUBIC).rotate(28, resample=Image.Resampling.BILINEAR)
+    # Cover corners after rotation with a second, wider strip.
+    wide = side*3//2
+    gradient = gradient.resize((wide, wide), Image.Resampling.BILINEAR)
+    l = (wide-side)//2
+    gradient = gradient.crop((l,l,l+side,l+side))
+    halo = Image.radial_gradient('L').resize((side, side))
+    halo = ImageOps.colorize(halo, '#0d3443', _INK, '#0e2942', midpoint=90, whitepoint=180)
+    return gradient, halo
+
+
+def render(size, t, active, color, land=()):
+    # Supersampling keeps the closely spaced wave paths distinct at low DPI.
+    side = size*2
+    x = side/2
+    r = x*.92
+    gradient, background = palette(side)
+    lines = Image.new('L', (side,side))
+    draw = ImageDraw.Draw(lines)
+    a,b = math.sin(.78*t),math.cos(.78*t)
+    e,f = math.sin(.49*t),math.cos(.49*t)
+    g,h = math.sin(-.62*t),math.cos(-.62*t)
+    pulse = math.sin(2.2*t)
+    motion = (.046*(.44+.22*pulse) if active else .005)+pulse*.014
+    terms = []
+    for i in range(180):
+        j,k,m = i*3%180,i*2%180,i*5%180
+        bloom = .674+.077*(b*_SIN[j]+a*_COS[j])+.027*(f*_COS[m]-e*_SIN[m])+motion
+        bend = .083+.115*(h*_SIN[k]+g*_COS[k])+.046*_COS[i]
+        twist = .061*(g*_SIN[m]-h*_COS[m])
+        terms.append((bloom,bend,twist,r*_COS[i],r*_SIN[i]))
+    for layer in (*range(1,27),0,27,14):
+        u = 2*layer/27-1
+        lip = 1-u*u
+        points = []
+        for bloom,bend,twist,dx,dy in terms:
+            q = bloom+bend*u+twist*lip
+            points.append((x+q*dx,x+q*dy))
+        bright = layer in (0,27,14)
+        draw.line(points+[points[0]],fill=255 if bright else int(125+67*u*u),
+                  width=3 if bright else (2 if size>300 else 1))
+    reduced = max(2,size//4)
+    glow = lines.resize((reduced,reduced)).filter(ImageFilter.GaussianBlur(1.6)).resize((side,side))
+    light = ImageChops.add(lines,glow)
+    result = ImageChops.add(background,ImageChops.multiply(gradient,light.convert('RGB')))
+    draw = ImageDraw.Draw(result)
+    def box(s):
+        return (x-r*s,x-r*s,x+r*s,x+r*s)
+    draw.ellipse(box(.983), outline='#24506a')
+    for i in range(0,180,2):
+        reach = 1.04 if i%10==0 else 1.009
+        dx,dy = _COS[i]*r,_SIN[i]*r
+        draw.line((x+dx*.996,x+dy*.996,x+dx*reach,x+dy*reach),
+                  fill='#579fae' if i%10==0 else '#31607e',width=2)
+    for angle in (0,180):
+        start = angle-10*t-15
+        draw.arc(box(.983),start,start+24,fill=color,width=3)
+        start = angle+14*t+42
+        draw.arc(box(.942),start,start+15,fill='#c5b6ff',width=2)
+    if land:
+        co,si = math.cos(t*.12),math.sin(t*.12)
+        draw.ellipse(box(.443),fill='#092939',outline=color,width=2)
+        for east,north,away in land:
+            z = east*si+away*co
+            if z<0:
+                continue
+            east = east*co-away*si
+            dx = x+.438*r*(east*.94-north*.342)
+            dy = x+.438*r*(east*.342+north*.94)
+            s = max(1, r*(.003+.004*z))
+            draw.ellipse((dx-s,dy-s,dx+s,dy+s),fill=color)
+    else:
+        for i,half in enumerate(_BARS):
+            extra = math.sin(t*(6 if active else 2)+i*1.3)
+            h = r*half*(1+.12*extra+(.47 if active else .08)*(.7+.4*extra))
+            dx = x+(i-3)*.057*r
+            width = max(1.6, .016*r)
+            draw.rounded_rectangle((dx-width,x-h,dx+width,x+h),radius=width,
+                                   fill='#e9fffc' if i in (2,3) else '#c2b9ff' if i>4 else color)
+    return result.resize((size,size), Image.Resampling.LANCZOS)
 
 
 class Core(tk.Canvas):
-    """Animated CPU-rendered sphere, projected rings and live resource traces."""
-    def __init__(self,parent):
-        super().__init__(parent,width=300,height=295,bg='#050f1e',highlightthickness=0)
-        self.interval=32
-        self.state='HAZIR'
-        self.changed=time.monotonic()
-        self.speaking=False
-        self.globe=False
-        self.land=[]
-        import json
-        from pathlib import Path
-        dataset=Path(__file__).with_name("earth.json")
+    def __init__(self, parent):
+        super().__init__(parent,width=300,height=295,bg=_INK,highlightthickness=0)
+        self.state = 'HAZIR'
+        self.speaking = self.globe = self.reduced = False
+        self.covered = lambda: False
+        self.traces = [[0.]*28, [0.]*28]
+        self.land = []
+        dataset = Path(__file__).with_name('earth.json')
         if not dataset.exists():
-            dataset=Path(__file__).resolve().parents[1]/"android/app/src/main/assets/earth.json"
-        for lon,lat in json.loads(dataset.read_text()):
-            a,b=math.radians(lon),math.radians(lat)
+            dataset = Path(__file__).resolve().parents[1]/'android/app/src/main/assets/earth.json'
+        for lon,lat in json.loads(dataset.read_text(encoding='utf-8')):
+            a,b = math.radians(lon),math.radians(lat)
             self.land.append((math.sin(a)*math.cos(b),-math.sin(b),math.cos(a)*math.cos(b)))
-        self.bind("<Button-1>",lambda e:setattr(self,"globe",not self.globe))
-        self.cloud=[]
-        self.traces=[[0.0]*28,[0.0]*28]
-        for i in range(320):
-            a=i*2.39996323
-            y=1-(2*i+1)/320
-            rim=math.sqrt(1-y*y)
-            self.cloud.append((rim*math.cos(a),y,rim*math.sin(a)))
-        self.after(self.interval,self.tick)
+        self.bind('<Button-1>',lambda e:setattr(self, 'globe', not self.globe))
+        self.after(20,self.tick)
+
+    def motion(self):
+        self.reduced = not self.reduced
 
     def set_state(self,state):
-        self.state=state
-        self.changed=time.monotonic()
+        self.state = state
 
     def measure(self,cpu,ram):
         for series,value in zip(self.traces,(cpu,ram)):
@@ -41,77 +128,27 @@ class Core(tk.Canvas):
             series.pop(0)
 
     def tick(self):
-        if not self.winfo_ismapped():
-            self.after(250,self.tick)
+        if not self.winfo_ismapped() or self.covered():
+            self.after(180,self.tick)
             return
+        started = time.monotonic()
+        w,h = self.winfo_width(), self.winfo_height()
         self.delete('all')
-        w,h=self.winfo_width(),self.winfo_height()
-        x,y=w/2,(h-30)/2
-        r=max(1,min(x*.82,y)*.92)
-        t=time.monotonic()
-        state='KONUŞUYOR' if self.speaking and self.state=='HAZIR' else self.state
-        color={'HAZIR':'#60e6ff','DİNLİYOR':'#49fbb8','KONUŞUYOR':'#c8afff','UYANDIRMA':'#49e793'}.get(state,'#ffcb6e')
-        for i in range(0,w,32):
-            self.create_line(i,0,i,h,fill='#0b1c2c')
-        for i in range(0,h,32):
-            self.create_line(0,i,w,i,fill='#0b1c2c')
-        def box(radius):
-            return x-radius,y-radius,x+radius,y+radius
-        def point(a,q):
-            return x+q*math.cos(a),y+q*math.sin(a)
-        if x-r>85:
+        side = max(8,min(h-32,w-4,456))
+        x,y = w/2,(h-30)/2
+        state = 'KONUŞUYOR' if self.speaking and self.state=='HAZIR' else self.state
+        color = {'HAZIR':'#68f3d7','DİNLİYOR':'#6df9ff','KONUŞUYOR':'#c5b6ff','UYANDIRMA':'#49e793'}.get(state,'#ffcb6e')
+        t = 0 if self.reduced else started
+        img = render(side,t,state!='HAZIR',color,self.land if self.globe else ())
+        self._photo = ImageTk.PhotoImage(img, master=self)
+        self.create_image(x,y,image=self._photo)
+        if x-side/2>80:
             for index,series in enumerate(self.traces):
-                mid=x+(-1 if index==0 else 1)*(x+r)/2
-                pts=[(mid+(i-13.5)*2.4,y+19-v*.32) for i,v in enumerate(series)]
-                self.create_line(pts,width=1.5,fill='#56dbf7',smooth=True)
-                self.create_text(mid,y-27,text=('CPU','RAM')[index]+f'  {series[-1]:.0f}%',fill='#94d8eb',font=('Consolas',9))
-                self.create_line(mid-34,y+23,mid+34,y+23,fill='#1b5b73')
-        for i in range(13):
-            q=r*(1.0-i*.05)
-            self.create_oval(*box(q),fill=f'#0{5+i//3:x}{15+i*3:02x}{30+i*5:02x}',outline='')
-        for i in range(120):
-            a=i*math.pi/60
-            self.create_line(*point(a,r*.95),*point(a,r*(1.035 if i%10==0 else .985)),
-                             fill=color if i%5==0 else '#205574',width=2 if i%10==0 else 1)
-        for q,n,extent,speed,width,ink in [(.91,3,95,13,3,'#15859f'),(.91,3,26,13,3,color),
-                (.85,4,60,-18,1,'#73c9fa'),(.74,20,13,20,3,'#23afd6'),(.51,5,55,-27,2,color)]:
-            for i in range(n):
-                self.create_arc(*box(r*q),start=(t*speed+i*360/n)%360,extent=extent,style='arc',outline=ink,width=width)
-        pulse=(t-self.changed)/.8
-        if pulse<1:
-            self.create_oval(*box(r*(.4+.6*pulse)),outline=color)
-        for band in range(3):
-            amplitude=.025 if state=='HAZIR' else .061
-            wave=[point(i*math.pi/60,r*(.61+amplitude*math.sin(i*math.pi/10+t*3+band*2))) for i in range(121)]
-            self.create_line(wave,fill=(color,'#30749b','#258fd4')[band],smooth=True)
-        size=r*(.405+.012*math.sin(t*2))
-        for i,fill in enumerate(('#092c62','#063d7d','#025dc3','#057ee1','#0baae7','#25cfea','#61f3ff','#c5ffff','#ffffff')):
-            self.create_oval(*box(size*(1-i*.111)),fill=fill,outline='')
-        if self.globe:
-            size=r*.53
-            self.create_oval(*box(size),fill='#061f37',outline=color,width=2)
-            for ratio in (-.75,-.5,-.25,0,.25,.5,.75):
-                edge=size*math.sqrt(1-ratio**2)
-                self.create_line(x-edge,y+size*ratio,x+edge,y+size*ratio,fill='#10394d')
-            t=time.time() % 120 * math.pi/60
-        si,co=math.sin(t),math.cos(t)
-        for u,v,z in (self.land if self.globe else self.cloud)[::2 if self.interval>100 else 1]:
-            a,b=u*co-z*si,u*si+z*co
-            if b<-.12:
-                continue
-            xx=x+size*(a*.94-v*.342)
-            yy=y+size*(a*.342+v*.94)
-            self.create_line(xx,yy,xx+1.7,yy,fill=color if self.globe else '#ddffff' if b>.55 else '#6bcef5',width=2 if self.globe else 1.6)
-        for k in range(3):
-            angle=t*(.32 if k%2==0 else -.28)+k*math.pi/3
-            si,co=math.sin(angle),math.cos(angle)
-            coords=[]
-            for i in range(65):
-                a=i*math.pi/32
-                u,v=r*.525*math.cos(a),r*.16*math.sin(a)
-                coords.append((x+u*co-v*si,y+u*si+v*co))
-            self.create_line(coords,fill='#8df4ff')
-            xx,yy=coords[0]
-            self.create_oval(xx-2,yy-2,xx+2,yy+2,fill='white',outline='')
+                mid = x+(-1 if index==0 else 1)*(x+side/2)/2
+                pts = [(mid+(i-13.5)*2.4,y+19-v*.32) for i,v in enumerate(series)]
+                self.create_line(pts,width=1.5,fill=color,smooth=True)
+                self.create_text(mid,y-27,text=('CPU','RAM')[index]+f'  {series[-1]:.0f}%',fill='#a8bed6',font=('Consolas',9))
+                self.create_line(mid-34,y+23,mid+34,y+23,fill='#284560')
         self.create_text(x,h-14,text=state,fill=color,font=('Segoe UI',11,'bold'))
-        self.after(self.interval,self.tick)
+        target = 500 if self.reduced else 35 if state=='HAZIR' else 20
+        self.after(max(5,target-int((time.monotonic()-started)*1000)),self.tick)

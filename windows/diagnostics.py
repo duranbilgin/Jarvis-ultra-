@@ -6,7 +6,7 @@ from pathlib import Path
 import os
 
 def report():
-    folder=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'JarvisUltra'
+    folder=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'YankiData'
     folder.mkdir(parents=True,exist_ok=True)
     try:
         with socket.create_connection(('127.0.0.1',11434),timeout=1):

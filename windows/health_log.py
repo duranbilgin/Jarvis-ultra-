@@ -5,7 +5,7 @@ import os
 import json
 
 def folder():
-    p=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'JarvisUltra'
+    p=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'YankiData'
     p.mkdir(parents=True,exist_ok=True)
     return p
 
