@@ -12,3 +12,13 @@ if(ANDROID)
     target_link_libraries(jarvis PRIVATE android log)
     target_link_options(jarvis PRIVATE "-Wl,-z,max-page-size=16384")
 endif()
+
+# Shared Turkish text inference. This library links no llama engine, OS tools or HTTP client.
+add_library(yanki SHARED yanki/engine.cpp)
+target_include_directories(yanki SYSTEM PRIVATE vendor/vendor)
+if(MSVC)
+    target_compile_options(yanki PRIVATE /utf-8 /bigobj)
+endif()
+if(ANDROID)
+    target_link_options(yanki PRIVATE "-Wl,-z,max-page-size=16384")
+endif()

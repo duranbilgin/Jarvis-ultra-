@@ -1,0 +1,26 @@
+# Ayrı tutulan test kümesi. Örneklerin hiçbiri eğitim betiğinden okunmaz.
+saat|saat kaçtır şimdi|saati bir söyler misin|şu dakika saat kaç|saat kaça geldi|saat kaç oldu ya|saati bi oku
+tarih|bana günlerden ne olduğunu söylesene|ayın kaçındayız|bugün haftanın hangi gününe denk geliyor|günlerden ne|bugünün tarihini okur musun|tarih ne bugün
+pil|şarjdan geriye ne kaldı|bataryamın doluluğu nasıl|şarjımın yüzdesini ver|pil şu an ne durumda|yüzde kaç şarj var|bataryanın kalanını söyle
+bellek|ramden ne kadar boş kaldı|ram'im yeterli mi|cihazın bellek kullanımına bak|şu anda kaç gb ram boş|ne kadarlık bellek kaldı|kullanılmayan ram ne kadar
+disk|şu an cihazda kaç gb yer kaldı|disk durumuna bakabilir misin|depolama alanım bitti mi|boş alanı gösterir misin|depoda ne kadar boşluk var|yeterli boş diskim var mı
+durum|sistem kontrolü yapar mısın|cihazın sağlığı nasıl|bir donanım özeti verir misin|genel sistem bilgilerini oku|telefona bir performans analizi yap|sistem raporu istiyorum
+kimlik|adını söyler misin bana|sen kimsin acaba|bize kendini tanıtır mısın|senin ismin neydi|bana biraz kendini anlat|kiminle görüşüyorum
+yardim|hangi işleri yapabiliyorsun|örnek bir komut söyle|komutlarından örnekler verir misin|bana yapabileceklerini anlat|nasıl çalışıyorsun|yardım alabilir miyim
+selam|selam sana|merhaba dostum|nasılsın bakalım|günaydın arkadaşım|iyi geceler sana|heyy nasılsın
+tesekkur|sana çok teşekkür ederim|yardımın dokundu sağ ol|eyvallah dostum|harikasın teşekkür ederim|sağolasın kardeşim|çok yardımcı oldun teşekkürler
+hava|dışarıda bir yağış olacak mı|bugün şemsiye lazım mı|yarın hava yağmurlu mu|Sivas'ta dışarısı kaç derece|hava tahminini göster|hava durumuna bir bak
+kur|dolar bugün kaç lira|euro fiyatını söyle|kaç tl eder 300 dolar|bir sterlin ne yapıyor|dövizde durum ne|100 avronun karşılığı ne kadar
+haber|dünyadan haberler ver|en yeni haberleri getir|gündemden bahset|günün başlıklarını görmek istiyorum|neler olmuş bugün dünyada|son dakika var mı
+arsiv|arşivdeki belgelerime bak|sana anlattıklarımı hatırlıyor musun|benimle ilgili hafızanda ne var|önceden verdiğim bilgiye bak|kaynaklarımı görmek istiyorum|hafızandaki kayıtlar neler
+kaydet|bunu daha sonra hatırla|arşivime bir şey koymak istiyorum|yeni bilgi kaydet|aklında kalsın|hatırla bunu|bunu da saklasana
+ceviri|bir metni başka dile çevireceğim|ingilizceye çevirir misin|tercüme yapabilir misin|bunu türkçeye aktar|çevirmeni aç|ingilizce karşılığı ne
+gorsel|resimdeki yazıyı metne çevir|bir fotoğrafa bakabilir misin|kamera ile yazıyı okut|görseli inceleyelim|resimden yazı çıkar|fotoğrafta yazanları gör
+belge|pdf yükleyeceğim|belgeyi sohbete koy|bir word dosyası seçebilir miyim|bir pdf açar mısın|bir doküman seçelim|belge yüklemek istiyorum
+hatirlat|bana su içmeyi hatırlat|bir hatırlatıcı ekleyelim|beş dakika sonra beni uyar|hatırlatma yazmak istiyorum|alarm kurmam lazım|yarın sabah haber ver
+baglanti|telefonla bilgisayarı eşleştirelim|bilgisayarımdan görüntü al|telefondan pc masaüstünü izleyelim|bilgisayar ekranımı gösterir misin|pc ile bağlantı ayarla|telefonla bağlantıyı kur
+ozet|okuduğumu kısaltmak istiyorum|yazının önemli noktalarını ver|yazının kısa özetini yap|şu metni özetler misin|bu yazıyı kısaltalım|özetle beni uğraştırma
+hesap|bir hesap yapar mısın|yüzde hesabı istiyorum|kdv hesaplatmak istiyorum|sana matematik soracağım|hesap makinesini göster|sayıları topla
+plan|yarına bir iş planı hazırlar mısın|programımı düzenleyelim|haftalık plan istiyorum|yapılacakları sıralayalım|işler için yol haritası hazırla|birden çok komut vereceğim
+arastir|vikipediden bilgi bul|internette bir konuya bak|araştırma yapmak istiyorum|bir konuyu kaynaklı anlat|webde bir şey arat|internet üzerinden bul
+diger|yarın takım elbise giysem mi|en kaliteli batarya hangisidir|hava basıncı nasıl ölçülür|saat markası öner|deprem neden olur|pil sağlığı için öneri ver|yapay zekâ nedir kısa açıkla|hangi diziye başlasam|pilot nasıl olunur|beni arayabilir misin|Ali'nin telefonunu ara|dünyanın en uzun nehri|otobüsler saat kaçta kalkıyor|banka kartımı kaybettim|teşekkür mektubu yazar mısın|geçmişten günümüze bilgisayarlar|bana yemek tarifi ver|şu kapıyı aç|herkese selam gönder|bilgisayar satın alacağım|uygulamalarımı kaldır|yeni bir masal yaz|saat dilimleri neden var|notlarımı sil ve mesaj at
