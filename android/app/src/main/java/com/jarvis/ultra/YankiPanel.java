@@ -63,7 +63,11 @@ final class YankiPanel {
                 case "pass":return false;
                 case "forget":forget();return respond(text,"Son hesap ve adımlar unutuldu.");
                 case "stop":app.runCommand("jarvis dur");return true;
-                case "facts":return respond(text,fact(r.getString("target")));
+                case "facts":return respond(text,(r.optBoolean("personal")?"Sözlüğüm  ·  ":"")+fact(r.getString("target")));
+                case "learned":
+                    ui.review("Sözlüğüm",r.getString("answer"),"Yalnızca cihaz bilgisi. İnternete gönderilmez.","Göster",
+                        ()->respond(text,fact(r.optString("target"))),()->ui.putDraft(text));
+                    return true;
                 case "reply":case "clarify":case "number":return respond(text,format(r));
                 case "remember":editNew(r.optString("content"),ui::home);return true;
                 case "private":library(r.optString("query"));return true;
@@ -98,6 +102,7 @@ final class YankiPanel {
     private void open(String tool){
         switch(tool){
             case "arsiv":library("");return;
+            case "ogret":dictionary(ui::home);return;
             case "kaydet":editNew("",()->library(""));return;
             case "hava":ui.tools(AssistantPanel.WEB);ui.draft("Hava durumu ");return;
             case "kur":ui.tools(AssistantPanel.WEB);ui.draft("100 euro kaç TL?");return;
@@ -121,8 +126,73 @@ final class YankiPanel {
         label.setTextIsSelectable(true);column.addView(label,h.space(9));
         return label;
     }
+    private void dictionary(Runnable back){
+        try{
+            JSONArray items=YankiLessons.read(app);
+            Runnable refresh=()->dictionary(back);
+            LinearLayout col=ui.page("Kişisel sözlük",true,back);
+            ui.section("CİHAZDA  /  "+items.length()+" İFADE");
+            ui.note("“Yola hazır mıyım” dediğinde pilini göstermek gibi. Yakın bir eşleşmede önce sana sorarım. Öğrettiğin ifadeler bu telefonda kalır.");
+            if(items.length()<32)
+                col.addView(h.action("İfade ekle",true,()->teach(items,refresh)),h.space(13));
+            for(int i=items.length()-1;i>=0;i--){
+                JSONObject example=items.getJSONObject(i);
+                String phrase=example.getString("phrase"),name=YankiLessons.label(example.getString("target"));
+                final int index=i;
+                ui.tile(16,MINT,phrase,name+"  ·  Dene veya kaldır",()->{
+                    LinearLayout one=ui.page("Öğrettiğin ifade",true,refresh);
+                    ui.note(phrase+"  →  "+name);
+                    one.addView(h.action("Taslağa al",true,()->ui.putDraft(phrase)),h.space(12));
+                    one.addView(h.action("İfadeyi kaldır",false,()->{
+                        LinearLayout confirm=ui.page("İfadeyi kaldır",true,refresh);
+                        ui.note("“"+phrase+"” ifadesi sözlüğünden kaldırılsın mı?");
+                        confirm.addView(h.action("Vazgeç",true,refresh),h.space(12));
+                        confirm.addView(h.action("Kalıcı olarak kaldır",false,()->{
+                            try{YankiLessons.change(app,items,null,index);refresh.run();}
+                            catch(Exception error){alert("Sözlük değişti. Tekrar açıp dene.");}
+                        }),h.space(9));
+                    }),h.space(9));
+                });
+            }
+            ui.note("32 ifadeye kadar ekleyebilirsin. Yalnızca altı bilgi türü seçilebilir. Uygulama açma, mesaj ve sistem işlemleri öğretilemez.");
+        }catch(Exception e){alert("Sözlük açılamadı. Kayıtlar korunuyor.");}
+    }
+    private void teach(JSONArray items,Runnable back){
+        LinearLayout col=ui.page("İfade ekle",true,back);
+        ui.note("Bir ifade yaz ve hangi bilgiyi istediğini seç. Örneğin “Depoda yer var mı” için Depolama.");
+        EditText phrase=ui.field("En az iki kelime","",false);
+        phrase.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
+        ui.section("YANIT");
+        final int[] selected={-1};
+        TextView[] options=new TextView[YankiLessons.IDS.length];
+        for(int i=0;i<options.length;i++){
+            final int index=i;
+            options[i]=h.action(YankiLessons.TITLES[i],false,()->{
+                selected[0]=index;
+                for(int k=0;k<options.length;k++){
+                    boolean on=k==index;
+                    options[k].setSelected(on);options[k].setTextColor(on?INK:WHITE);
+                    options[k].setBackground(h.tap(on?CYAN:PANEL,on?0:EDGE,13));
+                }
+            });
+        }
+        for(int i=0;i<options.length;i+=2){
+            LinearLayout pair=h.row();h.split(pair,options[i],options[i+1]);col.addView(pair,h.space(9));
+        }
+        col.addView(h.action("Öğret",true,()->{
+            if(selected[0]<0){alert("Önce bir yanıt seç.");return;}
+            try{
+                JSONObject lesson=new JSONObject().put("phrase",phrase.getText().toString().trim()).put("target",YankiLessons.IDS[selected[0]]);
+                YankiLessons.change(app,items,lesson,-1);
+                back.run();
+            }catch(IllegalArgumentException invalid){phrase.setError(invalid.getMessage());}
+            catch(Exception e){alert("İfade kaydedilemedi. Sözlüğü kontrol et.");}
+        }),h.space(15));
+        ui.note("Sayı, parola veya kişisel bilgi yazma. Yankı veya Hey Yankı demeden ifadeyi yaz.");
+    }
     void examples(){
         ui.page("Örnekler",false,ui::home);
+        ui.tile(16,VIOLET,"Bana öğret","Kendi ifadelerini cihazına kaydet",()->dictionary(this::examples));
         ui.note("Bir örnek seç. Metni göndermeden önce değiştirebilirsin.");
         if(lastPlan!=null)ui.tile(3,VIOLET,"Son adımlara dön","Bu oturumda",()->plan(lastPlan));
         ui.section("CİHAZDA HESAPLA");
@@ -189,6 +259,11 @@ final class YankiPanel {
                     if(q.isEmpty()){ask.setError("Konu veya soru yaz.");return;}
                     search(rows,q,"search",back);
                 }),h.space(9));
+                if(rows.length()>1)column.addView(h.action("Kaynakları karşılaştır",false,()->{
+                    String q=ask.getText().toString().trim();
+                    if(q.isEmpty()){ask.setError("Ortak bir konu yaz. Örneğin filtre fiyatı.");return;}
+                    search(rows,q,"compare",back);
+                }),h.space(8));
             }else{
                 ui.note("Önce bir metin veya belge ekle. Soruna uyan satırları kaynağıyla birlikte bulurum.");
             }
@@ -287,9 +362,9 @@ final class YankiPanel {
                 JSONObject value=YankiEngine.request(app,op,new JSONObject().put("text",question).put("sources",docs));
                 app.runOnUiThread(()->{
                     if(!ui.current(token))return;
-                    LinearLayout body=ui.page(op.equals("tasks")?"İş ve tarihler":op.equals("summary")?"Öne çıkanlar":"Kaynak taraması",true,back);
+                    LinearLayout body=ui.page(op.equals("compare")?"Karşılaştırma":op.equals("tasks")?"İş ve tarihler":op.equals("summary")?"Öne çıkanlar":"Kaynak taraması",true,back);
                     ui.section("CİHAZDA  /  "+docs.length()+" KAYNAK");
-                    if(op.equals("search"))ui.note(question);
+                    if(!question.isEmpty())ui.note(question);
                     JSONArray hits=value.optJSONArray("evidence");
                     if(hits==null||hits.length()==0)ui.note(value.optString("answer"));
                     else {

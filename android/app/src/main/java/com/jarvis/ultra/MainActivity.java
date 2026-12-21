@@ -17,14 +17,14 @@ public class MainActivity extends Activity {
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  private boolean reduced,conversation;
  private String previous="";
- private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad","personal","aliases",YankiLibrary.SLOT};
- private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not","Kişisel defter","Kişi lakapları","Kaynaklarım"};
+ private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad","personal","aliases",YankiLibrary.SLOT,YankiLessons.SLOT};
+ private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not","Kişisel defter","Kişi lakapları","Kaynaklarım","Kişisel sözlük"};
  private void backup(android.net.Uri uri,boolean restore){
     EditText pass=new EditText(this);
     pass.setInputType(129);
     pass.setHint("En az 12 karakter");
     new android.app.AlertDialog.Builder(this).setTitle(restore?"Yedeği aç":"Şifreli Android yedeği")
-        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler, ortak not, kişisel defter, kişi lakapları ve yerel kaynaklar. Parolanızı kaybederseniz yedek açılamaz.")
+        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler, ortak not, kişisel defter, kişi lakapları, kişisel sözlük ve yerel kaynaklar. Parolanızı kaybederseniz yedek açılamaz.")
         .setView(pass).setNegativeButton("İptal",null)
         .setPositiveButton(restore?"Aç":"Kaydet",(d,i)->{
             char[] password=pass.getText().toString().toCharArray();
@@ -49,7 +49,10 @@ public class MainActivity extends Activity {
                                     .setNegativeButton("İptal",null).setPositiveButton("Geri yükle",(dialog,index)->{
                                         try{
                                             if(YankiLibrary.SLOT.equals(key))YankiLibrary.decode(value);
+                                            if(YankiLessons.SLOT.equals(key))YankiLessons.validate(this,value);
                                             Notes.replace(this,key,value);
+                                            YankiLessons.invalidate();
+                                            yanki.forget();
                                             previous="";
                                             log.append("Geri yüklendi • "+BACKUP_LABELS[k]+"\n");
                                         }catch(Exception e){log.append("Geri yüklenemedi.\n");}

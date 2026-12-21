@@ -107,14 +107,49 @@ def start_with_draft(text):
     click('Gönder')
 
 
-def coexistence():
-    previous=Path('previous/Jarvis-Ultra-0.7.0.apk')
+def upgrade(apk):
+    previous=Path('previous/Yanki-1.0.0.apk')
     if not release or not previous.is_file():
         return
     assert 'Success' in adb('install',str(previous))
-    for installed in ('com.jarvis.ultra.release',package):
-        assert 'package:' in adb('shell','pm','path',installed)
-    print('JARVIS 0.7.0 and Yankı 1.0.0 installed side by side OK',flush=True)
+    start=lambda:adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    start()
+    click('Kaynaklarım')
+    add_source('Aktarim','Kayit 901.')
+    adb('shell','am','force-stop',package)
+    assert 'Success' in adb('install','-r',str(apk))
+    start()
+    click('Kaynaklarım')
+    click('Aktarim')
+    wait(lambda ns:'Kayit 901.' in texts(ns))
+    print('Upgrade from Yankı 1.0.0 preserves the private source and Keystore key OK',flush=True)
+    # The entry point below rejects non-emulator devices.
+    assert 'Success' in adb('uninstall',package)
+
+
+def add_source(title,text):
+    click('Metin ekle')
+    enter_field(0,title)
+    enter_field(1,text)
+    click('Kaydet')
+    wait(lambda ns:title in texts(ns) and 'Kaynaklarda ara' in texts(ns))
+
+
+def dictionary_flow():
+    click('Örnekler')
+    click('Bana öğret')
+    click('İfade ekle')
+    enter_field(0,'Yola hazir miyim')
+    click('Pil')
+    click('Öğret')
+    click('Yola hazir miyim')
+    click('Taslağa al')
+    wait(lambda ns:any(n['class']=='android.widget.EditText' and n['text']=='Yola hazir miyim' for n in ns))
+    click('Gönder')
+    wait(lambda ns:'Sözlüğüm  ·  Pil %' in texts(ns))
+    click('Geri')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    print('Personal dictionary binds a custom phrase to a local reading OK',flush=True)
 
 
 def enter_field(index,value):
@@ -142,11 +177,7 @@ def yanki_flow():
     wait(lambda ns:'Bilgisayarım' in texts(ns))
     print('Yankı model and native three-step calculation OK',flush=True)
     click('Kaynaklarım')
-    click('Metin ekle')
-    enter_field(0,'Bakim')
-    enter_field(1,'Filtre 7 Ekim 2031 tarihinde degisecek.')
-    click('Kaydet')
-    wait(lambda ns:'Bakim' in texts(ns) and 'Kaynaklarda ara' in texts(ns))
+    add_source('Bakim','Filtre 7 Ekim 2031 tarihinde degisecek.')
     # Exercise the persisted Keystore path in a fresh process.
     adb('shell','am','force-stop',package)
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
@@ -161,7 +192,15 @@ def yanki_flow():
     click('Kaynağı sil')
     click('Kaynağı kalıcı olarak sil')
     wait(lambda ns:'0 KAYNAK' in texts(ns))
+    add_source('Bir','Filtre fiyati 1450 TL.')
+    add_source('Iki','Filtre ucreti 1230 TL.')
+    enter_field(0,'Filtre fiyati')
+    click('Kaynakları karşılaştır')
+    wait(lambda ns:'220 TL' in texts(ns) and 'Karşılaştırma' in texts(ns) and '[2] daha düşük' in texts(ns))
+    click('Yeni soru')
+    wait(lambda ns:'Kaynaklarda ara' in texts(ns))
     click('Geri')
+    print('Two named sources compared offline with a 220 TL difference OK',flush=True)
     wait(lambda ns:'Sistem analizi' in texts(ns))
     print('Yankı local encrypted source, restart, cited retrieval and confirmed deletion OK',flush=True)
 
@@ -438,14 +477,14 @@ apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug
 try:
     adb('shell','svc','power','stayon','true')
     adb('shell','settings','put','system','screen_off_timeout','1800000')
-    assert 'Success' in adb('install','-r',str(apk))
-    coexistence()
     adb('shell','svc','wifi','disable')
     adb('shell','svc','data','disable')
     print('Wi-Fi and mobile data disabled on emulator',flush=True)
     adb('shell','wm','size','720x1520')
     adb('shell','wm','density','320')
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
+    upgrade(apk)
+    assert 'Success' in adb('install','-r',str(apk))
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
     wait(lambda ns:'Bilgisayarım' in texts(ns),65)
     # Use the same path on the tools-only build and the packaged release.
@@ -457,6 +496,7 @@ try:
     capture('dashboard')
     if not tools_only:
         yanki_flow()
+        dictionary_flow()
     phone_tools()
     workspace()
     for kind in ('txt','docx','pdf'):

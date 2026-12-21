@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       check_upgrade:
-        description: Verify independent installation alongside JARVIS 0.7.0 on CI
+        description: Verify encrypted data survives an upgrade from Yankı 1.0.0
         type: boolean
         default: false
       source_run:
@@ -127,7 +127,7 @@ jobs:
       - name: Test cold install, command routing and online consent on Android 15
         if: github.event_name == 'push'
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
-        timeout-minutes: 24
+        timeout-minutes: 32
         with:
           api-level: 35
           arch: x86_64
@@ -159,7 +159,9 @@ jobs:
       - run: cmake --build build/native --config Release --target jarvis yanki --parallel 3
       - run: python -X utf8 yanki/checks/test_engine.py
       - run: python -X utf8 yanki/checks/test_desktop.py
+      - run: python -X utf8 yanki/checks/test_personal.py
       - run: python -X utf8 yanki/checks/measure.py
+      - run: python -X utf8 yanki/checks/measure.py --exam
       - run: pip install "pyinstaller>=6.15"
       - run: python tools/desktop_icon.py
       - run: pyinstaller --icon build/yanki.ico --add-data "build/yanki.ico:." --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --add-binary "build/native/Release/yanki.dll:." --add-data "android/app/src/main/assets/yanki.nlp:." --add-data "android/app/src/main/assets/notice/nlohmann-MIT.txt:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name Yanki windows/main.py
@@ -237,12 +239,12 @@ jobs:
           test -s portable/Yanki.exe
           test ! -e portable/qwen.gguf
           test "$(stat -c %s portable/Yanki.exe)" -lt 188743680
-          mv Yanki.msi Yanki-1.0.0.msi
-          (cd portable && zip -0 -qr ../Yanki-1.0.0-Portable.zip .)
-          sha256sum Yanki-1.0.0.msi Yanki-1.0.0-Portable.zip | tee SHA256SUMS.txt
-          gh release create v1.0.0-yanki-windows --draft --target "$GITHUB_SHA" --title 'Yankı • Windows 1.0.0' \
-            --notes 'Windows 10/11 x64 • JARVIS sürümünden bağımsız kurulur. Kaynaklarım, Türkçe komut modeli ve bağlamlı hesaplar. Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
-            Yanki-1.0.0.msi Yanki-1.0.0-Portable.zip SHA256SUMS.txt
+          mv Yanki.msi Yanki-1.1.0.msi
+          (cd portable && zip -0 -qr ../Yanki-1.1.0-Portable.zip .)
+          sha256sum Yanki-1.1.0.msi Yanki-1.1.0-Portable.zip | tee SHA256SUMS.txt
+          gh release create v1.1.0-yanki-windows --draft --target "$GITHUB_SHA" --title 'Yankı • Windows 1.1.0' \
+            --notes 'Windows 10/11 x64 • JARVIS sürümünden bağımsız kurulur. Kişisel sözlük, yerel kaynak karşılaştırması, Türkçe komut modeli ve bağlamlı hesaplar. Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
+            Yanki-1.1.0.msi Yanki-1.1.0-Portable.zip SHA256SUMS.txt
 
   signed-android:
     if: github.event_name == 'workflow_dispatch' && inputs.source_run != ''
@@ -265,26 +267,26 @@ jobs:
       - uses: actions/download-artifact@v4
         if: inputs.check_upgrade
         with:
-          name: Jarvis-Android-Release
-          run-id: '50611346657'
+          name: Yanki-Android-Release
+          run-id: '50740064617'
           github-token: ${{ github.token }}
           path: previous
       - name: Verify previous signed release
         if: inputs.check_upgrade
-        run: echo "7bd4fc90d434db583be088a5d68c513bf8e4c25199a53e43a8c70d159f5e63c4  previous/Jarvis-Ultra-0.7.0.apk" | sha256sum -c -
+        run: echo "c0acaf74372892c83e33370fe4eee68a719bdf394c59ca91f4dc4e3e254665a8  previous/Yanki-1.0.0.apk" | sha256sum -c -
       - name: Verify release certificate, package and build flags
         env:
           SIGNATURE: ${{ inputs.signature }}
         run: |
-          python tools/release_apk.py assemble app-release-unsigned.apk Yanki-1.0.0.apk "$SIGNATURE"
+          python tools/release_apk.py assemble app-release-unsigned.apk Yanki-1.1.0.apk "$SIGNATURE"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose --print-certs Yanki-1.0.0.apk | tee verify.txt
+          "$tools/apksigner" verify --verbose --print-certs Yanki-1.1.0.apk | tee verify.txt
           grep -Fi "certificate SHA-256 digest: bccf354dc597e385bcc57163ecf17cec1d3e928390ee0258017d783b9b9a2576" verify.txt
-          "$tools/zipalign" -c 4 Yanki-1.0.0.apk
-          "$tools/aapt" dump badging Yanki-1.0.0.apk > package.txt
-          grep "package: name='com.duranbilgin.yanki'.*versionCode='1'.*versionName='1.0.0'" package.txt
+          "$tools/zipalign" -c 4 Yanki-1.1.0.apk
+          "$tools/aapt" dump badging Yanki-1.1.0.apk > package.txt
+          grep "package: name='com.duranbilgin.yanki'.*versionCode='2'.*versionName='1.1.0'" package.txt
           if grep -q application-debuggable package.txt; then exit 1; fi
-          sha256sum Yanki-1.0.0.apk
+          sha256sum Yanki-1.1.0.apk
       - name: Permit CI emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -292,7 +294,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Test cold install, command routing and online consent on Android 15
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
-        timeout-minutes: 24
+        timeout-minutes: 32
         with:
           api-level: 35
           arch: x86_64
@@ -300,12 +302,12 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           disable-animations: false
-          script: JARVIS_RELEASE_APK=Yanki-1.0.0.apk python android/checks/device.py
+          script: JARVIS_RELEASE_APK=Yanki-1.1.0.apk python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
           name: Yanki-Android-Release
           compression-level: 0
-          path: Yanki-1.0.0.apk
+          path: Yanki-1.1.0.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -345,12 +347,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.conclusion')" = success
           revision=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)
           test "$revision" = "$GITHUB_SHA"
-          packages=(Yanki-1.0.0.apk)
+          packages=(Yanki-1.1.0.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
-            mv Yanki.msi Yanki-1.0.0.msi
-            packages+=(Yanki-1.0.0.msi)
+            mv Yanki.msi Yanki-1.1.0.msi
+            packages+=(Yanki-1.1.0.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create v1.0.0-yanki-android --draft --target "$revision" --title 'Yankı • Android 1.0.0' \
-            --notes 'Android 8+ • JARVIS sürümünden bağımsız kurulur. Kaynaklarım, Türkçe komut modeli, bağlamlı hesaplar ve ikinci görüş. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
+          gh release create v1.1.0-yanki-android --draft --target "$revision" --title 'Yankı • Android 1.1.0' \
+            --notes 'Android 8+ • JARVIS sürümünden bağımsız kurulur. Kişisel sözlük, yerel kaynak karşılaştırması, Türkçe komut modeli, bağlamlı hesaplar ve ikinci görüş. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
             "${packages[@]}" SHA256SUMS.txt screens/dashboard.png screens/yanki-*.png

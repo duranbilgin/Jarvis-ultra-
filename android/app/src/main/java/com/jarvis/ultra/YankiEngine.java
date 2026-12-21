@@ -39,6 +39,8 @@ final class YankiEngine {
     JSONObject think(Context context,String input)throws Exception {
         long now=android.os.SystemClock.elapsedRealtime();
         JSONObject args=new JSONObject().put("text",input).put("today",java.time.LocalDate.now().toString());
+        JSONArray lessons=YankiLessons.read(context);
+        if(lessons.length()>0)args.put("lessons",lessons);
         if(previous!=null && now<=expires)args.put("previous",previous);
         JSONObject response=request(context,"think",args);
         JSONObject last=response;

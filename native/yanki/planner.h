@@ -2,6 +2,7 @@
 #include "calendar.h"
 #include "network.h"
 #include "privacy.h"
+#include "lessons.h"
 namespace yanki {
 // Only data comes out of this component. The host owns all permissions and actions.
 inline Json pass() {return {{"kind","pass"}};}
@@ -39,6 +40,8 @@ inline Json single(const string& raw,const string& date,const Network& model,con
                          "belgeme gore","kaynaklarimda","arsivimde","kaynaklarima sor"}) {
         if(key(k)) return {{"kind","private"},{"query",tail(raw,offsets,k.size())}};
     }
+    if(isOne(plain,{"sozluk","sozlugum","ogrettiklerim","bana ogret","sana ogret","sana ogreteyim",
+                    "yeni ifade","beni tani","komut ogret","yankiya ogret","kisisel sozluk"})) return menu("ogret");
     if(isOne(plain,{"arsiv","arsivim","arsivi ac","arsivimi ac","kaynaklarim","kaynaklarimi ac","hafizam",
                      "yerel hafiza","hafiza","kisisel arsiv","arsivimi goster","hafizanda neler var"})) return menu("arsiv");
     if(isOne(plain,{"akis","akis olustur","gorev akisi","adimlar","komut plani","ornek akislar",
@@ -73,6 +76,17 @@ inline Json single(const string& raw,const string& date,const Network& model,con
                   "kaydir","dokun","tikla","sifirla","fener","feneri","uyandir","ayarlari","ayarlarini","alarm kur"})) return pass();
     if(ends(plain," ac") || ends(plain," acabilir misin") || ends(plain," acar misin") ||
        ends(plain," acsana") || starts(plain,"ac ")) return pass();
+    // A question about a personal event is not a question about the current date.
+    if(hasStem(words,{"dogum","yildonum","dugun","yasim","toplanti","randevu","otobus","ucus","ucak","sinav","etkinlik","takvimde","takvimim","programim","gorevim","islerim"})) {
+        if(any(plain,{"dogum gunum","dogum gunumu","dogum gunun","yildonumum"}) && any(plain,{"ne","hangi","kac","kacta","kacinda","nedir","zaman"}))
+            return card("arsiv","Kaynaklarım","Kişisel tarihini bilmiyorum. Kaydettiysen kaynaklarında arayabilirsin.");
+        return pass();
+    }
+    if(words.size()<=6 && hasStem(words,{"sarj","sarz","pil","batarya"}) && any(plain,{"kacta","kactaydi","kaclarda"}) &&
+       !any(plain,{"saat","biter","bitecek","dolar","dolacak","neden","durur","olur","tak","takayim"}))return facts("pil");
+    if(words.size()<=6 && hasStem(words,{"hafiza","depolama","disk"}) &&
+       any(plain,{"dolu","doldu","kalan","kaldi","yeterli","doluluk","bos yer"}) &&
+       !hasStem(words,{"ram","bellek","karti","neden","degil","sorun","hatasi"}))return facts("disk");
     auto cal=calendar::answer(raw,date);
     if(!cal.is_null()) return cal;
     if(!any(plain,{"adim","kodum","hesabim","bilet","musteri","kartim","telefonum","numaram","degistir","gorev",
@@ -176,6 +190,10 @@ inline Json think(const Json& req,const string& input,const Network& model) {
     auto raw=trim(input);
     auto date=req.value("today","");
     auto previous=req.value("previous",Json(nullptr));
+    if(req.contains("lessons") && !req.at("lessons").empty()){
+        auto custom=lessons::match(raw,req.at("lessons"));
+        if(!custom.is_null())return custom;
+    }
     bool strong=false;
     auto parts=segments(raw,strong);
     if(parts.size()<2) return single(raw,date,model,previous,false);

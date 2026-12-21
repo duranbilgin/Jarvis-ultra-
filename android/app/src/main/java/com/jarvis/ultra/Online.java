@@ -110,7 +110,7 @@ final class Online {
             c.setDoOutput(true);
             c.setRequestMethod("POST");
             if(group){
-                c.setRequestProperty("Client-Agent","Yanki:1.0.0:https://github.com/duranbilgin/Jarvis-ultra-");
+                c.setRequestProperty("Client-Agent","Yanki:1.1.0:https://github.com/duranbilgin/Jarvis-ultra-");
             }else if(claude(settings)){
                 c.setRequestProperty("x-api-key",settings.getString("key"));
                 c.setRequestProperty("anthropic-version","2023-06-01");

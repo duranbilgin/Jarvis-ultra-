@@ -4,6 +4,7 @@
 #include "calendar.h"
 #include "privacy.h"
 #include "planner.h"
+#include "compare.h"
 #include <mutex>
 #ifdef _WIN32
 #define YK_EXPORT extern "C" __declspec(dllexport)
@@ -21,10 +22,12 @@ Json run(const Json& req,const Network& model) {
     string op=req.at("op");
     string raw=req.value("text","");
     if(raw.size()>60000) throw std::invalid_argument("too long");
+    if(op=="lessons") return lessons::validate(req);
     if(op=="intent") return model.classify(fold(raw)).describe();
     if(op=="think") return think(req,raw,model);
     if(op=="shield") return shield(raw);
     if(op=="search") return library::search(req);
+    if(op=="compare") return library::compare(req);
     if(op=="solve") return numbers::solve(raw,req.value("previous",Json(nullptr)),false);
     if(op=="date") return calendar::answer(raw,req.value("today",""));
     if(op=="summary" || op=="tasks") return library::digest(req,op=="tasks");

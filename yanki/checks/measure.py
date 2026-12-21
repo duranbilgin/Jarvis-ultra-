@@ -24,9 +24,12 @@ def simple(t):
     s=unicodedata.normalize('NFKD',t.casefold().replace('ı','i'))
     return ''.join(c for c in s if c.isalnum())
 
-def evaluate(verbose=False):
+def evaluate(verbose=False, exam=False):
     train=samples(HERE.parent/'learning/ornekler.txt')
-    test=samples(HERE/'gelistirme.txt')
+    test=samples(HERE/('sinav.txt' if exam else 'gelistirme.txt'))
+    if exam:
+        train.update(samples(HERE/'gelistirme.txt'))
+        if len(set(map(simple,test)))!=len(test):raise ValueError('duplicate')
     common=set(map(simple,train)) & set(map(simple,test))
     if common: raise ValueError(common)
     totals=collections.Counter()
@@ -54,5 +57,7 @@ def evaluate(verbose=False):
 if __name__=='__main__':
     flags=argparse.ArgumentParser()
     flags.add_argument('--verbose',action='store_true')
-    good,n=evaluate(flags.parse_args().verbose)
-    if good<.78*n: raise SystemExit(1)
+    flags.add_argument('--exam', action='store_true',help='Evaluate the frozen synthetic test set.')
+    args=flags.parse_args()
+    good,n=evaluate(args.verbose,args.exam)
+    if not args.exam and good<.78*n: raise SystemExit(1)
