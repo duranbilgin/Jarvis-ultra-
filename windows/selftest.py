@@ -42,6 +42,10 @@ def run():
         raise RuntimeError('Online stream')
     with TemporaryDirectory() as folder:
         os.environ['LOCALAPPDATA'] = folder
+        lessons = [dict(phrase='Yola hazır mıyım',target='pil')]
+        library.save_lessons([],lessons)
+        if d.think('yola hazir miyim',library.lessons()).get('target')!='pil':
+            raise RuntimeError('Personal lessons')
         item = dict(title='Bakım', text='Filtre değişimi 24 Mart 2031.')
         library.replace([], None, item)
         hit = query('search','filtre ne zaman', sources=library.read())
@@ -55,7 +59,10 @@ def run():
         export_private(target)
         clear()
         library.replace([item], 0, None)
+        library.save_lessons(lessons,[])
         restore_private(target)
+        if library.lessons()!=lessons:
+            raise RuntimeError('Dictionary recovery')
         if library.read() != [item]:
             raise RuntimeError('Private backup')
         if recall()!=['Örnek']:

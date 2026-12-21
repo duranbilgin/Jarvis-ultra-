@@ -53,7 +53,7 @@ def lookup(name):
     title = '_'.join(word[0].replace('i','İ').upper()+word[1:].replace('I','ı').replace('İ','i').lower()
                      for word in name.split())
     req = urllib.request.Request('https://tr.wikipedia.org/api/rest_v1/page/summary/'+quote(title),
-                                 headers={'User-Agent':'Yanki/1.0.0 (https://github.com/duranbilgin/Jarvis-ultra-)'})
+                                 headers={'User-Agent':'Yanki/1.1.0 (https://github.com/duranbilgin/Jarvis-ultra-)'})
     try:
         with urllib.request.build_opener(NoRedirect()).open(req,timeout=7) as response:
             data=json.loads(response.read(262144))

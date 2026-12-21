@@ -11,6 +11,7 @@ from yanki_engine import query
 
 INK, PANEL, EDGE = '#080f1e', '#102035', '#293f59'
 TEXT, SOFT, MINT, PURPLE = '#ebf6ff', '#a8bed6', '#68f3d7', '#c5b6ff'
+TARGETS = {'saat':'Saat','tarih':'Tarih','pil':'Pil','bellek':'RAM','disk':'Depolama','durum':'Cihaz özeti'}
 EXAMPLES = (
     ('İndirim ve vergi', '2400 TL’ye %20 indirim yap, sonra sonuca %10 KDV ekle ve kalanı üç kişiye böl'),
     ('Elektrik tüketimi', '220 volt 5 amper kaç watt, sonra 3 saat çalışırsa kaç kWh tüketir, sonra birimi 2 TL ise ne kadar'),
@@ -56,6 +57,7 @@ class YankiDesk:
     def __init__(self, root, workspace, choose, append, stop):
         self.root, self.ws = root, workspace
         self.choose, self.append, self.stop = choose, append, stop
+        self.lesson_items = None
         self.session = Dialogue()
         self.frame = tk.Frame(root, bg=INK, padx=26, pady=16)
         self.revision = 0
@@ -72,6 +74,7 @@ class YankiDesk:
 
     def clear(self):
         self.session.forget()
+        self.lesson_items = None
         self.close()
 
     def page(self, title, note, back=None):
@@ -100,10 +103,85 @@ class YankiDesk:
         self.ws.close()
         self.choose(text)
 
+    def dictionary(self):
+        try:
+            self.lesson_items = saved = vault.lessons()
+        except Exception:
+            self.page('Kişisel sözlük', 'Sözlük açılamadı. Mevcut kayıtlar korunuyor.')
+            return
+        panel = self.page('Kişisel sözlük',
+            'Kendi ifadeni yaz ve bir cihaz bilgisi seç. “Yola hazır mıyım” dediğinde şarjını gösterebilirim. Yakın bir eşleşmede önce sana sorarım.',
+            self.examples)
+        line = row(panel)
+        self.phrase = field = ttk.Entry(line)
+        field.pack(side='left', fill='x', expand=True, padx=(0, 8))
+        self.metric = choices = ttk.Combobox(line, state='readonly', values=list(TARGETS.values()), width=16)
+        choices.pack(side='left', padx=(0, 8))
+
+        def save():
+            chosen = choices.current()
+            if chosen < 0:
+                self.note.configure(text='Sağdaki listeden bir cihaz bilgisi seç.')
+                return
+            item = dict(phrase=field.get().strip(), target=list(TARGETS)[chosen])
+            try:
+                vault.save_lessons(saved, [*saved, item])
+            except ValueError as ex:
+                self.note.configure(text=str(ex))
+                return
+            except Exception:
+                self.note.configure(text='Sözlük kaydedilemedi. Windows hesabını kontrol et.')
+                return
+            self.dictionary()
+
+        self.teach_button = action(line, 'Öğret', save, True)
+        field.focus_set()
+        field.bind('<Return>', lambda _:save())
+        label(panel, f'{len(saved)} / 32 ifade   ·   Bu Windows hesabında şifreli saklanır.', PURPLE, 10, True).pack(anchor='w', pady=8)
+        if not saved:
+            guide = editor(panel)
+            guide.insert('end','Nasıl kullanırım?\n','h')
+            guide.insert('end','1. En az iki kelimelik bir ifade gir. Örneğin “Yola hazır mıyım”.\n'
+                                '2. Sağdaki listeden Pil’i seçip Öğret’e bas.\n'
+                                '3. Ana ekranda aynı ifadeyi yaz veya söyle.\n\n')
+            guide.insert('end','Sayı, şifre veya kişisel bilgi yazma. Yalnızca cihaz bilgileri öğretilebilir.','muted')
+            guide.configure(state='disabled')
+            return
+        box = row(panel, side='bottom')
+        def remove():
+            if not items.curselection():return
+            index = items.curselection()[0]
+            if not messagebox.askyesno('İfadeyi kaldır', 'Seçilen ifadeyi kalıcı olarak kaldırayım mı?', parent=self.root, default='no'):
+                return
+            try:
+                vault.save_lessons(saved, saved[:index]+saved[index+1:])
+            except Exception:
+                self.note.configure(text='İfade kaldırılamadı. Sözlüğü yeniden aç.')
+                return
+            self.dictionary()
+        def try_it():
+            if items.curselection():
+                self.draft(saved[items.curselection()[0]]['phrase'])
+        action(box, 'Taslağa al', try_it, True)
+        action(box, 'İfadeyi kaldır', remove, side='right')
+        scroll = ttk.Scrollbar(panel)
+        scroll.pack(side='right', fill='y')
+        items = tk.Listbox(panel, width=30, height=4, font=('Segoe UI', 11), bg=PANEL, fg=TEXT,
+                           highlightthickness=1, highlightbackground=EDGE, selectbackground='#225765',
+                           activestyle='none', relief='flat', yscrollcommand=scroll.set, exportselection=0)
+        scroll.configure(command=items.yview)
+        items.pack(fill='both', expand=True)
+        for example in saved:
+            items.insert('end', '   '+TARGETS[example['target']]+'    ·    '+example['phrase'])
+        items.selection_set(len(saved)-1)
+        items.see('end')
+        items.bind('<Double-Button-1>',lambda _:try_it())
+
     def examples(self):
         panel = self.page('Örnekler', 'Birini seç, metni düzenle ve Gönder’e bas. Hesaplar bu bilgisayarda yapılır.')
         bottom = row(panel, side='bottom')
-        action(bottom, 'Kaynaklarım', self.library, True)
+        action(bottom, 'Bana öğret', self.dictionary, True)
+        action(bottom, 'Kaynaklarım', self.library)
         action(bottom, 'Metni incele', self.edit_new)
         if self.session.plan:
             action(bottom, 'Son adımlar', lambda: self.plan(self.session.plan))
@@ -160,6 +238,8 @@ class YankiDesk:
             field.pack(side='left', fill='x', expand=True, padx=(0, 8))
             search = lambda: self.find(docs, 'search', field.get().strip(), self.library)
             action(askrow, 'Kaynaklarda ara', search, True)
+            if len(docs)>1:
+                action(askrow,'Karşılaştır',lambda: self.find(docs,'compare',field.get().strip(),self.library))
             field.bind('<Return>', lambda _: search())
             field.focus_set()
             options = row(panel, side='bottom')
@@ -283,7 +363,7 @@ class YankiDesk:
         (heading if not title else body).focus_set()
 
     def find(self, docs, op, question, back):
-        if op == 'search' and not 0 < len(question) <= 360:
+        if op in ('search','compare') and not 0 < len(question) <= 360:
             self.note.configure(text='1–360 karakterlik soru veya anahtar sözcük gir.')
             return
         try:
@@ -292,12 +372,14 @@ class YankiDesk:
         except (ValueError, OSError):
             self.note.configure(text='Metin işlenemedi. Başlığı ve metni kontrol et, gerekirse kısalt.')
             return
-        panel = self.page({'search':'Kaynak taraması','summary':'Öne çıkanlar','tasks':'İş ve tarihler'}[op],
-                          question if op=='search' else 'Bu satırlar belgelerden aynen alındı.', back)
+        panel = self.page({'search':'Kaynak taraması','summary':'Öne çıkanlar','tasks':'İş ve tarihler','compare':'Karşılaştırma'}[op],
+                          question if op in ('search','compare') else 'Bu satırlar belgelerden aynen alındı.', back)
         bar = row(panel, side='bottom')
         action(bar, 'Yeni soru', back, True)
         box = self.result_text = editor(panel)
         if result.get('evidence'):
+            if op=='compare':
+                box.insert('end',result['answer'].split('\n')[0]+'\n\n','h')
             for n, hit in enumerate(result['evidence'], 1):
                 box.insert('end', f"[{n}]    {hit['title']}   ·   {hit['line']}. satır\n", 'sub')
                 box.insert('end', hit['excerpt']+'\n\n')
@@ -314,7 +396,7 @@ class YankiDesk:
 
     def open_tool(self, tool):
         choices = {
-            'arsiv': self.library, 'kaydet': self.edit_new, 'ozet': self.edit_new, 'yardim': self.examples,
+            'ogret': self.dictionary, 'arsiv': self.library, 'kaydet': self.edit_new, 'ozet': self.edit_new, 'yardim': self.examples,
             'check': self.ws.compare, 'ceviri': lambda: (self.ws.show(), self.ws.select('entr')), 'arastir': lambda: self.ws.show('İnternet'),
             'hava': lambda: self.draft('araştır hava durumu '), 'kur': lambda: self.draft('araştır 100 euro kaç TL'),
             'haber': lambda: self.ws.preview('Son dakika haberleri'), 'gorsel': lambda: self.ws.show('Görsel'),
@@ -325,8 +407,10 @@ class YankiDesk:
 
     def intercept(self, text):
         try:
-            r = self.session.think(text)
-        except (ValueError, OSError, KeyError):
+            if self.lesson_items is None:
+                self.lesson_items = vault.lessons()
+            r = self.session.think(text,self.lesson_items)
+        except Exception:
             self.append('Yankı dil motoru bu metni işleyemedi. Hiçbir veri gönderilmedi.')
             return True
         kind = r['kind']
@@ -347,6 +431,19 @@ class YankiDesk:
             self.append('Yankı: ' + '   →   '.join(s['answer'] for s in r['steps'] if s['kind'] not in ('draft','clarify')))
             action(self.ws.actions, 'Adımları göster', lambda: self.plan(r))
             self.plan(r)
+        elif kind == 'learned':
+            from yanki_desktop import as_fact
+            self.append('Yankı: '+r['answer'])
+            def approved():
+                self.ws.clear_actions()
+                try:
+                    self.append('Yankı: '+as_fact(r['target']))
+                except Exception:
+                    self.append('Yankı: Cihaz bilgisi alınamadı.')
+            action(self.ws.actions, r['title']+' göster', approved, True)
+            action(self.ws.actions, 'Vazgeç', self.ws.clear_actions)
+        elif kind == 'facts' and r.get('personal'):
+            self.append('Yankı: Sözlüğüm  ·  '+r['answer'])
         elif kind == 'suggest':
             self.append('Yankı: '+r['answer'])
             action(self.ws.actions, r['title'], lambda: self.open_tool(r['tool']))

@@ -37,7 +37,7 @@ if sys.argv[1:] == ['--self-test']:
     sys.exit(0)
 
 root=tk.Tk()
-root.title('Yankı  ·  1.0.0')
+root.title('Yankı  ·  1.1.0')
 if getattr(sys, 'frozen', False) and sys.platform=='win32':
     root.iconbitmap(default=os.path.join(sys._MEIPASS,'yanki.ico'))
 root.geometry(f'{min(1150,root.winfo_screenwidth()-40)}x{min(820,root.winfo_screenheight()-72)}')
@@ -130,6 +130,7 @@ tools_menu.configure(menu=tool_items)
 def open_skills():
     from skills_local import launch
     launch(root)
+tool_items.add_command(label="Bana öğret",command=lambda:yanki.dictionary())
 tool_items.add_command(label="Örnekler",command=lambda:yanki.examples())
 tool_items.add_command(label="Kaynaklarım",command=lambda:yanki.library())
 tool_items.add_command(label="İkinci görüş",command=lambda:workspace.compare())
@@ -385,10 +386,10 @@ def submit(event=None):
                 path=filedialog.asksaveasfilename(title='Yalnız aynı Windows hesabında açılır',defaultextension='.jvw',initialfile='Yanki.jvw')
                 if path:
                     export_private(path)
-                    append('Kaynaklar, notlar, atölye, kişisel defter ve kayıtlı sohbet yedeği yazıldı.')
+                    append('Kaynaklar, sözlük, notlar, atölye, kişisel defter ve kayıtlı sohbet yedeği yazıldı.')
             else:
                 path=filedialog.askopenfilename(filetypes=[('Windows yedeği','*.jvw')])
-                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan kaynaklar, not, sohbet, kişisel defter ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
+                if path and messagebox.askyesno('Geri yükleme','Yedekte bulunan kaynaklar, sözlük, not, sohbet, kişisel defter ve atölye bölümleri mevcut kayıtların üzerine yazılacak. Devam edilsin mi?',default='no'):
                     restore_private(path)
                     workspace.stop()
                     yanki.clear()
@@ -716,6 +717,9 @@ if sys.argv[1:] == ['--ui-test']:
         yanki.examples()
         root.update()
         if not yanki.frame.winfo_ismapped():sys.exit(1)
+        yanki.dictionary()
+        root.update()
+        if not yanki.teach_button.winfo_ismapped() or yanki.phrase.winfo_width()<120:sys.exit(1)
         yanki.close()
         choose('2400 TL’ye %20 indirim yap, sonra sonuca %10 KDV ekle ve kalanı üç kişiye böl')
         submit()
@@ -728,6 +732,10 @@ if sys.argv[1:] == ['--ui-test']:
                    'search', 'Filtre ne zaman?', yanki.close)
         root.update()
         if '1. satır' not in yanki.result_text.get('1.0','end'):sys.exit(1)
+        yanki.find([dict(title='Bir',text='Filtre fiyatı 1450 TL.'),dict(title='İki',text='Filtre ücreti 1230 TL.')],
+                   'compare','filtre fiyatı',yanki.close)
+        root.update()
+        if '220 TL' not in yanki.result_text.get('1.0','end'):sys.exit(1)
         yanki.clear()
         workspace.comparison=('Soru test@example.org', 'gemma-4-12B-it')
         workspace.compare()

@@ -76,7 +76,13 @@ inline Json single(const string& raw,const string& date,const Network& model,con
                   "kaydir","dokun","tikla","sifirla","fener","feneri","uyandir","ayarlari","ayarlarini","alarm kur"})) return pass();
     if(ends(plain," ac") || ends(plain," acabilir misin") || ends(plain," acar misin") ||
        ends(plain," acsana") || starts(plain,"ac ")) return pass();
-    // A question about a personal event is not a question about the current date.
+    // Explanations, repairs, time zones and appointments take precedence over live readings.
+    if(any(plain,{"ne ise yarar","ne ise yariyor","nasil calisir","nasil calisiyor","nasil uretilir",
+                  "nasil onarilir","calisma mantigi","calisma prensibi","ne anlama","ne demektir",
+                  "nasil takilir","nasil degistirilir","nasil yapilir","nasil temizlenir","nasil artirilir",
+                  "nasil azaltilir","nasil bosaltilir","neden","hakkinda","kim buldu",
+                  "nedir anlat","nedir acikla","saat farki","saat dilimi","anlatir misin","hangi ulkede",
+                  "sunum","aciklar misin","saat sonra","saat once","yarin kacta","kac saat surer"}))return pass();
     if(hasStem(words,{"dogum","yildonum","dugun","yasim","toplanti","randevu","otobus","ucus","ucak","sinav","etkinlik","takvimde","takvimim","programim","gorevim","islerim"})) {
         if(any(plain,{"dogum gunum","dogum gunumu","dogum gunun","yildonumum"}) && any(plain,{"ne","hangi","kac","kacta","kacinda","nedir","zaman"}))
             return card("arsiv","Kaynaklarım","Kişisel tarihini bilmiyorum. Kaydettiysen kaynaklarında arayabilirsin.");
@@ -87,6 +93,25 @@ inline Json single(const string& raw,const string& date,const Network& model,con
     if(words.size()<=6 && hasStem(words,{"hafiza","depolama","disk"}) &&
        any(plain,{"dolu","doldu","kalan","kaldi","yeterli","doluluk","bos yer"}) &&
        !hasStem(words,{"ram","bellek","karti","neden","degil","sorun","hatasi"}))return facts("disk");
+    if(words.size()<=9 && !std::any_of(plain.begin(),plain.end(),digit) &&
+       !any(plain,{"dun","yarin","sonra","once","saatte","kur","randevu","alarm","gece","gecmis","hatirlat",
+                   "yilinda","gelecek","yil","ayinda","film","ucak","tren","turkiye","istanbul","gunes","bilet"})){
+        if(any(plain,{"hangi aydayiz","gunlerden neydi","gunlerden ne","tarihe bak","ayin kacindayiz","hangi tarihteyiz"}))
+            return facts("tarih");
+        // An informal filler before a clock query must not be read as a timer request.
+        if(any(plain,{"saat kac","vakit kac","su an saati"})){
+            static const Set local={"su","suan","an","anda","simdi","simdiki","bizde","burada","bir","dakika",
+                "saat","vakit","saati","kac","kacti","oldu","acaba","olmus","oluyor","mi","ne","bana","de","bi",
+                "yanki","hemen","soyler","misin","lutfen","ya","peki","goster","oku","soyle","soylesene","baksana",
+                "bak","dostum","soylermisin","bakalim","tam","noldu","rica","etsem","yahu","benim","yerel"};
+            if(std::all_of(words.begin(),words.end(),[](const string& w){return local.count(w)!=0;})) return facts("saat");
+            return pass();
+        }
+        if(hasStem(words,{"dosya","cihaz","telefon","depo","disk","bilgisayar"}) &&
+           any(plain,{"yer kaldi","yerim kaldi","yer var","bos yer","bos alanim","bos alan","alan kaldi"}) &&
+           !any(plain,{"nerede","bilet","mekan","araba","koltuk","otobus","nasil","dosyayi"}))
+            return facts("disk");
+    }
     auto cal=calendar::answer(raw,date);
     if(!cal.is_null()) return cal;
     if(!any(plain,{"adim","kodum","hesabim","bilet","musteri","kartim","telefonum","numaram","degistir","gorev",
@@ -103,6 +128,7 @@ inline Json single(const string& raw,const string& date,const Network& model,con
     auto prediction=model.classify(plain);
     if(!prediction.accepted()) return pass();
     auto id=prediction.label;
+    if(id=="saat" && hasStem(words,{"fiyat","akilli","uygulama","ucret","yay","zamanlayici","lira","dolar","para"}))return pass();
     if(id=="saat" && hasStem(words,{"saat","vakit","vakti","zamani"})) return facts(id);
     if(id=="tarih" && hasStem(words,{"gun","tarih","ayind","ayin","bugun","takvim"})) return facts(id);
     if(id=="pil" && hasStem(words,{"pil","sarj","sarz","batarya"}) &&

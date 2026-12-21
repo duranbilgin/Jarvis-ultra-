@@ -49,12 +49,12 @@ class Dialogue:
         self.expires = 0
         self.plan = None
 
-    def think(self, text):
+    def think(self, text, lessons=()):
         now = time.monotonic()
         previous = self.previous if now <= self.expires else None
         self.previous = None
         text = _PREFIX.sub('', text)
-        r = query('think', text, previous=previous, today=dt.date.today().isoformat())
+        r = query('think', text, lessons=lessons, previous=previous, today=dt.date.today().isoformat())
         if r['kind'] in ('forget', 'stop'):
             self.forget()
         steps = r.get('steps', [r])

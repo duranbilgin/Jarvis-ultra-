@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       check_upgrade:
-        description: Verify encrypted data survives an upgrade from Yankı 1.0.0
+        description: Also check upgrade from Yankı 1.0.0 on the selected platform
         type: boolean
         default: false
       source_run:
@@ -189,6 +189,13 @@ jobs:
             dist/*-LICENSE.txt
       - run: dotnet tool install --global wix --version 5.0.2
       - run: wix build -arch x64 windows/installer.wxs -o dist/Yanki.msi
+      - uses: actions/download-artifact@v4
+        if: inputs.check_upgrade
+        with:
+          name: Yanki-Installer
+          run-id: '50789109000'
+          github-token: ${{ github.token }}
+          path: previous
       - name: Install, test and remove MSI on ephemeral Windows runner
         shell: pwsh
         timeout-minutes: 7
@@ -196,12 +203,26 @@ jobs:
           $msi = (Resolve-Path "dist/Yanki.msi").Path
           $exe = Join-Path $env:LOCALAPPDATA "Yanki/Yanki.exe"
           if (Test-Path $exe) { throw "Runner already contains an installation" }
+          if (Test-Path previous/Yanki.msi) {
+            $old = (Resolve-Path "previous/Yanki.msi").Path
+            if ((Get-FileHash $old).Hash -ne '891bd1b8c7b6236c77c221d3378a683b7309bf177b5deb4b51f727f95ddf9714') { throw "Previous installer digest mismatch" }
+            $initial = Start-Process msiexec.exe -ArgumentList "/i `"$old`" /qn /norestart" -Wait -PassThru
+            if ($initial.ExitCode -ne 0 -or !(Test-Path $exe)) { throw "Previous MSI failed" }
+            python -X utf8 -c "import sys;sys.path.insert(0,'windows');import yanki_library as lib;lib.replace([],None,dict(title='Transfer',text='Service 901'))"
+            if ($LASTEXITCODE -ne 0) { throw "Profile setup failed" }
+          }
           $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v install.log" -Wait -PassThru
           if ($install.ExitCode -ne 0) {
             Get-Content install.log | Select-String "Return value 3" -Context 8,1
             throw "MSI installation failed: $($install.ExitCode)"
           }
           try {
+            if ((Get-FileHash $exe).Hash -ne (Get-FileHash dist/Yanki.exe).Hash) { throw "Outdated executable" }
+            if (Test-Path previous/Yanki.msi) {
+              python -X utf8 -c "import sys;sys.path.insert(0,'windows');import yanki_library as lib;assert lib.read()==[dict(title='Transfer',text='Service 901')]"
+              if ($LASTEXITCODE -ne 0) { throw "Data not retained" }
+              Write-Output "Upgrade from 1.0.0 preserved the encrypted source OK"
+            }
             $app = Start-Process $exe -ArgumentList "--self-test" -Wait -PassThru
             if ($app.ExitCode -ne 0) { Get-Content "$env:TEMP/jarvis-selftest.log" -ErrorAction SilentlyContinue; throw "Installed EXE failed" }
           } finally {

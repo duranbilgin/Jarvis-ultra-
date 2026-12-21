@@ -64,3 +64,39 @@ def replace(snapshot, index, new_value):
             db.execute('INSERT OR REPLACE INTO yanki_library VALUES (1, ?)', (memory.protect(value),))
         else:
             db.execute('DELETE FROM yanki_library')
+
+
+def validate_lessons(items):
+    from yanki_engine import query
+    result = query('lessons', lessons=items)
+    if not result.get('ok'):
+        raise ValueError(result.get('answer', 'İfade geçersiz.'))
+
+
+def _lessons(db):
+    db.execute('CREATE TABLE IF NOT EXISTS yanki_lessons (id INTEGER PRIMARY KEY, data BLOB NOT NULL)')
+    row = db.execute('SELECT data FROM yanki_lessons WHERE id=1').fetchone()
+    if row is None:
+        return []
+    import win32crypt
+    items = json.loads(win32crypt.CryptUnprotectData(row[0], None, None, None, 1)[1].decode())
+    validate_lessons(items)
+    return items
+
+
+def lessons():
+    with closing(memory.connect()) as db, db:
+        return _lessons(db)
+
+
+def save_lessons(snapshot, values):
+    validate_lessons(values)
+    with closing(memory.connect()) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        if _lessons(db) != snapshot:
+            raise ValueError('Sözlük değişti. Yeniden aç.')
+        if values:
+            blob=memory.protect(json.dumps(values, ensure_ascii=False))
+            db.execute('INSERT OR REPLACE INTO yanki_lessons VALUES (1, ?)', (blob,))
+        else:
+            db.execute('DELETE FROM yanki_lessons')

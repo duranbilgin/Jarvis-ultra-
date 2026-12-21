@@ -40,7 +40,9 @@ class Lessons(unittest.TestCase):
         self.assertEqual(personal('Şarjım kaçta',[])['target'],'pil')
         self.assertEqual(personal('telefon hafızam dolu mu',[])['target'],'disk')
         for text in ('saat kaçta otobüs kalkıyor','benim doğum günüm hangi gün','toplantı hangi gün',
-                     'Bugün kaç randevum var', 'şarjım saat kaçta dolar','takvimde bugün ne var'):
+                     'Bugün kaç randevum var', 'şarjım saat kaçta dolar','takvimde bugün ne var',
+                     'RAM bellek nasıl çalışır', 'Bellek nasıl temizlenir?', 'saat kaç lira', 'akıllı saat kaç para','Madrid’de saat kaç','saat kaç dakika eder',
+                     'RAM ne işe yarar', 'Askeri saat dilimi nedir','Telefonumda depolama nasıl artırılır'):
             self.assertNotEqual(personal(text,[])['kind'],'facts',text)
 
 
