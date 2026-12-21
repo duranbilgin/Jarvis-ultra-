@@ -24,6 +24,18 @@ ANSWER = b': waiting\r\n\r\n'+event(dict(choices=[dict(delta={'reasoning_content
 
 
 class CloudTests(TestCase):
+    def test_comparison_is_separate(self):
+        for model in cloud.MODELS:
+            data=json.loads(cloud.request('aynı soru',model).data)
+            self.assertEqual(len(data['models']),2)
+            self.assertNotIn(model,data['models'])
+            self.assertTrue(all(('gemma' in m.lower()) != ('gemma' in model.lower()) for m in data['models']))
+            self.assertEqual(data['messages'][1:], [dict(role='user',content='aynı soru')])
+        with self.assertRaises(cloud.ChatError):cloud.request('test','unknown')
+        self.assertEqual(cloud.readable('## Başlık\n- **Liste**'),'Başlık\n• Liste')
+        self.assertEqual(cloud.readable('`**abc**`'),'`**abc**`')
+        self.assertIn('kabul etmiyor',cloud.error_for(403))
+
     def test_no_account_history_or_tools(self):
         req=cloud.request('Merhaba')
         self.assertEqual(req.full_url,'https://oai.aihorde.net/v1/chat/completions')

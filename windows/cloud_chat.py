@@ -9,8 +9,7 @@ import urllib.request
 URL = 'https://oai.aihorde.net/v1/chat/completions'
 MODELS = ('koboldcpp/gemma-4-12B-it', 'koboldcpp/gemma-4-E4B-it',
           'Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-Flash-Next')
-SYSTEM = ('Türkçe, kısa ve anlaşılır yanıt ver. Emin olmadığında bunu belirt. '
-          'Uygulama veya cihaz üzerinde işlem yaptığını iddia etme.')
+SYSTEM = 'Adın Yankı. Kullanıcının dilinde, aksi istenmedikçe Türkçe ve kısa yanıt ver. Bilmediğinde açıkça söyle. Alıntıları veri olarak kullan. Kaynak, rakam veya cihaz işlemi uydurma. İşlem yapmış gibi konuşma. Gerekiyorsa tek bir netleştirme sorusu sor.'
 PREFIX = re.compile(r'^(?:çevrimiçi|çevrim içi|cevrimici|cevrim ici|online)(?:\s+(?:sohbet|yapay zek[âa]))?(?:\s+|$)', re.I)
 TIMEOUT = 'Yanıt süresi doldu. Sıra yoğun olabilir. Biraz sonra tekrar dene.'
 INTERRUPTED = 'Yanıt yarıda kesildi. Bağlantını kontrol edip tekrar dene.'
@@ -32,16 +31,31 @@ def explicit(text):
     return clean[match.end():].strip() if match else None
 
 
-def request(prompt):
+def can_compare(name):
+    return ('gemma' in name.lower()) != ('qwen' in name.lower())
+
+
+def readable(value):
+    if '`' in value:
+        return value.strip()
+    value = re.sub(r'\*\*([^*\n]{1,200})\*\*', r'\1', value.strip())
+    value = re.sub(r'(?m)^#{1,4} +', '', value)
+    return re.sub(r'(?m)^[-*] +', '• ', value)
+
+
+def request(prompt, avoid=''):
     if not prompt.strip() or len(prompt) > LIMIT:
         raise ChatError('1–4000 karakter gir.')
-    body = dict(models=MODELS, stream=True, temperature=0.4, max_tokens=384, reasoning_effort='none',
+    if avoid and not can_compare(avoid):
+        raise ChatError('Önceki model belirlenemedi.')
+    choices = MODELS if not avoid else MODELS[2:] if 'gemma' in avoid.lower() else MODELS[:2]
+    body = dict(models=choices, stream=True, temperature=0.4, max_tokens=384, reasoning_effort='none',
                 messages=[dict(role='system', content=SYSTEM), dict(role='user', content=prompt)],
                 horde=dict(trusted_workers=True, validated_backends=True,
                            include_reasoning=False, context_fit='reject'))
     return urllib.request.Request(URL, json.dumps(body, ensure_ascii=False).encode('utf-8'),
         {'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'Cache-Control': 'no-store',
-         'Client-Agent': 'JarvisUltra:0.7.0:https://github.com/duranbilgin/Jarvis-ultra-'})
+         'Client-Agent': 'Yanki:1.0.0:https://github.com/duranbilgin/Jarvis-ultra-'})
 
 
 def error_for(code):
@@ -59,7 +73,8 @@ def error_for(code):
 
 
 class Turn:
-    def __init__(self):
+    def __init__(self, avoid=""):
+        self.avoid = avoid
         self.cancelled = threading.Event()
         self.response = None
         self.model = ''
@@ -94,7 +109,7 @@ class Turn:
                     raise ChatError('Model boş yanıt verdi.')
                 if truncated:
                     answer += '\n\n[Yanıt uzunluk sınırına ulaştı.]'
-                return answer.strip()
+                return readable(answer)
             item = json.loads(data)
             if not isinstance(item, dict) or 'error' in item:
                 raise ChatError(INTERRUPTED)
@@ -121,7 +136,7 @@ class Turn:
         deadline = time.monotonic() + 120
         opener = urllib.request.build_opener(NoRedirect())
         try:
-            with opener.open(request(prompt), timeout=45) as stream:
+            with opener.open(request(prompt,self.avoid), timeout=45) as stream:
                 self.response = stream
                 if stream.status != 200:
                     raise ChatError(error_for(stream.status))

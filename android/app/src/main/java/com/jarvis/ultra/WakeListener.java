@@ -16,9 +16,26 @@ public final class WakeListener implements RecognitionListener {
  }
  private void listen(){if(!enabled||recognizer==null)return;Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);try{recognizer.startListening(i);}catch(Exception e){stop();callback.status("Dinleme başlatılamadı");}}
  public void stop(){enabled=false;handler.removeCallbacksAndMessages(null);if(recognizer!=null){recognizer.destroy();recognizer=null;}}
- @Override public void onResults(Bundle b){if(!enabled)return;ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);if(a!=null&&!a.isEmpty()){String raw=a.get(0).trim();String lower=raw.toLowerCase(new Locale("tr","TR"));if(lower.startsWith("yamaç jarvis")){String cmd=raw.substring("yamaç jarvis".length()).replaceFirst("^[\\s,.:;!?]+","").trim();if(cmd.isEmpty()){callback.status("Uyandırma algılandı; komutu uyandırma kelimesiyle birlikte söyleyin");handler.postDelayed(this::listen,1000);return;}stop();callback.status("Uyandırma algılandı");callback.command(cmd);return;}}handler.postDelayed(this::listen,1000);}
+ @Override public void onResults(Bundle b){
+    if(!enabled)return;
+    ArrayList<String> phrases=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+    if(phrases!=null&&!phrases.isEmpty()){
+        String raw=phrases.get(0).trim();
+        java.util.regex.Matcher call=java.util.regex.Pattern.compile(
+            "(?iu)^(?:hey +yank[ıi]|yank[ıi]|yamaç +jarvis)(?:[\\s,.:;!?]+|$)").matcher(raw);
+        if(call.find()){
+            String cmd=raw.substring(call.end()).trim();
+            if(cmd.isEmpty()){
+                callback.status("Hazırım. “Hey Yankı, saat kaç?” gibi birlikte söyle.");
+                handler.postDelayed(this::listen,1000);return;
+            }
+            stop();callback.status("Dinledim");callback.command(cmd);return;
+        }
+    }
+    handler.postDelayed(this::listen,1000);
+ }
  @Override public void onError(int error){if(!enabled)return;if(error==SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS||error==SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED||error==SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE){stop();callback.status("Mikrofon izni veya Türkçe çevrimdışı model gerekli");return;}handler.postDelayed(this::listen,2500);}
- @Override public void onReadyForSpeech(Bundle b){callback.status("YAMAÇ JARVIS bekleniyor");}
+ @Override public void onReadyForSpeech(Bundle b){callback.status("HEY YANKI bekleniyor");}
  @Override public void onBeginningOfSpeech(){}
  @Override public void onRmsChanged(float v){}
  @Override public void onBufferReceived(byte[] b){}

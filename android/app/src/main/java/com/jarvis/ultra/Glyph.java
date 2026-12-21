@@ -82,6 +82,12 @@ final class Glyph extends Drawable {
             a.cubicTo(17,4,20,7,18,9);a.lineTo(9,18);
             a.cubicTo(4,23,-1,16,3,12);a.lineTo(12,3);
             a.cubicTo(18,-3,27,6,21,12);a.lineTo(11,22);break;
+        case 25: // Yankı waveform
+            p.setStrokeWidth(2.25f);
+            for(int i=0;i<7;i++){
+                float half=new float[]{2,5,9,4,7,3,1.5f}[i];
+                c.drawLine(3+i*3,12-half,3+i*3,12+half,p);
+            }break;
         default:
             for(int i=6;i<20;i+=6)c.drawLine(4,i,20,i,p);
         }

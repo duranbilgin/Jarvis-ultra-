@@ -12,8 +12,8 @@ import android.widget.TextView;
 
 /** Shared native controls for in-app tools. No embedded web or remote UI. */
 final class Hud {
-    static final int INK=0xff06111f,WHITE=0xffe7f7ff,SOFT=0xff9bbcd0,CYAN=0xff63e6ff,
-        MINT=0xff78e7c0,VIOLET=0xffbcabff,RED=0xffffa2ac,PANEL=0xff0b2032,EDGE=0xff1b455f;
+    static final int INK=0xff080f1e,WHITE=0xffe7f7ff,SOFT=0xffa8bed6,CYAN=0xff68f3d7,
+        MINT=0xff75d5ff,VIOLET=0xffc5b6ff,RED=0xffffa2ac,PANEL=0xff102035,EDGE=0xff293f59;
     final Context context;
     Hud(Context context){this.context=context;}
     int dp(float value){return Math.round(context.getResources().getDisplayMetrics().density*value);}

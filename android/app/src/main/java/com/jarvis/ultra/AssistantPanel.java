@@ -11,7 +11,7 @@ import static com.jarvis.ultra.Hud.*;
 
 /** An alternate layout of the main screen: the transcript, microphone and composer stay shared. */
 final class AssistantPanel {
-    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,EDITOR=7,EXTRACT=8,DETAIL=9,MENU=10,PAIR=11,NEWS=12;
+    private static final int HOME=0,TOOLS=1,THREAD=2,SETTINGS=3,PROVIDERS=4,FORM=5,REVIEW=6,EDITOR=7,EXTRACT=8,DETAIL=9,MENU=10,PAIR=11,NEWS=12,YANKI=13;
     static final int CHAT=0,WEB=1,VISUAL=2;
     private final MainActivity app;
     private final Hud h;
@@ -30,6 +30,23 @@ final class AssistantPanel {
     private EditText writingInput;
     private int writingIndex;
     private Runnable decline;
+    private Runnable pageBack;
+    private int revision;
+    int token(){return revision;}
+    boolean current(int ticket){return screen==YANKI && ticket==revision && !app.isDestroyed() && !app.isFinishing();}
+    LinearLayout page(String heading,boolean sensitive,Runnable back){
+        show(YANKI,heading);
+        pageBack=back;
+        body.setGravity(Gravity.TOP);
+        if(sensitive)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        return body;
+    }
+    void putDraft(String text){thread();draft(text);}
+    void yankActions(String first,Runnable action,String second,Runnable more,String third,Runnable last){
+        clearActions();
+        h.split(actions,h.action(first,false,action),h.action(second,false,more),h.action(third,false,last));
+        if(screen==THREAD)actions.setVisibility(View.VISIBLE);
+    }
     private static final String[] NAMES={"OpenAI","Gemini","Claude","Özel bağlantı","OpenRouter"};
     private static final String[] ENDPOINTS={"https://api.openai.com/v1/chat/completions",
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","https://api.anthropic.com/v1/messages","",Online.ROUTER};
@@ -91,7 +108,7 @@ final class AssistantPanel {
         b.setOnClickListener(v->action.run());return b;
     }
     private void updateState(){
-        state.setText("JARVIS  /  "+status);
+        state.setText("YANKI  /  "+status);
         state.setTextColor(status.equals("HAZIR")?MINT:CYAN);
     }
     void motion(boolean off){reduced=off;orb.motion(off);}
@@ -120,13 +137,15 @@ final class AssistantPanel {
         input.clearFocus();
     }
     private void show(int next,String heading){
+        ++revision;
+        pageBack=null;
         if(next!=REVIEW)decline=null;
         if(writingInput!=null){
             writingDrafts[writingIndex]=writingInput.getText().toString();
             writingInput=null;
         }
-        if(next==FORM||next==PAIR)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-        else if(screen==FORM||screen==PAIR)app.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        if(next==FORM||next==PAIR||next==REVIEW||next==EXTRACT)app.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else if(screen==FORM||screen==PAIR||screen==YANKI||screen==REVIEW||screen==EXTRACT)app.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         screen=next;
         boolean main=next==HOME,writing=acceptsInput(),dialogue=main||next==THREAD;
         title.setText(heading);
@@ -173,6 +192,10 @@ final class AssistantPanel {
     boolean back(){
         switch(screen){
             case HOME:return false;
+            case YANKI:
+                Runnable target=pageBack;
+                if(target==null)home();else target.run();
+                break;
             case FORM:providers();break;
             case PROVIDERS:preferences();break;
             case DETAIL:preferences();break;
@@ -195,14 +218,14 @@ final class AssistantPanel {
         TextView message=h.text(detail,14,SOFT,false);message.setGravity(Gravity.CENTER);message.setLineSpacing(dp(2),1);
         body.addView(message,h.space(6));
     }
-    private TextView note(String label){
+    TextView note(String label){
         TextView text=h.text(label,15,SOFT,false);text.setLineSpacing(dp(4),1);
         body.addView(text,h.space(13));return text;
     }
-    private void section(String name){
+    void section(String name){
         TextView label=h.text(name,11,CYAN,true);label.setLetterSpacing(.13f);body.addView(label,h.space(17));
     }
-    private void tile(int glyph,int color,String label,String detail,Runnable run){
+    void tile(int glyph,int color,String label,String detail,Runnable run){
         LinearLayout row=h.row();row.setPadding(dp(12),dp(10),dp(10),dp(10));row.setMinimumHeight(dp(59));
         row.setBackground(h.tap(PANEL,EDGE,16));
         ImageView mark=new ImageView(app);mark.setScaleType(ImageView.ScaleType.CENTER);
@@ -239,7 +262,7 @@ final class AssistantPanel {
         return 15;
     }
     void menu(String heading,String[] items,java.util.function.IntConsumer choose){
-        show(MENU,heading.equals("JARVIS")?"Menü":heading);body.setGravity(Gravity.TOP);
+        show(MENU,heading.equals("YANKI")?"Menü":heading);body.setGravity(Gravity.TOP);
         EditText filter=items.length>=8?field("Bu menüde ara","",false):null;
         int first=body.getChildCount();
         for(int i=0;i<items.length;i++){
@@ -277,7 +300,7 @@ final class AssistantPanel {
         centered("Windows ile eşleştir","PC’de Telefonum → QR göster’i seç. İki cihazı aynı güvenilir ağa bağla.");
         if(!error.isEmpty())note(error).setTextColor(RED);
         section("TEK KULLANIMLIK KOD");
-        tile(21,CYAN,"QR tara","JARVIS kamerası ile oku",()->app.scanCode(QrReader.PAIR));
+        tile(21,CYAN,"QR tara","YANKI kamerası ile oku",()->app.scanCode(QrReader.PAIR));
         tile(13,VIOLET,"QR görseli seç","Yalnızca kendi bilgisayarının kodunu kullan",app::pickPairCode);
         section("ELLE EŞLEŞTİR");
         EditText entry=field("IP adresi/kod","",true);
@@ -289,7 +312,7 @@ final class AssistantPanel {
         }),h.space(10));
         note("Kod iki dakika geçerlidir. Kimseyle paylaşma. Bağlantı kurmadan önce adresi onaylayacaksın.");
     }
-    private void draft(String text){
+    void draft(String text){
         if(input.length()>0&&!input.getText().toString().equals(text)){
             int requested=mode;
             review("Taslağı değiştir",text,"Mesaj kutusundaki yazının yerine bu taslak gelsin mi?","Değiştir",()->{
@@ -318,6 +341,9 @@ final class AssistantPanel {
             tile(15,CYAN,"Metin özetle","Uzun bir metni kısalt",()->writing(false));
             tile(17,VIOLET,"Çeviri yap","Türkçe ve İngilizce  ·  Çevrimdışı",()->translate(new Translation("",true)));
             tile(16,MINT,"Plan hazırla","Bir günlük veya haftalık plan",()->writing(true));
+            section("YANKI");
+            tile(4,MINT,"Kaynaklarım","Cihazında ara, özetle ve karşılaştır",()->app.yanki.library(""));
+            tile(3,CYAN,"Örnekler","Adım adım hesap ve günlük bilgiler",()->app.yanki.examples());
         }else if(index==WEB){
             centered("İnternetten araştır","Kaynakları sohbetinde gör. Hesap gerekmez.");
             section("BİLGİ KAYNAKLARI");
@@ -365,12 +391,12 @@ final class AssistantPanel {
             app.onlineChat(slot,message+value);
         }),h.space(12));
     }
-    private static String clip(String text,int limit){
+    static String clip(String text,int limit){
         if(text.length()<=limit)return text;
         if(Character.isHighSurrogate(text.charAt(limit-1)))limit--;
         return text.substring(0,limit)+"…";
     }
-    private void news(){
+    void news(){
         show(NEWS,"Haberler");body.setGravity(Gravity.TOP);
         section("KONU SEÇ");
         for(String name:new String[]{"Son dakika","Türkiye","Dünya","Teknoloji","Ekonomi"}){
@@ -444,8 +470,13 @@ final class AssistantPanel {
         }));
         body.addView(row,h.space(13));
         body.addView(h.action("Çeviri yap",false,()->translate(new Translation(editor.getText().toString(),true))),h.space(9));
+        body.addView(h.action("Yankı ile incele",false,()->{
+            String text=editor.getText().toString().trim();
+            if(text.isEmpty()){editor.setError("Önce metin gir.");return;}
+            app.yanki.examine(document?"Belge":"Görüntü",text,()->editExtract(text,summarize,document));
+        }),h.space(9));
     }
-    private void writing(boolean plan){
+    void writing(boolean plan){
         show(EDITOR,plan?"Plan hazırla":"Metin özetle");body.setGravity(Gravity.TOP);
         section(plan?"HEDEFİN":"KAYNAK METİN");
         writingIndex=plan?1:0;
@@ -481,6 +512,7 @@ final class AssistantPanel {
         h.split(row,h.action(plan?"Bugün":"İki cümle",true,()->start.accept(false)),
             h.action(plan?"Bir hafta":"Üç madde",false,()->start.accept(true)));
         body.addView(row,h.space(12));
+        if(!plan)body.addView(h.action("Cihazda öne çıkanlar",false,()->app.yanki.examine("Metin",editor.getText().toString(),()->writing(false))),h.space(8));
         note(local()?"Yanıt telefonda hazırlanır.":"Önce gönderilecek metni görürsün. Hizmet  ·  "+chatLabel());
     }
     void translate(Translation draft){
@@ -532,14 +564,14 @@ final class AssistantPanel {
         tile(15,SOFT,"Lisanslar ve kaynaklar","Sohbet, çeviri, QR ve web kaynakları",()->{
             show(DETAIL,"Lisanslar ve kaynaklar");body.setGravity(Gravity.TOP);
             try{
-                for(String name:new String[]{"NOTICE.txt","translation/SOURCES.txt","llama-LICENSE.txt","Qwen-LICENSE.txt","translation/MPL-2.0.txt"})
+                for(String name:new String[]{"NOTICE.txt","translation/SOURCES.txt","notice/nlohmann-MIT.txt","llama-LICENSE.txt","Qwen-LICENSE.txt","translation/MPL-2.0.txt"})
                     note(People.read(app.getAssets().open(name))).setTextIsSelectable(true);
             }catch(Exception error){note("Lisans metni okunamadı.");}
         });
         section("İSTEĞE BAĞLI");
         tile(12,CYAN,"Kendi hesabını bağla","OpenAI, Gemini, Claude, OpenRouter veya özel hizmet",this::providers);
     }
-    private EditText field(String label,String value,boolean secret){
+    EditText field(String label,String value,boolean secret){
         EditText entry=new EditText(app);
         entry.setSingleLine();entry.setSaveEnabled(false);entry.setTextSize(15);
         entry.setMinHeight(dp(50));entry.setPadding(dp(12),dp(10),dp(12),dp(10));

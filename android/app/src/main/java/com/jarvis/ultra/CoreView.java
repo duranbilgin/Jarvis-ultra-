@@ -6,15 +6,18 @@ import android.graphics.*;
 import android.os.*;
 import android.view.View;
 
-/** Project a rotating spherical lattice into a multilayer instrument dial. */
+/** Animated polar contours. Sampled harmonics let each frame reuse all vertex buffers. */
 public final class CoreView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path wave=new Path();
     private final float d;
     private final PowerManager power;
     private float[] land=new float[0];
     private boolean globe;
-    private final float[] sphere=new float[540*3];
+    private final float[] bloom=new float[180],bend=new float[180],twist=new float[180];
+    private final Path[] ribbons=new Path[32];
+    private int ribbonColor;
+    private Shader ribbon;
+    private static final float[] BARS={.033f,.094f,.157f,.082f,.13f,.059f,.03f};
     private final float[] sine=new float[180],cosine=new float[180];
     private String state="HAZIR",clock="",battery="";
     private int accent=0xff57e7ff;
@@ -34,10 +37,7 @@ public final class CoreView extends View {
             double a=Math.PI*i/90;
             sine[i]=(float)Math.sin(a);cosine[i]=(float)Math.cos(a);
         }
-        for(int i=0;i<sphere.length/3;i++){
-            double a=i*2.39996323, y=1-(2*i+1.)/(sphere.length/3), k=Math.sqrt(1-y*y);
-            sphere[i*3]=(float)(k*Math.cos(a));sphere[i*3+1]=(float)y;sphere[i*3+2]=(float)(k*Math.sin(a));
-        }
+        for(int i=0;i<ribbons.length;i++)ribbons[i]=new Path();
         try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(context.getAssets().open("earth.json")))){
             org.json.JSONArray data=new org.json.JSONArray(in.readLine());
             land=new float[data.length()*3];
@@ -78,21 +78,21 @@ public final class CoreView extends View {
         switch(value){
             case "DİNLİYOR":accent=0xff54ffbe;break;
             case "KONUŞUYOR":accent=0xffb9a5ff;break;
-            case "HAZIR":accent=getContext().getSharedPreferences("appearance",0).getInt("accent",0xff64eaff);break;
+            case "HAZIR":accent=getContext().getSharedPreferences("appearance",0).getInt("accent",0xff68f3d7);break;
             case "DURDU":accent=0xffff8986;break;
             default:accent=0xffffc46b;
         }
-        setContentDescription("JARVIS • "+state);
+        setContentDescription("YANKI • "+state);
         invalidate();
     }
 
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
         r=Math.max(1,Math.min(w*.32f,(h-(compact?0:24*d))*.46f));
-        halo=new RadialGradient(0,0,r*1.36f,new int[]{0x995adfff,0x382b90ff,0x170ea1ee,0x000050ff},
-                new float[]{0,.35f,.68f,1},Shader.TileMode.CLAMP);
-        orb=new RadialGradient(-.05f*r,-.08f*r,.45f*r,
-                new int[]{0xffffffff,0xffa0ffff,0xf314cce7,0x92104cac,0xc006224d},
-                new float[]{0,.075f,.25f,.64f,1},Shader.TileMode.CLAMP);
+        halo=new RadialGradient(0,0,r*1.45f,new int[]{0x00001624,0x2735cbad,0x36187c9f,0x113b4e8b,0x00133752},
+                new float[]{0,.33f,.51f,.76f,1},Shader.TileMode.CLAMP);
+        orb=new RadialGradient(-r*.05f,-r*.09f,.47f*r,
+                new int[]{0x6441cec0,0x44206e84,0x220a2249,0x0007213a},
+                new float[]{0,.31f,.68f,1},Shader.TileMode.CLAMP);
         bubble();
     }
     private void bubble(){
@@ -132,82 +132,113 @@ public final class CoreView extends View {
         c.save();c.translate(cx,cy);
         p.setStyle(Paint.Style.FILL);p.setShader(halo);p.setAlpha(210+(int)(30*pulse));
         c.drawCircle(0,0,r*1.35f,p);p.setShader(null);
-        if(!compact&&cx-r>61*d&&r>54*d){
+        if(!compact&&cx-r>55*d&&r>49*d){
+            p.setTypeface(Typeface.MONOSPACE);
             for(int side=-1;side<=1;side+=2){
                 float mid=side*(cx+r)/2;
-                p.setTypeface(Typeface.MONOSPACE);
-                label(c,side<0?"PİL":"SAAT",mid,-5*d,9,0xff6dabc8);
-                label(c,side<0?battery:clock,mid,11*d,13,0xffdcfaff);
-                p.setStrokeWidth(d);
-                for(int i=0;i<12;i++){
-                    float x=mid+(i-5.5f)*3.2f*d;
-                    p.setColor(i%3==0?0xff4ddfff:0xff1c566f);
-                    c.drawLine(x,19*d,x,(i%3==0?24:22)*d,p);
+                label(c,side<0?"PİL":"SAAT",mid,-7*d,9,0xff8faec2);
+                label(c,side<0?battery:clock,mid,10*d,14,0xffdfedff);
+                p.setStrokeWidth(1.3f*d);
+                for(int i=0;i<9;i++){
+                    float x=mid+(i-4)*4*d;
+                    p.setColor(i%4==0?accent:0xff2d5567);
+                    c.drawLine(x,17*d,x,(i%4==0?21:19)*d,p);
                 }
             }
         }
-        ring(c,.93f,.8f,0xff246889);ring(c,.79f,1,0xff20536f);
-        ring(c,.66f,.7f,0xff358aa7);ring(c,.47f,.7f,0xff2bcddd);
+        if(ribbon==null||ribbonColor!=accent){
+            ribbonColor=accent;
+            ribbon=new SweepGradient(0,0,new int[]{0xffb19aff,0xff7786ff,0xff3bdfff,
+                    0xffbefff7,accent,0xff6dc1ff,0xffb19aff},null);
+        }
+        // One quiet instrument scale, independent of the continuously moving contours.
+        ring(c,.983f,.55f,0x512f7893);
+        p.setStrokeWidth(.9f*d);
+        for(int i=0;i<180;i+=2){
+            float edge=i%10==0?1.04f:1.008f;
+            p.setColor(i%10==0?0x997acfc6:0x585ca7bf);
+            c.drawLine(.996f*r*cosine[i],.996f*r*sine[i],r*edge*cosine[i],r*edge*sine[i],p);
+        }
+        p.setStrokeCap(Paint.Cap.ROUND);
+        arcs(c,.982f,-10*t-15,2,24,1.2f,accent);
+        arcs(c,.942f,14*t+42,2,15,.85f,0xffbfabff);
+        if(moving&&now-change<950){
+            float f=(now-change)/950f;
+            ring(c,.25f+f*.72f,1.4f,((int)(140*(1-f))<<24)|(accent&0xffffff));
+        }
+        float a=(float)Math.sin(.78*t),b=(float)Math.cos(.78*t);
+        float e=(float)Math.sin(.49*t),f=(float)Math.cos(.49*t);
+        float g=(float)Math.sin(-.62*t),h=(float)Math.cos(-.62*t);
         for(int i=0;i<180;i++){
-            float len=i%15==0?1.045f:i%5==0?1.01f:.983f;
-            p.setColor(i%15==0?accent:i%5==0?0xff46aeca:0xff215372);
-            p.setStrokeWidth(d*(i%15==0?1.5f:.65f));
-            c.drawLine(.955f*r*cosine[i],.955f*r*sine[i],r*len*cosine[i],r*len*sine[i],p);
+            int j=3*i%180,k=2*i%180,m=5*i%180;
+            bloom[i]=.674f+.077f*(b*sine[j]+a*cosine[j])+.027f*(f*cosine[m]-e*sine[m]);
+            bend[i]=.115f*(h*sine[k]+g*cosine[k])+.046f*cosine[i];
+            twist[i]=.061f*(g*sine[m]-h*cosine[m]);
         }
-        arcs(c,.876f,10*t,3,85,4,0x5027a4cd);
-        arcs(c,.876f,10*t,3,25,3,accent);
-        arcs(c,.823f,-16*t,4,57,1,0xff7bddff);
-        arcs(c,.72f,22*t,18,13,2,0xff2084ae);
-        arcs(c,.71f,22*t,3,23,2,0xffa0ffff);
-        arcs(c,.50f,-38*t,6,39,1.5f,accent);
-        if(moving&&now-change<1100){
-            float f=(now-change)/1100f;
-            ring(c,.35f+f*.7f,1.2f,((int)(175*(1-f))<<24)|(accent&0xffffff));
-        }
-        for(int band=0;band<3;band++){
-            wave.rewind();
+        p.setShader(ribbon);
+        p.setStyle(Paint.Style.STROKE);
+        int n=eco||compact?18:ribbons.length;
+        float motion=activity*.046f+pulse*.014f;
+        for(int layer=0;layer<n;layer++){
+            Path trace=ribbons[layer];
+            float u=2f*layer/(n-1)-1;
+            float lip=(1-u*u),width=.083f*u+motion;
+            trace.rewind();
             for(int i=0;i<180;i++){
-                float q=r*(.588f+.012f*band+(.02f+activity*.078f)*(float)Math.sin(i*Math.PI/15+t*3+band*1.9f));
-                if(i==0)wave.moveTo(q,0);else wave.lineTo(q*cosine[i],q*sine[i]);
+                float q=r*(bloom[i]+width+bend[i]*u+twist[i]*lip);
+                float x=q*cosine[i],y=q*sine[i];
+                if(i==0)trace.moveTo(x,y);else trace.lineTo(x,y);
             }
-            wave.close();
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.85f*d);
-            p.setColor((band==0?0xd0000000:0x57000000)|(accent&0xffffff));c.drawPath(wave,p);
+            trace.close();
+            if(layer==0||layer==n-1||layer==n/2){
+                p.setStrokeWidth(5*d);p.setAlpha(25);c.drawPath(trace,p);
+                p.setStrokeWidth(1.18f*d);p.setAlpha(232);
+            }else {
+                p.setStrokeWidth(.66f*d);
+                p.setAlpha((int)(65+55*u*u)+(n==18?28:0));
+            }
+            c.drawPath(trace,p);
         }
-        float f=.393f+.012f*pulse+.037f*activity;
-        p.setStyle(Paint.Style.FILL);p.setShader(orb);p.setAlpha(255);
-        c.drawCircle(0,0,r*f,p);p.setShader(null);
-        float[] nodes=globe?land:sphere;
-        double angle=t*.84;
-        if(globe){
-            angle=moving?(System.currentTimeMillis()%120000)*Math.PI/60000:0;
-            f=.53f;
-            p.setColor(0xff061f37);c.drawCircle(0,0,r*f,p);
-            p.setColor(0xff153e59);p.setStrokeWidth(.6f*d);
-            for(int i=-3;i<=3;i++){
-                float edge=r*f*(float)Math.sqrt(1-i*i/16f);
-                c.drawLine(-edge,r*f*i/4,edge,r*f*i/4,p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        if(globe)world(c,moving);
+        else{
+            p.setShader(orb);p.setAlpha(255);c.drawCircle(0,0,.53f*r,p);p.setShader(null);
+            for(int i=0;i<BARS.length;i++){
+                float x=(i-3)*.057f*r;
+                float extra=(float)Math.sin(t*(working?6:2)+i*1.3);
+                float y=r*BARS[i]*(1+.12f*extra+.76f*activity*(.7f+extra*.4f));
+                p.setColor((0x38000000|(accent&0xffffff)));p.setStrokeWidth(r*.067f);c.drawLine(x,-y,x,y,p);
+                p.setColor(i==2||i==3?0xffe9fffc:i>4?0xffc2b9ff:accent);
+                p.setStrokeWidth(Math.max(d,r*.032f));c.drawLine(x,-y,x,y,p);
             }
         }
-        float cos=(float)Math.cos(angle),sin=(float)Math.sin(angle);
-        for(int i=0;i<nodes.length;i+=eco?6:3){
-            float x=nodes[i]*cos-nodes[i+2]*sin,y=nodes[i+1],z=nodes[i]*sin+nodes[i+2]*cos;
-            if(globe&&z<0)continue;
-            p.setColor(globe?accent:((int)(140+110*z)<<24)|(z>0?0xc4ffff:0x408ac9));
-            c.drawCircle(r*f*(x*.94f-y*.342f),r*f*(x*.342f+y*.94f),d*(.65f+.4f*z),p);
-        }
-        ring(c,f,1,accent);
-        for(int i=0;i<3;i++){
-            c.save();c.rotate(t*(i%2==0?16:-18)+i*60);
-            p.setStrokeWidth(.8f*d);p.setColor(0xb5bdffff);
-            c.drawOval(-r*.51f,-r*.18f,r*.51f,r*.18f,p);
-            p.setStyle(Paint.Style.FILL);c.drawCircle(.51f*r,0,1.7f*d,p);
-            p.setStyle(Paint.Style.STROKE);c.restore();
-        }
+        p.setStrokeCap(Paint.Cap.BUTT);
         c.restore();
         p.setTypeface(Typeface.DEFAULT_BOLD);
         if(!compact)label(c,state,cx,getHeight()-6*d,12,accent);
-        if(isShown()&&getWindowVisibility()==VISIBLE)
-            postInvalidateDelayed(!moving?5000:eco?92:working?16:32);
+        if(isShown()&&getWindowVisibility()==VISIBLE){
+            if(!moving||state.equals("DURDU"))postInvalidateDelayed(5000);
+            else if(eco)postInvalidateDelayed(88);
+            else if(working)postInvalidateOnAnimation();
+            else postInvalidateDelayed(28);
+        }
+    }
+    private void world(Canvas c,boolean moving){
+        double angle=moving?(System.currentTimeMillis()%120000)*Math.PI/60000:0;
+        float f=r*.43f,cos=(float)Math.cos(angle),sin=(float)Math.sin(angle);
+        p.setColor(0xff072437);c.drawCircle(0,0,f,p);
+        p.setColor(0xff124356);p.setStrokeWidth(.6f*d);
+        for(int i=-3;i<=3;i++){
+            float edge=f*(float)Math.sqrt(1-i*i/16f);
+            c.drawLine(-edge,f*i/4,edge,f*i/4,p);
+        }
+        for(int i=0;i<land.length;i+=eco?6:3){
+            float x=land[i]*cos-land[i+2]*sin,y=land[i+1],z=land[i]*sin+land[i+2]*cos;
+            if(z<0)continue;
+            p.setColor(accent);
+            c.drawCircle(f*(x*.94f-y*.342f),f*(x*.342f+y*.94f),d*(.65f+.4f*z),p);
+        }
+        ring(c,.43f,.85f,accent);
     }
 }

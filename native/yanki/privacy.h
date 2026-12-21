@@ -38,6 +38,17 @@ inline Json shield(const string& raw) {
         }
         string lower=fold(token);
         auto first=lower.substr(0,lower.find(' '));
+        if(first=="api" && end<raw.size()){
+            auto keyStart=raw.find_first_not_of(" \t",end);
+            if(keyStart!=string::npos) {
+                auto keyName=fold(raw.substr(keyStart,22));
+                if(starts(keyName,"key ") || starts(keyName,"anahtar") || keyName=="key"){
+                    size_t next=raw.find_first_of("\r\n",i);
+                    mask("gizli bilgi");
+                    i=next==string::npos?raw.size():next;continue;
+                }
+            }
+        }
         // Values following a secret label are masked through the end of the line.
         if(isOne(first,{"sifrem","sifresi","parolam","parolasi","password","passwd","token","bearer","pinim","otp",
                         "apikey","anahtarim","cvv","cvc","secret","sifre","parola","pin","api_key"}) ||
@@ -70,6 +81,8 @@ inline Json shield(const string& raw) {
         if(next!=string::npos && next>0) {
             if(token[next]==':' || token[next]=='=') ++next;
             result.append(token,0,next);i+=next;
+        }else if(next==0 && (c==':' || c=='=' || c=='+')){
+            result+=c;++i;
         }else{
             result.append(token);i=end;
         }

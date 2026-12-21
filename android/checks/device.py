@@ -2,7 +2,7 @@
 from pathlib import Path
 import os
 release=os.getenv('JARVIS_RELEASE_APK')
-package='com.jarvis.ultra.release' if release else 'com.jarvis.ultra'
+package='com.duranbilgin.yanki' if release else 'com.duranbilgin.yanki.debug'
 
 import re
 from io import BytesIO
@@ -107,20 +107,63 @@ def start_with_draft(text):
     click('Gönder')
 
 
-def upgrade(apk):
-    previous=Path('previous/Jarvis-Ultra-0.6.2.apk')
+def coexistence():
+    previous=Path('previous/Jarvis-Ultra-0.7.0.apk')
     if not release or not previous.is_file():
         return
     assert 'Success' in adb('install',str(previous))
-    start_with_draft('hatırla JARVIS-0561')
-    wait(lambda ns:'Not kaydedildi' in texts(ns))
+    for installed in ('com.jarvis.ultra.release',package):
+        assert 'package:' in adb('shell','pm','path',installed)
+    print('JARVIS 0.7.0 and Yankı 1.0.0 installed side by side OK',flush=True)
+
+
+def enter_field(index,value):
+    nodes=wait(lambda ns:len([n for n in ns if n['class']=='android.widget.EditText'])>index)
+    tap([n for n in nodes if n['class']=='android.widget.EditText'][index])
+    time.sleep(.8)
+    adb('shell','input','text',value.replace(' ','%s'))
+    wait(lambda ns:value in texts(ns))
+    adb('shell','input','keyevent','KEYCODE_BACK')
+
+
+def yanki_flow():
+    click('Örnekler')
+    wait(lambda ns:'İndirim ve vergi' in texts(ns))
+    capture('yanki-examples')
+    click('İndirim ve vergi')
+    wait(lambda ns:'2400 TL' in texts(ns))
+    click('Gönder')
+    ns=wait(lambda ns:'704 TL' in texts(ns) and 'Adım adım' in texts(ns))
+    assert '2112 TL' in texts(ns) and '1920 TL' in texts(ns)
+    capture('yanki-plan')
+    click('Geri')
+    wait(lambda ns:'Adımları göster' in texts(ns))
+    click('Geri')
+    wait(lambda ns:'Bilgisayarım' in texts(ns))
+    print('Yankı model and native three-step calculation OK',flush=True)
+    click('Kaynaklarım')
+    click('Metin ekle')
+    enter_field(0,'Bakim')
+    enter_field(1,'Filtre 7 Ekim 2031 tarihinde degisecek.')
+    click('Kaydet')
+    wait(lambda ns:'Bakim' in texts(ns) and 'Kaynaklarda ara' in texts(ns))
+    # Exercise the persisted Keystore path in a fresh process.
     adb('shell','am','force-stop',package)
-    assert 'Success' in adb('install','-r',str(apk))
-    start_with_draft('notlarımı oku')
-    wait(lambda ns:'JARVIS-0561' in texts(ns))
-    print('Upgrade 0.6.2 retained encrypted note OK',flush=True)
-    # Return to a clean, throwaway emulator for the cold-install checks below.
-    assert 'Success' in adb('uninstall',package)
+    adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')
+    click('Kaynaklarım')
+    wait(lambda ns:'Bakim' in texts(ns))
+    enter_field(0,'Filtre ne zaman')
+    click('Kaynaklarda ara')
+    ns=wait(lambda ns:'7 Ekim 2031' in texts(ns) and '1. satır' in texts(ns))
+    assert 'Bakim' in texts(ns)
+    click('Yeni soru')
+    click('Bakim')
+    click('Kaynağı sil')
+    click('Kaynağı kalıcı olarak sil')
+    wait(lambda ns:'0 KAYNAK' in texts(ns))
+    click('Geri')
+    wait(lambda ns:'Sistem analizi' in texts(ns))
+    print('Yankı local encrypted source, restart, cited retrieval and confirmed deletion OK',flush=True)
 
 
 def translation():
@@ -395,8 +438,8 @@ apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug
 try:
     adb('shell','svc','power','stayon','true')
     adb('shell','settings','put','system','screen_off_timeout','1800000')
-    upgrade(apk)
     assert 'Success' in adb('install','-r',str(apk))
+    coexistence()
     adb('shell','svc','wifi','disable')
     adb('shell','svc','data','disable')
     print('Wi-Fi and mobile data disabled on emulator',flush=True)
@@ -412,6 +455,8 @@ try:
     if not tools_only:
         check_core()
     capture('dashboard')
+    if not tools_only:
+        yanki_flow()
     phone_tools()
     workspace()
     for kind in ('txt','docx','pdf'):

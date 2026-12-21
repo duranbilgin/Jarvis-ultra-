@@ -60,7 +60,7 @@ public final class VisionActivity extends ComponentActivity {
                 in.getSystemWindowInsetRight()+gap,in.getSystemWindowInsetBottom()+gap);
             return in;
         });
-        TextView title=h.text("JARVIS   /   KAMERA",13,Hud.CYAN,true);
+        TextView title=h.text("YANKI   /   KAMERA",13,Hud.CYAN,true);
         title.setLetterSpacing(.12f);title.setPadding(h.dp(4),0,0,h.dp(10));root.addView(title);
         PreviewView preview=new PreviewView(this);
         root.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
@@ -90,7 +90,7 @@ public final class VisionActivity extends ComponentActivity {
         });
         scanMode=getIntent().getIntExtra("scan",0);
         if(scanMode!=0){
-            title.setText("JARVIS   /   QR");
+            title.setText("YANKI   /   QR");
             result.setText(scanMode==QrReader.PAIR?"Bilgisayarda Telefonum → QR göster’i seç. Kodu kameraya ortala.":
                 "Demirbaş etiketindeki QR kodunu kameraya ortala.");
             result.setTextIsSelectable(false);

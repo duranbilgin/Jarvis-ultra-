@@ -1,4 +1,4 @@
-name: Jarvis build
+name: Yankı build
 on:
   push:
   workflow_dispatch:
@@ -12,11 +12,11 @@ on:
         type: boolean
         default: false
       phone_only:
-        description: Build only the Android update
+        description: Build only the Android app
         type: boolean
         default: false
       check_upgrade:
-        description: Verify upgrade from 0.6.2 while its signed APK artifact is available
+        description: Verify independent installation alongside JARVIS 0.7.0 on CI
         type: boolean
         default: false
       source_run:
@@ -156,38 +156,41 @@ jobs:
       - run: python native/prepare_translations.py
       - run: python native/prepare_vision.py
       - run: cmake -S native -B build/native -A x64
-      - run: cmake --build build/native --config Release --target jarvis --parallel 3
+      - run: cmake --build build/native --config Release --target jarvis yanki --parallel 3
+      - run: python -X utf8 yanki/checks/test_engine.py
+      - run: python -X utf8 yanki/checks/measure.py
       - run: pip install "pyinstaller>=6.15"
-      - run: pyinstaller --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name JarvisUltra windows/main.py
+      - run: pyinstaller --collect-data tzdata --add-data "android/app/src/main/assets/catalog.json:." --add-data "android/app/src/main/assets/earth.json:." --add-data "android/app/src/main/assets/people.json:." --add-binary "build/native/Release/jarvis.dll:." --add-binary "build/native/Release/yanki.dll:." --add-data "android/app/src/main/assets/yanki.nlp:." --add-data "android/app/src/main/assets/notice/nlohmann-MIT.txt:." --collect-data docx --collect-data pptx --additional-hooks-dir windows/hooks --collect-all py_mini_racer --copy-metadata mini-racer --add-data "android/app/src/main/assets/translation:translation" --add-data "native/vision:vision" --onefile --windowed --name Yanki windows/main.py
       - name: Include license notices and check online package size
         shell: pwsh
         run: |
-          if ((Test-Path dist/qwen.gguf) -or (Get-Item dist/JarvisUltra.exe).Length -gt 180MB) { throw "Unexpected weights or oversized EXE" }
+          if ((Test-Path dist/qwen.gguf) -or (Get-Item dist/Yanki.exe).Length -gt 180MB) { throw "Unexpected weights or oversized EXE" }
           Copy-Item android/app/src/main/assets/*-LICENSE.txt dist/
+          Copy-Item android/app/src/main/assets/notice/nlohmann-MIT.txt dist/nlohmann-LICENSE.txt
       - name: Test packaged EXE with online chat protocol, offline translation, OCR, DPAPI and documents
         shell: pwsh
         timeout-minutes: 6
         run: |
-          $process = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--self-test" -Wait -PassThru
+          $process = Start-Process -FilePath "dist/Yanki.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($process.ExitCode -ne 0) { Get-Content "$env:TEMP/jarvis-selftest.log" -ErrorAction SilentlyContinue; throw "EXE self-test failed" }
-          $ui = Start-Process -FilePath "dist/JarvisUltra.exe" -ArgumentList "--ui-test" -Wait -PassThru
+          $ui = Start-Process -FilePath "dist/Yanki.exe" -ArgumentList "--ui-test" -Wait -PassThru
           if ($ui.ExitCode -ne 0) { throw "Windows UI layout test failed" }
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: Jarvis-Windows
+          name: Yanki-Windows
           compression-level: 0
           path: |
-            dist/JarvisUltra.exe
+            dist/Yanki.exe
             dist/*-LICENSE.txt
       - run: dotnet tool install --global wix --version 5.0.2
-      - run: wix build -arch x64 windows/installer.wxs -o dist/JarvisUltra.msi
+      - run: wix build -arch x64 windows/installer.wxs -o dist/Yanki.msi
       - name: Install, test and remove MSI on ephemeral Windows runner
         shell: pwsh
         timeout-minutes: 7
         run: |
-          $msi = (Resolve-Path "dist/JarvisUltra.msi").Path
-          $exe = Join-Path $env:LOCALAPPDATA "JarvisUltraOnline/JarvisUltra.exe"
+          $msi = (Resolve-Path "dist/Yanki.msi").Path
+          $exe = Join-Path $env:LOCALAPPDATA "Yanki/Yanki.exe"
           if (Test-Path $exe) { throw "Runner already contains an installation" }
           $install = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v install.log" -Wait -PassThru
           if ($install.ExitCode -ne 0) {
@@ -204,9 +207,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: Jarvis-Installer
+          name: Yanki-Installer
           compression-level: 0
-          path: dist/JarvisUltra.msi
+          path: dist/Yanki.msi
 
   windows-downloads:
     needs: windows
@@ -218,10 +221,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Jarvis-Installer
+          name: Yanki-Installer
       - uses: actions/download-artifact@v4
         with:
-          name: Jarvis-Windows
+          name: Yanki-Windows
           path: portable
       - name: Prepare private Windows downloads for the repository owner
         env:
@@ -229,15 +232,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test -s portable/JarvisUltra.exe
+          test -s portable/Yanki.exe
           test ! -e portable/qwen.gguf
-          test "$(stat -c %s portable/JarvisUltra.exe)" -lt 188743680
-          mv JarvisUltra.msi Jarvis-Ultra-0.7.0.msi
-          (cd portable && zip -0 -qr ../Jarvis-Ultra-0.7.0-Portable.zip .)
-          sha256sum Jarvis-Ultra-0.7.0.msi Jarvis-Ultra-0.7.0-Portable.zip | tee SHA256SUMS.txt
-          gh release create v0.7.0-windows --draft --target "$GITHUB_SHA" --title 'JARVIS Ultra • Windows 0.7.0' \
-            --notes 'Windows 10/11 x64 • Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
-            Jarvis-Ultra-0.7.0.msi Jarvis-Ultra-0.7.0-Portable.zip SHA256SUMS.txt
+          test "$(stat -c %s portable/Yanki.exe)" -lt 188743680
+          mv Yanki.msi Yanki-1.0.0.msi
+          (cd portable && zip -0 -qr ../Yanki-1.0.0-Portable.zip .)
+          sha256sum Yanki-1.0.0.msi Yanki-1.0.0-Portable.zip | tee SHA256SUMS.txt
+          gh release create v1.0.0-yanki-windows --draft --target "$GITHUB_SHA" --title 'Yankı • Windows 1.0.0' \
+            --notes 'Windows 10/11 x64 • JARVIS sürümünden bağımsız kurulur. Kaynaklarım, Türkçe komut modeli ve bağlamlı hesaplar. Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
+            Yanki-1.0.0.msi Yanki-1.0.0-Portable.zip SHA256SUMS.txt
 
   signed-android:
     if: github.event_name == 'workflow_dispatch' && inputs.source_run != ''
@@ -261,25 +264,25 @@ jobs:
         if: inputs.check_upgrade
         with:
           name: Jarvis-Android-Release
-          run-id: '49664775927'
+          run-id: '50611346657'
           github-token: ${{ github.token }}
           path: previous
       - name: Verify previous signed release
         if: inputs.check_upgrade
-        run: echo "775ef9f4b33e9bba586b9e84226a89504b9ee0017b891078655b9cf1d76667fd  previous/Jarvis-Ultra-0.6.2.apk" | sha256sum -c -
+        run: echo "7bd4fc90d434db583be088a5d68c513bf8e4c25199a53e43a8c70d159f5e63c4  previous/Jarvis-Ultra-0.7.0.apk" | sha256sum -c -
       - name: Verify release certificate, package and build flags
         env:
           SIGNATURE: ${{ inputs.signature }}
         run: |
-          python tools/release_apk.py assemble app-release-unsigned.apk Jarvis-Ultra-0.7.0.apk "$SIGNATURE"
+          python tools/release_apk.py assemble app-release-unsigned.apk Yanki-1.0.0.apk "$SIGNATURE"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose --print-certs Jarvis-Ultra-0.7.0.apk | tee verify.txt
+          "$tools/apksigner" verify --verbose --print-certs Yanki-1.0.0.apk | tee verify.txt
           grep -Fi "certificate SHA-256 digest: bccf354dc597e385bcc57163ecf17cec1d3e928390ee0258017d783b9b9a2576" verify.txt
-          "$tools/zipalign" -c 4 Jarvis-Ultra-0.7.0.apk
-          "$tools/aapt" dump badging Jarvis-Ultra-0.7.0.apk > package.txt
-          grep "package: name='com.jarvis.ultra.release'.*versionCode='10'.*versionName='0.7.0'" package.txt
+          "$tools/zipalign" -c 4 Yanki-1.0.0.apk
+          "$tools/aapt" dump badging Yanki-1.0.0.apk > package.txt
+          grep "package: name='com.duranbilgin.yanki'.*versionCode='1'.*versionName='1.0.0'" package.txt
           if grep -q application-debuggable package.txt; then exit 1; fi
-          sha256sum Jarvis-Ultra-0.7.0.apk
+          sha256sum Yanki-1.0.0.apk
       - name: Permit CI emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -295,12 +298,12 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           disable-animations: false
-          script: JARVIS_RELEASE_APK=Jarvis-Ultra-0.7.0.apk python android/checks/device.py
+          script: JARVIS_RELEASE_APK=Yanki-1.0.0.apk python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Android-Release
+          name: Yanki-Android-Release
           compression-level: 0
-          path: Jarvis-Ultra-0.7.0.apk
+          path: Yanki-1.0.0.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -317,7 +320,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Jarvis-Android-Release
+          name: Yanki-Android-Release
       - uses: actions/download-artifact@v4
         with:
           name: Android-UI
@@ -325,7 +328,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: ${{ !inputs.phone_only }}
         with:
-          name: Jarvis-Installer
+          name: Yanki-Installer
           run-id: ${{ inputs.source_run }}
           github-token: ${{ github.token }}
       - name: Prepare owner downloads without public release
@@ -340,12 +343,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.conclusion')" = success
           revision=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)
           test "$revision" = "$GITHUB_SHA"
-          packages=(Jarvis-Ultra-0.7.0.apk)
+          packages=(Yanki-1.0.0.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
-            mv JarvisUltra.msi Jarvis-Ultra-0.7.0.msi
-            packages+=(Jarvis-Ultra-0.7.0.msi)
+            mv Yanki.msi Yanki-1.0.0.msi
+            packages+=(Yanki-1.0.0.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create v0.7.0-android --draft --target "$revision" --title 'JARVIS Ultra • Android 0.7.0' \
-            --notes 'Android 8+ • 0.6.2 yayın paketi üzerine kurulabilir. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
-            "${packages[@]}" SHA256SUMS.txt screens/assistant-*.png
+          gh release create v1.0.0-yanki-android --draft --target "$revision" --title 'Yankı • Android 1.0.0' \
+            --notes 'Android 8+ • JARVIS sürümünden bağımsız kurulur. Kaynaklarım, Türkçe komut modeli, bağlamlı hesaplar ve ikinci görüş. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
+            "${packages[@]}" SHA256SUMS.txt screens/dashboard.png screens/yanki-*.png

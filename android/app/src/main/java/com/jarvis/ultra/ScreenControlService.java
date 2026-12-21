@@ -29,7 +29,7 @@ public final class ScreenControlService extends AccessibilityService {
     }
 
     public static String start(String app,int seconds){
-        if(active==null)return "Önce JARVIS erişilebilirlik hizmetini etkinleştirin.";
+        if(active==null)return "Önce YANKI erişilebilirlik hizmetini etkinleştirin.";
         if(seconds<5||seconds>120)return "5–120 saniye seçin.";
         return active.begin(app,seconds);
     }

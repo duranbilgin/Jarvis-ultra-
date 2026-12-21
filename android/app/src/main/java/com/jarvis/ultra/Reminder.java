@@ -23,7 +23,7 @@ public final class Reminder extends BroadcastReceiver {
         NotificationManager manager=context.getSystemService(NotificationManager.class);
         if(!manager.areNotificationsEnabled())return;
         PendingIntent open=PendingIntent.getActivity(context,90,new Intent(context,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
-        Notification note=new Notification.Builder(context,CHANNEL).setContentTitle("JARVIS • Hatırlatma")
+        Notification note=new Notification.Builder(context,CHANNEL).setContentTitle("YANKI • Hatırlatma")
             .setSmallIcon(android.R.drawable.ic_popup_reminder).setContentText(intent.getStringExtra("text"))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).build();
         manager.notify("reminder",intent.getIntExtra("id",0),note);

@@ -61,6 +61,21 @@ public class CommunityTest {
         assertEquals("Bu bir soru.",msgs.getJSONObject(1).getString("content"));
     }
 
+    @Test public void comparisonKeepsTheFirstAnswerOut() throws Exception {
+        assertTrue(Online.canCompare("Qwen4-long"));
+        assertFalse(Online.canCompare("unknown"));
+        for(String previous:new String[]{"Gemma-4","Qwen3.8"}){
+            JSONObject data=Online.payload(Online.community().put("avoid",previous).put("answer","PRIVATE"),"aynı soru");
+            assertFalse(data.toString().contains("PRIVATE"));
+            assertEquals("aynı soru",data.getJSONArray("messages").getJSONObject(1).getString("content"));
+            JSONArray models=data.getJSONArray("models");
+            assertEquals(2,models.length());
+            assertFalse(models.toString().toLowerCase(java.util.Locale.ROOT).contains(previous.startsWith("G")?"gemma":"qwen"));
+        }
+        assertEquals("Konu\n• Deneme",Online.readable("## Konu\n- **Deneme**"));
+        assertEquals("`**abc**`",Online.readable("`**abc**`"));
+    }
+
     @Test public void cloudPrefixDoesNotChangeWebOrDeviceCommands(){
         for(String prefix:new String[]{"ÇEVRİMİÇİ","cevrimici","çevrim içi","online sohbet","Çevrimiçi yapay zeka"})
             assertEquals("Uzayı anlat",Online.explicit(prefix+" Uzayı anlat"));

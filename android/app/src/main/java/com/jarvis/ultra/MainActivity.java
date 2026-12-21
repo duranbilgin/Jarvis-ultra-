@@ -11,19 +11,20 @@ import java.util.ArrayList;
 import org.json.JSONObject;
 public class MainActivity extends Activity {
  private TextToSpeech tts; private boolean ready;
+ YankiPanel yanki;
  private TextView typing;
  private ScrollView conversationScroll;
  private TextView log; private EditText input; private CoreView core; private WakeListener wake; private boolean pendingBackground; private int generation;
  private boolean reduced,conversation;
  private String previous="";
- private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad","personal","aliases"};
- private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not","Kişisel defter","Kişi lakapları"};
+ private static final String[] BACKUP_KEYS={"memory","profile","workshop","tickets","dialogue","pad","personal","aliases",YankiLibrary.SLOT};
+ private static final String[] BACKUP_LABELS={"Notlar","Kişisel tercihler","Atölye","Arızalar","Sohbetler","Ortak not","Kişisel defter","Kişi lakapları","Kaynaklarım"};
  private void backup(android.net.Uri uri,boolean restore){
     EditText pass=new EditText(this);
     pass.setInputType(129);
     pass.setHint("En az 12 karakter");
     new android.app.AlertDialog.Builder(this).setTitle(restore?"Yedeği aç":"Şifreli Android yedeği")
-        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler, ortak not, kişisel defter ve kişi lakapları. Parolanızı kaybederseniz yedek açılamaz.")
+        .setMessage("Notlar, tercihler, atölye, arızalar, sohbetler, ortak not, kişisel defter, kişi lakapları ve yerel kaynaklar. Parolanızı kaybederseniz yedek açılamaz.")
         .setView(pass).setNegativeButton("İptal",null)
         .setPositiveButton(restore?"Aç":"Kaydet",(d,i)->{
             char[] password=pass.getText().toString().toCharArray();
@@ -47,6 +48,7 @@ public class MainActivity extends Activity {
                                     .setMessage("Bu bölümün mevcut içeriği yedekle değiştirilsin mi?")
                                     .setNegativeButton("İptal",null).setPositiveButton("Geri yükle",(dialog,index)->{
                                         try{
+                                            if(YankiLibrary.SLOT.equals(key))YankiLibrary.decode(value);
                                             Notes.replace(this,key,value);
                                             previous="";
                                             log.append("Geri yüklendi • "+BACKUP_LABELS[k]+"\n");
@@ -77,7 +79,7 @@ public class MainActivity extends Activity {
         String[] items=Notes.store(this,"dialogue",null).split("\u001e");
         StringBuilder out=new StringBuilder();
         for(int i=Math.max(0,items.length-19);i<items.length;i++)if(!items[i].isEmpty())out.append(items[i]).append('\u001e');
-        out.append("Siz • ").append(question.replace("\u001e"," ")).append("\nJARVIS • ")
+        out.append("Siz • ").append(question.replace("\u001e"," ")).append("\nYANKI • ")
             .append(answer.substring(0,Math.min(answer.length(),2000)).replace("\u001e"," ")).append("\n\n");
         Notes.store(this,"dialogue",out.toString());
     }catch(Exception e){log.append("Geçmiş kaydedilemedi.\n");}
@@ -107,7 +109,7 @@ public class MainActivity extends Activity {
             }).start();
         }).show();
  }
- void resetContext(){previous="";}
+ void resetContext(){previous="";clearTurns();}
  private String contextual(String question,String history){
     String context="";
     try{
@@ -140,7 +142,7 @@ public class MainActivity extends Activity {
     view.animate().alpha(1).translationY(0).setStartDelay(delay).setDuration(310)
         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
  }
- private void speak(String message){
+ void speak(String message){
     if(!ready||message.isEmpty())return;
     String id=Integer.toString(++speechId);
     String title=getSharedPreferences("appearance",0).getString("title","");
@@ -221,17 +223,17 @@ public class MainActivity extends Activity {
  private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
  private android.graphics.drawable.GradientDrawable surface(int color,int border){
     android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
-    shape.setColor(color);shape.setCornerRadius(dp(11));shape.setStroke(dp(1),border);
+    shape.setColor(color);shape.setCornerRadius(dp(14));shape.setStroke(dp(1),border);
     return shape;
  }
  private Button button(String label){
     Button b=new Button(this);
     b.setText(label);b.setAllCaps(false);b.setTextSize(14);
-    b.setTextColor(0xffd5f3ff);b.setMinWidth(0);b.setMinimumWidth(0);
+    b.setTextColor(0xffdcedfb);b.setMinWidth(0);b.setMinimumWidth(0);
     b.setMinHeight(dp(46));b.setMinimumHeight(dp(46));b.setPadding(dp(6),0,dp(6),0);
     b.setMaxLines(1);b.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
     b.setBackground(new android.graphics.drawable.RippleDrawable(
-         android.content.res.ColorStateList.valueOf(0x5530c7f4),surface(0xff0c2232,0xff165773),null));
+         android.content.res.ColorStateList.valueOf(0x5530c7f4),surface(Hud.PANEL,Hud.EDGE),null));
     return b;
  }
  private void column(LinearLayout row,android.view.View view){
@@ -266,15 +268,11 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle b){
     super.onCreate(b);
     reduced=getSharedPreferences("appearance",0).getBoolean("reduced",false);
-    LinearLayout l=new LinearLayout(this){
-       final android.graphics.Paint grid=new android.graphics.Paint();
-       @Override protected void onDraw(android.graphics.Canvas c){
-           super.onDraw(c);grid.setColor(0xff0a1a29);
-           for(int x=0;x<getWidth();x+=dp(24))c.drawLine(x,0,x,getHeight(),grid);
-           for(int y=0;y<getHeight();y+=dp(24))c.drawLine(0,y,getWidth(),y,grid);
-       }
-    };
-    l.setOrientation(LinearLayout.VERTICAL);l.setBackgroundColor(0xff040d18);l.setWillNotDraw(false);
+    LinearLayout l=new LinearLayout(this);
+    l.setOrientation(LinearLayout.VERTICAL);
+    l.setBackground(new android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        new int[]{0xff071624,0xff080e1e,0xff080e1c,0xff091824}));
     l.setPadding(dp(12),dp(10),dp(12),dp(10));
     getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     l.setOnApplyWindowInsetsListener((v,in)->{
@@ -286,8 +284,9 @@ public class MainActivity extends Activity {
         return in;
     });
     LinearLayout header=new LinearLayout(this);header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    TextView title=new TextView(this);title.setText("JARVIS");title.setTextSize(23);title.setLetterSpacing(.17f);
-    title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);title.setTextColor(0xff65e5ff);
+    TextView title=new TextView(this);title.setText("YANKI");title.setTextSize(21);title.setLetterSpacing(.19f);
+    title.setCompoundDrawables(new Glyph(25,dp(25),Hud.CYAN),null,null,null);title.setCompoundDrawablePadding(dp(8));
+    title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);title.setTextColor(0xffe8f8ff);
     title.setSingleLine();header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
     connection=new TextView(this);connection.setText("ÇEVRİMİÇİ");connection.setTextColor(0xff86c2d4);
     connection.setTextSize(10);
@@ -295,15 +294,15 @@ public class MainActivity extends Activity {
     connection.setPadding(dp(10),dp(6),dp(10),dp(6));connection.setBackground(surface(0xff07242a,0xff18544e));
     header.addView(connection);
     Button more=button("Menü");more.setText("");more.setContentDescription("Menü");
-    more.setPadding(dp(13),0,0,0);more.setCompoundDrawables(new Glyph(9,dp(22),0xff9be8ff),null,null,null);
+    more.setPadding(dp(13),0,0,0);more.setCompoundDrawables(new Glyph(9,dp(22),Hud.WHITE),null,null,null);
     more.setBackground(null);header.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));l.addView(header);
     core=new CoreView(this);core.motion(reduced);l.addView(core,new LinearLayout.LayoutParams(-1,dp(178)));
     LinearLayout chat=new LinearLayout(this);chat.setOrientation(LinearLayout.VERTICAL);
-    chat.setBackground(surface(0xff0b2030,0xff175873));chat.setPadding(dp(12),dp(8),dp(12),dp(8));
+    chat.setBackground(surface(0xff0c192a,0xff253d57));chat.setPadding(dp(12),dp(8),dp(12),dp(8));
     TextView label=new TextView(this);label.setText("SOHBET  /  KOMUT");label.setTextSize(10);label.setLetterSpacing(.14f);label.setPadding(0,0,0,dp(5));
-    label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);label.setTextColor(0xff62dff7);chat.addView(label);
+    label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);label.setTextColor(Hud.CYAN);chat.addView(label);
     ScrollView scroll=new ScrollView(this);log=new TextView(this);log.setTextColor(0xffdbf1fa);log.setTextSize(15);log.setTextIsSelectable(true);
-    log.setLineSpacing(dp(4),1);log.setText("JARVIS  ·  Merhaba. Ne yapmak istersin?\n");conversationScroll=scroll;
+    log.setLineSpacing(dp(4),1);log.setText("Merhaba, ben Yankı. Neyi birlikte çözelim?\n");conversationScroll=scroll;
     LinearLayout flow=new LinearLayout(this);flow.setOrientation(LinearLayout.VERTICAL);flow.addView(log);
     typing=new TextView(this);typing.setTextColor(0xffb2f3ff);typing.setTextSize(15);
     typing.setLineSpacing(dp(4),1);typing.setVisibility(android.view.View.GONE);
@@ -315,21 +314,22 @@ public class MainActivity extends Activity {
     for(int i=0;i<3;i++){
         Button action=new Button[]{mic,send,stop}[i];
         action.setPadding(dp(8),0,dp(5),0);
-        action.setCompoundDrawables(new Glyph(6+i,dp(17),i==2?0xffff9499:i==1?0xff032235:0xff72e8ff),null,null,null);
+        action.setCompoundDrawables(new Glyph(6+i,dp(17),i==2?0xffff9499:i==1?0xff032235:Hud.CYAN),null,null,null);
         action.setCompoundDrawablePadding(dp(2));
     }
     send.setTextColor(0xff042234);send.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
     send.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x88ffffff),
-        surface(0xff59defb,0xff97f2ff),null));
+        surface(Hud.CYAN,0xff96fff1),null));
     Button wakeOn=button("Uyandırma"),wakeOff=button("Dinlemeyi durdur"),bg=button("Arka planda dinle"),stopBg=button("Arka planı durdur");
     pc=button("Bilgisayarım");
     String[] names={"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik"};
-    Button[] cards={pc,button(names[1]),button(names[2]),button(names[3]),button(names[4]),button(names[5])};
+    Button[] cards={pc,button(names[1]),button(names[2]),button(names[3]),button(names[4]),button(names[5]),
+        button("Kaynaklarım"),button("Örnekler")};
     for(int i=0;i<cards.length;i++){
         Button card=cards[i];
         card.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
         card.setPadding(dp(10),0,dp(5),0);card.setCompoundDrawablePadding(dp(8));
-        card.setCompoundDrawables(new Glyph(i,dp(19),0xff64ddff),null,null,null);
+        card.setCompoundDrawables(new Glyph(i==6?15:i==7?16:i,dp(20),i==6||i==7?Hud.VIOLET:Hud.CYAN),null,null,null);
         card.setStateListAnimator(null);
         reveal(card,70+i*45);
     }
@@ -345,12 +345,15 @@ public class MainActivity extends Activity {
         if(i==3)disconnect();else runCommand(new String[]{"uygulama izinlerini aç","bildirim erişimini aç","ekran kontrolünü etkinleştir","","notlarımı sil"}[i]);
     }));
     LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
-    for(int i=0;i<6;i+=2){
-        LinearLayout row=new LinearLayout(this);column(row,cards[i]);column(row,cards[i+1]);panel.addView(row);
+    cards[6].setOnClickListener(v->yanki.library(""));
+    cards[7].setOnClickListener(v->yanki.examples());
+    Button[] home={cards[4],cards[6],cards[0],cards[7],cards[1],cards[3]};
+    for(int i=0;i<home.length;i+=2){
+        LinearLayout row=new LinearLayout(this);column(row,home[i]);column(row,home[i+1]);panel.addView(row);
     }
     l.addView(panel);
-    more.setOnClickListener(v->choices("JARVIS",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
-        "Yamaç Jarvis dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
+    more.setOnClickListener(v->choices("YANKI",new String[]{"Bilgisayarım","Sistem analizi","Dosyalar","Otomasyon","Yapay zekâ","Güvenlik",
+        "Hey Yankı dinle","Dinlemeyi durdur","Arka planda dinle","Arka planı durdur","Pil","Bellek","Ayarlar",reduced?"Animasyonları aç":"Hareketi azalt",
         "Çekirdek rengi","Kişisel hafıza",conversation?"Sesli sohbeti kapat":"Sürekli sesli sohbet","Ses hızı","Çalışma modu","Kamerayla oku","Moonlight • harici yayın","Belgeden metin al","Sohbet geçmişi","PC’yi uyandır","Atölye ve görevler","Şifreli yedek","Yedeği geri yükle","Canlı kamera","Home Assistant","Bildirim başlıklarını PC’ye gönder","Yarınki işlerim","Hitap şekli","Hava ve yarın","Trafik ve rota","Beceri merkezi","Kişi lakapları"},i->{
         if(i==34){openSkills();return;}
         if(i==35){Aliases.manage(this);return;}
@@ -399,7 +402,7 @@ public class MainActivity extends Activity {
         if(i==25||i==26){
             Intent document=new Intent(i==25?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType(i==25?"application/octet-stream":"*/*");
-            if(i==25)document.putExtra(Intent.EXTRA_TITLE,"Jarvis-Android.jva");
+            if(i==25)document.putExtra(Intent.EXTRA_TITLE,"Yanki-Android.jva");
             startActivityForResult(document,i==25?95:96);
             return;
         }
@@ -414,8 +417,8 @@ public class MainActivity extends Activity {
         if(i==23){wakeComputer();return;}
         if(i==20){externalVideo();return;}
         if(i==21){pickDocument();return;}
-        if(i==14){choices("Çekirdek rengi",new String[]{"Buz mavisi","Kırmızı","Altın","Mor"},
-            k->core.theme(new int[]{0xff64eaff,0xffff5252,0xffffce52,0xffc285ff}[k]));return;}
+        if(i==14){choices("Çekirdek rengi",new String[]{"Nane yeşili","Buz mavisi","Kırmızı","Altın","Mor"},
+            k->core.theme(new int[]{0xff68f3d7,0xff64eaff,0xffff5252,0xffffce52,0xffc285ff}[k]));return;}
         if(i==15){assistant.memory();return;}
         if(i==16){
             conversation=!conversation;
@@ -439,7 +442,7 @@ public class MainActivity extends Activity {
         else if(i<10)new Button[]{wakeOn,wakeOff,bg,stopBg}[i-6].performClick();
         else runCommand(new String[]{"pil durumunu söyle","ram durumunu söyle","ayarları aç"}[i-10]);
     }));
-    input=new EditText(this);input.setHint("Mesaj veya komut yaz");input.setSingleLine(true);
+    input=new EditText(this);input.setSaveEnabled(false);input.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);input.setHint("Mesaj veya komut yaz");input.setSingleLine(true);
     input.setTextSize(16);input.setTextColor(Color.WHITE);input.setHintTextColor(0xff8eafc3);
     input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
     input.setOnEditorActionListener((v,action,event)->{
@@ -450,6 +453,7 @@ public class MainActivity extends Activity {
     editParams.setMargins(dp(3),dp(6),dp(3),dp(3));l.addView(input,editParams);
     LinearLayout controls=new LinearLayout(this);column(controls,mic);column(controls,send);column(controls,stop);l.addView(controls);
     assistant=new AssistantPanel(this,l,header,panel,core,chat,label,scroll,log,input,controls,reduced);
+    yanki=new YankiPanel(this,assistant,log);
     updateBadge();
     connection.setOnClickListener(v->{if(bridge==null)assistant.providers();else modelMenu();});
     l.getViewTreeObserver().addOnGlobalLayoutListener(()->assistant.layout(l.getHeight()-l.getPaddingTop()-l.getPaddingBottom()));
@@ -462,10 +466,10 @@ public class MainActivity extends Activity {
     int end=s.length();
     int from=Math.max(0,end-1600);
     String tail=s.subSequence(from,end).toString();
-    for(String prefix:new String[]{"JARVIS  ·","Siz  ·","Kaynak:","Yerel model  ·","Görsel  ·","Çevrimiçi  ·","Çeviri  ·"}){
+    for(String prefix:new String[]{"YANKI  ·","Siz  ·","Kaynak:","Yerel model  ·","Görsel  ·","Çevrimiçi  ·","Çeviri  ·"}){
         int at=from+tail.lastIndexOf(prefix);
         if(at<from||s.getSpans(at,at+prefix.length(),android.text.style.ForegroundColorSpan.class).length!=0)continue;
-        int color=prefix.startsWith("J")?0xff5ce5ff:prefix.startsWith("S")?0xffb5a5ff:0xff63e7be;
+        int color=prefix.startsWith("Y")?Hud.CYAN:prefix.startsWith("S")?0xffb5a5ff:0xff63e7be;
         s.setSpan(new android.text.style.ForegroundColorSpan(color),at,at+prefix.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
     scroll.post(()->scroll.scrollTo(0,log.getHeight()));
@@ -584,7 +588,7 @@ public class MainActivity extends Activity {
  void confirmPair(String raw){
     if(bridge!=null||isFinishing()||isDestroyed())return;
     if(!QrReader.accepts(raw,QrReader.PAIR)){
-        assistant.pairing("Okunabilir bir JARVIS eşleştirme kodu bulunamadı.");return;
+        assistant.pairing("Okunabilir bir YANKI eşleştirme kodu bulunamadı.");return;
     }
     assistant.review("PC ile eşleştir",raw.split("/",2)[0],
         "Adres Windows’ta gördüğün adresle aynıysa ve bu bilgisayara güveniyorsan eşleştir.",
@@ -597,7 +601,7 @@ public class MainActivity extends Activity {
  }
  private void externalVideo(){
     new android.app.AlertDialog.Builder(this).setTitle("Harici video ve ses")
-        .setMessage("Moonlight, PC’de Sunshine ile ayrı eşleşir. İzinleri ve oturumu bu uygulamalardan yönetin. JARVIS Durdur bu yayını kapatmaz.")
+        .setMessage("Moonlight, PC’de Sunshine ile ayrı eşleşir. İzinleri ve oturumu bu uygulamalardan yönetin. YANKI Durdur bu yayını kapatmaz.")
         .setPositiveButton("Moonlight aç",(d,i)->{
             try{
                 Intent launch=getPackageManager().getLaunchIntentForPackage("com.limelight");
@@ -670,7 +674,7 @@ public class MainActivity extends Activity {
         }
     }).start();
  }
- private void computer(){
+ void computer(){
     if(bridge==null){assistant.pairing("");return;}
     Bridge selected=bridge;
     choices("Bilgisayarım",new String[]{"Word belgesi oluştur ve al","İstek al","Bağlantıyı kes","PC ekranı ve kontrol","PC modeline sor","Ortak notu PC’den al","Ortak notu PC’ye gönder","Excel oluştur","PDF oluştur","Sunum oluştur","Arıza raporunu Excel’e aktar","PC’ye dosya gönder","Panoyu PC’ye gönder","PC’den dosya veya pano al","Atölye Excel raporu","Demirbaş QR tara","PC kaynaklarında ara","PC’den yarınki planı al"},w->{
@@ -763,7 +767,20 @@ public class MainActivity extends Activity {
     }).start();
  }
  private Online online;
- private String lastPrompt,lastSlot;
+ private String lastPrompt,lastSlot,lastAvoid="";
+ private String comparePrompt,compareModel;
+ private void clearTurns(){
+    lastPrompt=null;lastSlot=null;lastAvoid="";comparePrompt=null;compareModel=null;
+    if(yanki!=null)yanki.forget();
+ }
+ void opinion(){
+    if(comparePrompt==null||compareModel==null){
+        assistant.thread();
+        log.append("YANKI  ·  Önce AI Horde üzerinden bir soru sor. Sonra ilk cevabı paylaşmadan aynı soruya ikinci bir görüş isteyebilirsin.\n");
+        return;
+    }
+    onlineChat(Online.COMMUNITY,comparePrompt,compareModel);
+ }
 
  private void homeHub(){
     LinearLayout form=new LinearLayout(this);
@@ -850,7 +867,7 @@ public class MainActivity extends Activity {
             if(token!=generation||isFinishing()||isDestroyed())return;
             readingFile=null;core.setState("HAZIR");
             if(value==null||value.isEmpty()){
-                log.append("JARVIS  ·  "+error+"\n");
+                log.append("YANKI  ·  "+error+"\n");
                 assistant.actions("Yeniden seç",this::pickDocument,"Kamera",()->cameraMode(88));
                 return;
             }
@@ -895,35 +912,42 @@ public class MainActivity extends Activity {
  }
  private void onlineError(String slot,String prompt,String status){
     core.setState("HAZIR");
-    log.append("JARVIS  ·  "+status+"\n");
+    log.append("YANKI  ·  "+status+"\n");
     if(Embedded.available(this)&&prompt.length()<=800)
-        assistant.actions("Tekrar dene",()->onlineChat(slot,prompt),"Telefonda sor",()->startLocal(prompt,prompt,false));
-    else assistant.actions("Tekrar dene",()->onlineChat(slot,prompt),"Bağlantılar",assistant::providers);
+        assistant.actions("Tekrar dene",()->onlineChat(slot,prompt,lastAvoid),"Telefonda sor",()->startLocal(prompt,prompt,false));
+    else assistant.actions("Tekrar dene",()->onlineChat(slot,prompt,lastAvoid),"Bağlantılar",assistant::providers);
  }
- void onlineChat(String slot,String prompt){
+ void onlineChat(String slot,String prompt){onlineChat(slot,prompt,"");}
+ private void onlineChat(String slot,String prompt,String avoid){
     if(prompt==null||prompt.trim().isEmpty()){log.append("Gönderilecek soru yok.\n");return;}
     if(prompt.length()>Online.LIMIT){
         assistant.thread();log.append("En fazla 4000 karakter gönderebilirsin.\n");restoreDraft(prompt);return;
     }
     try{
+        JSONObject guard=YankiEngine.review(this,prompt);
+        String safe=guard.getString("text");
+        boolean masked=guard.getBoolean("masked");
         boolean community=Online.COMMUNITY.equals(slot);
         JSONObject settings=community?Online.community():new JSONObject(Notes.store(this,slot,null));
+        if(community&&!avoid.isEmpty())settings.put("avoid",avoid);
         String destination=settings.getString("url")+" • "+settings.getString("model");
         String detail=community?
             "Metni AI Horde ağındaki gönüllü bir sunucu işler. Kişisel bilgi veya parola gönderme.\n\nHesap gerekmez. Yoğunlukta yanıt gecikebilir.":
             "Seçtiğin hizmet ücretli olabilir.\n"+destination;
-        assistant.review(community?"AI Horde":"Çevrimiçi sohbet",prompt,detail+"\nSohbet geçmişin ve dosyaların eklenmez.","Gönder",
-            ()->sendApproved(slot,settings,prompt),()->restoreDraft("çevrimiçi "+prompt));
-    }catch(Exception e){assistant.thread();log.append("Kayıtlı bağlantı okunamadı.\n");restoreDraft(prompt);}
+        if(!avoid.isEmpty())detail="İlk yanıtı paylaşmadan başka bir model ailesine aynı soruyu soracağım. Bu bir doğruluk garantisi vermez.\n"+detail;
+        if(masked)detail="Olası özel bilgileri gizledim. Metni kontrol et.\n"+detail;
+        assistant.review(!avoid.isEmpty()?"İkinci görüş":community?"AI Horde":"Çevrimiçi sohbet",safe,detail+"\nSohbet geçmişin ve dosyaların eklenmez.","Gönder",
+            ()->sendApproved(slot,settings,safe),()->restoreDraft("çevrimiçi "+prompt));
+    }catch(Exception e){assistant.thread();log.append("Güvenli gönderim hazırlanamadı. Bağlantıyı kontrol et.\n");restoreDraft(prompt);}
  }
  private void sendApproved(String slot,JSONObject settings,String prompt){
     stopResponse();assistant.clearActions();
     Online client=new Online();
-    online=client;lastPrompt=prompt;lastSlot=slot;
+    online=client;lastPrompt=prompt;lastSlot=slot;lastAvoid=settings.optString("avoid");
     log.append("Siz  ·  "+prompt+"\n");
     core.setState("DÜŞÜNÜYOR");
     boolean group=Online.anonymous(settings);
-    String name=group?"AI Horde":"Çevrimiçi";
+    String name=!settings.optString("avoid").isEmpty()?"İkinci görüş":group?"AI Horde":"Çevrimiçi";
     typing.setText(name+"  ·  Yanıt bekleniyor…");typing.setVisibility(android.view.View.VISIBLE);
     conversationScroll.post(()->conversationScroll.fullScroll(android.view.View.FOCUS_DOWN));
     Runnable timeout=()->{
@@ -955,12 +979,16 @@ public class MainActivity extends Activity {
             typing.removeCallbacks(timeout);
             if(online!=client||isDestroyed()||isFinishing())return;
             online=null;core.setState("HAZIR");hidePreview();
-            String result=answer.toString().trim();
-            if(!result.isEmpty())log.append("Çevrimiçi  ·  "+result+"\n");
+            String result=Online.readable(answer.toString());
+            if(!result.isEmpty())log.append((settings.has("avoid")?"İkinci görüş  ·  ":"Çevrimiçi  ·  ")+result+"\n");
             if(!status.isEmpty()){onlineError(slot,prompt,status);return;}
             if(group)log.append("Kaynak: AI Horde"+(client.servedBy().isEmpty()?"":"  ·  "+client.servedBy())+"\n");
             saveChat(prompt,result);
-            assistant.actions("Devamını sor",()->assistant.followUp(slot,prompt,result),
+            if(group&&Online.canCompare(client.servedBy())){
+                comparePrompt=prompt;compareModel=client.servedBy();
+                assistant.yankActions("Devamını sor",()->assistant.followUp(slot,prompt,result),
+                    "İkinci görüş",this::opinion,"Sesli oku",()->speak(AssistantPanel.clip(result,1600)));
+            }else assistant.actions("Devamını sor",()->assistant.followUp(slot,prompt,result),
                 "Sesli oku",()->speak(result.substring(0,Math.min(1600,result.length()))));
             if(conversation)speak(result.substring(0,Math.min(1600,result.length())));
         });
@@ -1002,13 +1030,13 @@ public class MainActivity extends Activity {
                 String reason=networkError?"Kaynağa ulaşılamadı. Bağlantını kontrol et.":plan.kind==Research.Kind.WEATHER?
                     "Şehir bulunamadı.":plan.kind==Research.Kind.NEWS?"Son 36 saatte yayımlanmış bir başlık bulunamadı.":
                     "Bu başlık için doğrulanmış bir eşleşme bulamadım.";
-                log.append("JARVIS  ·  "+reason+"\n");
+                log.append("YANKI  ·  "+reason+"\n");
                 if(plan.kind==Research.Kind.TOPIC&&!plan.person)
                     assistant.actions("Yeniden ara",()->previewResearch(prompt),assistant.local()?"Telefonda sor":"Sohbete sor",()->askModel(prompt));
                 else assistant.actions("Yeniden ara",()->previewResearch(prompt),"Düzenle",()->{assistant.tools(AssistantPanel.WEB);assistant.fill(prompt);});
                 return;
             }
-            log.append("JARVIS  ·  "+found+"\n");
+            log.append("YANKI  ·  "+found+"\n");
             String text=found.split("\nKaynak:")[0];
             if(plan.kind==Research.Kind.TOPIC){
                 previous="Kaynak özeti: "+text.substring(0,Math.min(480,text.length()))+"\n";
@@ -1087,7 +1115,7 @@ public class MainActivity extends Activity {
  private void personAnswer(int token,String answer){
     if(token!=generation||isFinishing()||isDestroyed())return;
     core.setState("HAZIR");
-    log.append("JARVIS  ·  "+answer+"\n");
+    log.append("YANKI  ·  "+answer+"\n");
     speak(answer.split("\nKaynak:")[0]);
  }
  private void identifyPerson(String question,String name){
@@ -1131,6 +1159,7 @@ public class MainActivity extends Activity {
  if(s.equalsIgnoreCase("dur"))s="jarvis dur";
 
  stopResponse();assistant.submitted();
+ if(yanki!=null && yanki.intercept(s))return;
  String normalized=s.toLowerCase(Router.TR);
  if(normalized.matches("yapay zek[âa](?:yı aç| ekranı)?|model ayarlarını aç")){modelMenu();return;}
  Translation request=Translation.parse(s);
@@ -1152,7 +1181,7 @@ public class MainActivity extends Activity {
  if(normalized.contains(" kaç ")||normalized.contains(" kac ")){
     try{
         String converted=SkillHub.load(this).quick(s);
-        if(converted!=null){log.append("JARVIS • "+converted+"\n");speak(converted);return;}
+        if(converted!=null){log.append("YANKI • "+converted+"\n");speak(converted);return;}
     }catch(Exception e){log.append("Dönüşüm için sayıyı ve birimleri kontrol edin.\n");return;}
  }
  if(normalized.matches("beceri merkezi(ni aç)?|beceriler|hesaplama araçları")){openSkills();return;}
@@ -1184,8 +1213,8 @@ public class MainActivity extends Activity {
         }).setNegativeButton("İptal",null).show();
     return;
  }
- if(normalized.equals("sohbeti unut")){previous=" ";log.append("Son konuşma bağlamı temizlendi.\n");return;}
- if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){conversation=false;speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ if(normalized.equals("sohbeti unut")){clearTurns();previous="";log.append("Son konuşma bağlamı temizlendi.\n");return;}
+ if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){clearTurns();conversation=false;speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();disconnect();wake.stop();stopService(new Intent(this,WakeForegroundService.class));if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n")).show();
@@ -1219,7 +1248,7 @@ public class MainActivity extends Activity {
     onlineChat(assistant.activeSlot(),"Türkçe olarak yalnızca Merhaba yaz.");
     return;
  }
- if(normalized.equals("yeniden dene")&&lastPrompt!=null){onlineChat(lastSlot,lastPrompt);return;}
+ if(normalized.equals("yeniden dene")&&lastPrompt!=null){onlineChat(lastSlot,lastPrompt,lastAvoid);return;}
  if(normalized.matches("dosya ekle|belgeyi oku|dosyayı oku|belgeden metin al")){pickDocument();return;}
  if(normalized.equals("görseli yorumla")){pickImage(85);return;}
  if(normalized.equals("ortak not")){if(!busy)editPad();else log.append("İsteğin bitmesini bekleyin.\n");return;}
@@ -1235,10 +1264,6 @@ public class MainActivity extends Activity {
              log.append(ScreenControlService.start(pieces[0],Integer.parseInt(pieces[2]))+"\n")).show();
      return;
  }
- if(normalized.matches("^(feneri aç|feneri kapat|saat kaç|pil durumunu söyle),? sonra .+")){
-     String[] stages=s.split("(?iu),? sonra ",2);
-     runCommand(stages[0]);runCommand(stages[1]);return;
- }
  String response=DeviceCommands.execute(this,s);
  if("Bu komut henüz desteklenmiyor".equals(response)){
     String prompt=normalized.startsWith("sohbet ")?s.substring(7):s;
@@ -1252,7 +1277,7 @@ public class MainActivity extends Activity {
     if(response==null){startChat(s,prompt,true);return;}
  }
  core.setState("HAZIR");
- log.append("Siz  ·  "+s+"\nJARVIS  ·  "+response+"\n");
+ log.append("Siz  ·  "+s+"\nYANKI  ·  "+response+"\n");
  if(ready&&!normalized.equals("arızaları listele")&&!normalized.equals("notlarımı oku")&&!normalized.equals("bildirimlerimi oku"))
     speak(response);
  }

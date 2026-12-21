@@ -158,7 +158,7 @@ class Privacy(unittest.TestCase):
     def test_masks_in_preview(self):
         for fake in ['+90 (555) 000 12 34','12345678901','1234 5678 9012 3456','ornek@example.org',
                      'TR00 0000 0000 0000 0000 0000 00','parola: BuOrnekBirTest','sk-notarealtoken',
-                     'şifrem test-test','token=abc','API anahtarım: sahte-ornek']:
+                     'şifrem test-test','token=abc','api key: birdeneme','API KEY = ornek','API anahtarım: sahte-ornek']:
             q=query('shield','Merhaba '+fake+'\nDevam et.')
             self.assertTrue(q['masked'],fake)
             self.assertNotIn(fake,q['text'])

@@ -11,7 +11,7 @@ final class Router {
         "(?:['’]?(?:y?[ıiuüaey]|ya|ye|ni|nı))?(?: uygulamasını)? (?:aç|ac|açar|başlat|gir)(?: (?:lütfen|m[ıi]s[ıi]n))?$");
 
     static String canon(String raw){
-        String clean=raw.trim().replaceFirst("(?iu)^(?:(?:hey|yamaç) +)?jarvis[, :!]+","").trim();
+        String clean=raw.trim().replaceFirst("(?iu)^(?:(?:hey|yamaç) +)?(?:yank[ıi]|jarvis)[, :!]+","").trim();
         String lower=clean.toLowerCase(TR).replaceAll("[.!?]+$","").trim().replaceAll("\\s+"," ");
         Matcher m=LAUNCH.matcher(lower);
         if(m.matches()){
@@ -37,8 +37,8 @@ final class Router {
         String s=text.toLowerCase(TR).trim().replaceAll("[.!?]+$","");
         if(s.matches(".*(hava durumu|hava nasıl|dolar kaç|euro kaç|altın fiyat|güncel kur|son dakika haber|maç sonucu).*"))
             return "Canlı veriyi doğrulayamıyorum. ‘İnternette ara ’ ile başlayarak arama yapabilirsin.";
-        if(s.matches("merhaba|selam|selam jarvis|günaydın|iyi akşamlar"))return "Merhaba! Ne yapmak istersin?";
-        if(s.matches("sen kimsin|adın ne"))return "Ben JARVIS. Komutları cihazında çalıştırır, sorularını yanıtlarım.";
+        if(s.matches("merhaba|selam|selam jarvis|selam yankı|günaydın|iyi akşamlar"))return "Merhaba! Ne yapmak istersin?";
+        if(s.matches("sen kimsin|adın ne"))return "Ben YANKI. Komutları cihazında çalıştırır, sorularını yanıtlarım.";
         if(s.matches("teşekkürler|teşekkür ederim|sağ ol"))return "Rica ederim.";
         String result=Calculation.evaluate(s);
         if(result!=null)return result;
