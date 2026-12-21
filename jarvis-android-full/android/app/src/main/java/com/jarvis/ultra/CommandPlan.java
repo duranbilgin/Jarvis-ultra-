@@ -91,13 +91,23 @@ final class CommandPlan {
         return new CommandPlan(steps,null);
     }
 
+    boolean hasExternalStep(){
+        for(String step:steps)if(terminal(step))return true;
+        return false;
+    }
+
     boolean requiresCamera(){
         for(String step:steps)if(step.startsWith("feneri "))return true;
         return false;
     }
 
     String execute(Function<String,String> runner){
-        if(problem!=null)return problem;
+        return execute(runner,ok->{});
+    }
+
+    String execute(Function<String,String> runner,java.util.function.Consumer<Boolean> completed){
+        if(problem!=null){completed.accept(false);return problem;}
+        boolean all=true;
         StringBuilder summary=new StringBuilder();
         for(int i=0;i<steps.size();i++){
             final String step=steps.get(i);
@@ -106,10 +116,12 @@ final class CommandPlan {
             if(response==null||response.trim().isEmpty())response="Komut gerçekleştirilemedi.";
             summary.append(i+1).append(". ").append(response).append('\n');
             if(failed(step,response)){
+                all=false;
                 if(i+1<steps.size())summary.append("Kalan işlemler çalıştırılmadı.");
                 break;
             }
         }
+        completed.accept(all);
         return summary.toString().trim();
     }
 

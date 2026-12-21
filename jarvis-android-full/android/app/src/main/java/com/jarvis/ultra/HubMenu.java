@@ -54,6 +54,7 @@ final class HubMenu {
         bar.addView(back,new LinearLayout.LayoutParams(h.dp(69),-2));
         content.addView(bar);
         content.addView(hero(app,h),h.space(8));
+        content.addView(h.action("JARVIS Master Core",true,()->open.accept("native:masterCore")),h.space(7));
         content.addView(h.action("Saha Merkezi · Arıza defteri",false,()->open.accept("native:fieldTickets")),h.space(7));
         content.addView(h.action("Redmi Test Merkezi",false,()->open.accept("native:redmiTests")),h.space(10));
 

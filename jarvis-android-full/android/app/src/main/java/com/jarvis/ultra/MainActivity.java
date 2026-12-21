@@ -951,6 +951,7 @@ public class MainActivity extends Activity {
     }
     switch(action){
         case "native:menu":referenceMenu();break;
+        case "native:masterCore":openMasterCore();break;
         case "native:fieldTickets":FieldTickets.open(this);break;
         case "native:redmiTests":RedmiTestCenter.open(this);break;
         case "native:advancedTools":
@@ -1522,7 +1523,7 @@ public class MainActivity extends Activity {
  }
  private void submitPrompt(String text){
     if(!assistant.acceptsInput())return;
-    if(assistant.web()&&CommandPlan.parse(text)==null&&!text.toLowerCase(Router.TR).matches("(?:jarvis )?dur|bütün işlemleri durdur")){
+    if(assistant.web()&&!masterRequest(text)&&CommandPlan.parse(text)==null&&!text.toLowerCase(Router.TR).matches("(?:jarvis )?dur|bütün işlemleri durdur")){
         stopResponse();
         String term=Research.explicit(text);
         previewResearch(term==null?text:term);
@@ -1737,8 +1738,55 @@ public class MainActivity extends Activity {
         }).setNegativeButton("İptal",null).show();
  }
 
+ private final MasterCore masterCore=new MasterCore();
+
+ private void openMasterCore(){
+    FullPanel.content(this,"JARVIS MASTER CORE","Yerel plan yönetimi ve JARVIS oturum denetimi",p->{
+        p.section("PLAN DURUMU");
+        android.widget.TextView status=p.h.text(masterCore.summary(),15,Hud.WHITE,false);
+        p.body.addView(status,p.h.space(7));
+        android.widget.Switch limit=new android.widget.Switch(this);
+        limit.setText("Planlarda yalnızca yerel adımlara izin ver");
+        limit.setTextColor(Hud.WHITE);limit.setMinHeight(p.h.dp(56));
+        limit.setChecked(masterCore.localOnly());
+        limit.setOnCheckedChangeListener((button,checked)->{
+            masterCore.setLocalOnly(checked);status.setText(masterCore.summary());
+        });
+        p.body.addView(limit,p.h.space(7));
+        p.note("Bu sınır bu oturumdaki çok adımlı planlara uygulanır. Tekli komutlar bunun dışında kalır.");
+        p.action("Acil durdur · JARVIS işlemleri",()->{
+            stopJarvisNow();
+            status.setText(masterCore.summary());
+        }).setTextColor(0xffff9d99);
+        p.note("JARVIS’in dinlemesini, yanıtlarını ve bağlı otomasyonlarını durdurur. Önceden yapılan işlemleri geri almaz, başka uygulamaları kapatmaz.");
+        p.section("MODÜLLER");
+        p.action("Komut planları ve örnekler",()->{p.close();runCommand("komut planları");});
+        p.action("Sistem telemetrisi",()->{p.close();referenceAction("native:telemetry");});
+        p.action("Otomasyonlar",()->{p.close();referenceAction("page:11");});
+        p.action("Hafıza merkezi",()->{p.close();referenceAction("page:9");});
+        p.action("Güvenlik merkezi",()->{p.close();referenceAction("page:12");});
+        p.note("Çoklu cihaz, dağıtık işlem ve kendi kendine kod çalıştırma bu test sürümüne dahil değil.");
+    });
+ }
+
+ private void stopJarvisNow(){
+    masterCore.stopped();
+    if(approval!=null){approval.dismiss();approval=null;}
+    CompanionOrb.stop();conversation=false;speechId++;endMic();generation++;
+    Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();QuickPhoneService.abort();
+    disconnect();stopWake();stopService(new Intent(this,ScreenSnapshot.class));MediaSleep.clear(this);
+    RoutineEvents.stop(this);IncomingAnswer.disable(this);
+    if(tts!=null)tts.stop();
+    core.setState("HAZIR");
+    log.append("JARVIS dinlemesi, seslendirmesi ve bekleyen işlemler durduruldu.\n");
+ }
+
  private void previewCommandPlan(CommandPlan plan){
     if(plan.problem!=null){callFeedback(plan.problem,false);return;}
+    if(masterCore.localOnly()&&plan.hasExternalStep()){
+        callFeedback("Master Core yalnızca yerel adımlara izin veriyor. Hiçbir adım çalıştırılmadı.",false);
+        return;
+    }
     if(plan.requiresCamera()&&checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
         callFeedback("Fener için kamera izni gerekli. Hiçbir adım çalıştırılmadı.",false);
         return;
@@ -1746,21 +1794,34 @@ public class MainActivity extends Activity {
     StringBuilder detail=new StringBuilder();
     for(int i=0;i<plan.steps.size();i++)detail.append(i+1).append(". ").append(plan.label(plan.steps.get(i))).append('\n');
     if(approval!=null)approval.dismiss();
+    final long ticket=masterCore.offer();
+    final int requestGeneration=generation;
     approval=new android.app.AlertDialog.Builder(this).setTitle("Komut planı")
         .setMessage(detail.toString().trim())
         .setNegativeButton("İptal",null).setPositiveButton("Çalıştır",(d,i)->{
+            if(!masterCore.current(ticket)||generation!=requestGeneration||isFinishing()||isDestroyed())return;
             if(plan.requiresCamera()&&checkSelfPermission(android.Manifest.permission.CAMERA)!=0){
                 callFeedback("Fener için kamera izni gerekli. Hiçbir adım çalıştırılmadı.",false);
                 return;
             }
-            callFeedback(plan.execute(step->{
+            boolean[] success={true};
+            String outcome=plan.execute(step->{
                 String calculated=CommandPlan.calculation(step);
                 return calculated==null?DeviceCommands.execute(this,step):"Sonuç: "+calculated;
-            }),true);
+            },ok->success[0]=ok);
+            masterCore.result(ticket,success[0]);
+            callFeedback(outcome,true);
         }).show();
+    approval.setOnDismissListener(dialog->{if(masterCore.current(ticket))masterCore.invalidate();});
+ }
+
+ private boolean masterRequest(String text){
+    return Router.canon(text).toLowerCase(Router.TR).matches("(?:jarvis )?master core(?:'u aç| aç)?");
  }
 
  void runCommand(String s){
+ if(masterRequest(s)){openMasterCore();return;}
+ masterCore.invalidate();
  if(s.trim().toLowerCase(Router.TR).matches("komut planları|komut örnekleri")){
      String[] examples={"Feneri aç, sonra pil durumunu söyle ve YouTube'u aç",
          "Pil durumunu söyle ve 5 dakikaya zamanlayıcı kur",
@@ -1827,7 +1888,8 @@ public class MainActivity extends Activity {
     return;
  }
  if(normalized.equals("sohbeti unut")){previous=" ";log.append("Son konuşma bağlamı temizlendi.\n");return;}
- if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){CompanionOrb.stop();conversation=false;speechId++;endMic();generation++;Embedded.stop();cancelOnline();ScreenControlService.stopScrolling();QuickPhoneService.abort();disconnect();stopWake();stopService(new Intent(this,ScreenSnapshot.class));MediaSleep.clear(this);RoutineEvents.stop(this);IncomingAnswer.disable(this);if(tts!=null)tts.stop();core.setState("HAZIR");log.append("Dinleme, seslendirme ve bekleyen yanıtlar durduruldu.\n");return;}if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
+ if(normalized.equals("jarvis dur")||normalized.equals("bütün işlemleri durdur")){stopJarvisNow();return;}
+ if(normalized.equals("notlarımı sil")||normalized.equals("notlarımı sil onayla")){
  if(approval!=null)approval.dismiss();
  approval=new android.app.AlertDialog.Builder(this).setTitle("Tüm yerel notlar silinsin mi?")
  .setNegativeButton("İptal",null).setPositiveButton("Sil",(d,w)->CentersVault.authenticate(this,()->log.append(getSharedPreferences("memory",0).edit().clear().commit()?"Notlar silindi.\n":"Silme başarısız.\n"))).show();

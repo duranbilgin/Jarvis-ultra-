@@ -33,7 +33,7 @@ jobs:
         run: gradle --no-daemon -p android -PfieldSideBySide=true testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-Android-0.8.3-Komutlar-Test
+          name: JARVIS-Android-0.8.4-Master-Core-Test
           path: jarvis-android-full/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
