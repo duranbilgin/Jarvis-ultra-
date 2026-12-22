@@ -220,7 +220,8 @@ class Workspace:
         for widget in self.body.winfo_children():widget.destroy()
         self.cards=[]
         detail='AI Horde  ·  Gönüllü bir sunucu bu metni görür. Özel bilgi gönderme.'
-        if avoid:detail='İkinci görüş  ·  Başka bir model ailesine yalnızca bu metin gider. '+detail
+        if avoid:
+            detail='İkinci görüş  ·  '+cloud_chat.alternatives(avoid)+'. İlk yanıt eklenmez. '+detail
         if masked and not editing:detail='Olası özel bilgileri gizledim. '+detail
         self.note.configure(text=detail,fg=_TEXT)
         row=tk.Frame(self.body,bg=_PANEL)

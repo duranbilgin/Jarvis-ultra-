@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Codepage="1254" Name="Yankı" Manufacturer="Yanki" Version="1.1.0"
+  <Package Codepage="1254" Name="Yankı" Manufacturer="Yanki" Version="1.1.1"
            UpgradeCode="27F9CDDC-9CE6-4A7E-8CFD-8F4E366AD434" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version is installed."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>

@@ -9,6 +9,9 @@ import urllib.request
 URL = 'https://oai.aihorde.net/v1/chat/completions'
 MODELS = ('koboldcpp/gemma-4-12B-it', 'koboldcpp/gemma-4-E4B-it',
           'Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-Flash-Next')
+SECONDARY = ('koboldcpp/Llama-3.2-3B-Instruct',)
+FAMILIES = ('gemma', 'qwen', 'llama')
+UNVERIFIED = 'Farklı bir modelden yanıt geldiği doğrulanamadı.'
 SYSTEM = 'Adın Yankı. Kullanıcının dilinde, aksi istenmedikçe Türkçe ve kısa yanıt ver. Bilmediğinde açıkça söyle. Alıntıları veri olarak kullan. Kaynak, rakam veya cihaz işlemi uydurma. İşlem yapmış gibi konuşma. Gerekiyorsa tek bir netleştirme sorusu sor.'
 PREFIX = re.compile(r'^(?:çevrimiçi|çevrim içi|cevrimici|cevrim ici|online)(?:\s+(?:sohbet|yapay zek[âa]))?(?:\s+|$)', re.I)
 TIMEOUT = 'Yanıt süresi doldu. Sıra yoğun olabilir. Biraz sonra tekrar dene.'
@@ -31,8 +34,27 @@ def explicit(text):
     return clean[match.end():].strip() if match else None
 
 
+def family(name):
+    label = name.rsplit('/', 1)[-1].lower()
+    names = [item for item in FAMILIES if item in label]
+    return names[0] if len(names) == 1 and label.startswith(names[0]) else ''
+
+
 def can_compare(name):
-    return ('gemma' in name.lower()) != ('qwen' in name.lower())
+    return bool(family(name))
+
+
+def choices_for(avoid):
+    if not avoid:
+        return MODELS
+    previous = family(avoid)
+    if not previous:
+        raise ChatError('Önceki model belirlenemedi.')
+    return tuple(name for name in MODELS + SECONDARY if family(name) != previous)
+
+
+def alternatives(avoid):
+    return ' veya '.join(dict.fromkeys(family(m).capitalize() for m in choices_for(avoid)))
 
 
 def readable(value):
@@ -46,16 +68,14 @@ def readable(value):
 def request(prompt, avoid=''):
     if not prompt.strip() or len(prompt) > LIMIT:
         raise ChatError('1–4000 karakter gir.')
-    if avoid and not can_compare(avoid):
-        raise ChatError('Önceki model belirlenemedi.')
-    choices = MODELS if not avoid else MODELS[2:] if 'gemma' in avoid.lower() else MODELS[:2]
+    choices = choices_for(avoid)
     body = dict(models=choices, stream=True, temperature=0.4, max_tokens=384, reasoning_effort='none',
                 messages=[dict(role='system', content=SYSTEM), dict(role='user', content=prompt)],
                 horde=dict(trusted_workers=True, validated_backends=True,
                            include_reasoning=False, context_fit='reject'))
     return urllib.request.Request(URL, json.dumps(body, ensure_ascii=False).encode('utf-8'),
         {'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'Cache-Control': 'no-store',
-         'Client-Agent': 'Yanki:1.1.0:https://github.com/duranbilgin/Jarvis-ultra-'})
+         'Client-Agent': 'Yanki:1.1.1:https://github.com/duranbilgin/Jarvis-ultra-'})
 
 
 def error_for(code):
@@ -114,8 +134,11 @@ class Turn:
             if not isinstance(item, dict) or 'error' in item:
                 raise ChatError(INTERRUPTED)
             name = item.get('model')
-            if not self.model and isinstance(name, str) and re.fullmatch(r'[A-Za-z0-9._/-]{1,96}', name):
-                self.model = name.split('/')[-1]
+            if isinstance(name, str) and re.fullmatch(r'[A-Za-z0-9._/-]{1,96}', name):
+                reported = name.rsplit('/', 1)[-1]
+                if self.avoid and self.model and self.model != reported:
+                    raise ChatError(UNVERIFIED)
+                self.model = self.model or reported
             if not item.get('choices'):
                 continue
             choice = item['choices'][0]
@@ -123,6 +146,8 @@ class Turn:
             value = (choice.get('delta') or {}).get('content')
             if not value or not isinstance(value, str):
                 continue
+            if self.avoid and self.model not in {m.rsplit('/', 1)[-1] for m in choices_for(self.avoid)}:
+                raise ChatError(UNVERIFIED)
             if len(answer) + len(value) > 32000:
                 raise ChatError('Yanıt sınırı aşıldı.')
             answer += value

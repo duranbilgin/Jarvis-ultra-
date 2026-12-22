@@ -937,7 +937,7 @@ public class MainActivity extends Activity {
         String detail=community?
             "Metni AI Horde ağındaki gönüllü bir sunucu işler. Kişisel bilgi veya parola gönderme.\n\nHesap gerekmez. Yoğunlukta yanıt gecikebilir.":
             "Seçtiğin hizmet ücretli olabilir.\n"+destination;
-        if(!avoid.isEmpty())detail="İlk yanıtı paylaşmadan başka bir model ailesine aynı soruyu soracağım. Bu bir doğruluk garantisi vermez.\n"+detail;
+        if(!avoid.isEmpty())detail=Online.alternatives(avoid)+" bu soruyu yanıtlayabilir. İlk yanıtı paylaşmam. İki model de yanılabilir.\n"+detail;
         if(masked)detail="Olası özel bilgileri gizledim. Metni kontrol et.\n"+detail;
         assistant.review(!avoid.isEmpty()?"İkinci görüş":community?"AI Horde":"Çevrimiçi sohbet",safe,detail+"\nSohbet geçmişin ve dosyaların eklenmez.","Gönder",
             ()->sendApproved(slot,settings,safe),()->restoreDraft("çevrimiçi "+prompt));

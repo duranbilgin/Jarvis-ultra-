@@ -34,10 +34,10 @@ def chat(text, image=None, history=(), preview=None):
 
 def models():
     if embedded.ready() and not os.environ.get('JARVIS_MODEL'):
-        return ('Çevrimiçi • AI Horde • Hesapsız Gemma / Qwen\nBu bilgisayarda • Qwen3 1.7B • Q4_K_M • 1056 MiB • Apache 2.0\n'
+        return ('Çevrimiçi • AI Horde • Hesapsız Gemma / Qwen • İkinci görüşte Llama da kullanılabilir\nBu bilgisayarda • Qwen3 1.7B • Q4_K_M • 1056 MiB • Apache 2.0\n'
                 'Türkçe ↔ İngilizce • Mozilla / Bergamot\nYazı tanıma • Tesseract Türkçe ve İngilizce')
     if os.environ.get('JARVIS_MODEL'):return ollama_models()
-    return ('Çevrimiçi sohbet • AI Horde • Hesapsız Gemma / Qwen\n'
+    return ('Çevrimiçi sohbet • AI Horde • Hesapsız Gemma / Qwen • İkinci görüşte Llama da kullanılabilir\n'
             'Türkçe ↔ İngilizce • Mozilla / Bergamot • Çevrimdışı\n'
             'Yazı tanıma • Tesseract Türkçe ve İngilizce • Çevrimdışı')
 

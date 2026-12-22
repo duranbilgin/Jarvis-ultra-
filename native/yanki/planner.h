@@ -88,6 +88,13 @@ inline Json single(const string& raw,const string& date,const Network& model,con
             return card("arsiv","Kaynaklarım","Kişisel tarihini bilmiyorum. Kaydettiysen kaynaklarında arayabilirsin.");
         return pass();
     }
+    if(hasStem(words,{"tarih"}) && !any(plain,{"bugun","bugunun","bugunku","yarinin","dunun"}) &&
+       (hasStem(words,{"fatura","basvuru","izin","vize","kira","odeme","belge","teslim","tesellum",
+                       "kullanma","garanti","sozlesme","bitis","baslangic","rezervasyon","kredi","sonuc",
+                       "bilet","kargo","kayit","verg","taksit","servis","bakim","muayene","yenileme","planim"}) ||
+        any(plain,{"tarihine","tarihimi","tarihim","tarihindeki","tarihleri","tarihlerim"}))){
+        return card("arsiv","Kaynaklarım","Bu kaydın tarihini bilmiyorum. Belgeyi eklediysen kaynaklarında arayabilirsin.");
+    }
     if(words.size()<=6 && hasStem(words,{"sarj","sarz","pil","batarya"}) && any(plain,{"kacta","kactaydi","kaclarda"}) &&
        !any(plain,{"saat","biter","bitecek","dolar","dolacak","neden","durur","olur","tak","takayim"}))return facts("pil");
     if(words.size()<=6 && hasStem(words,{"hafiza","depolama","disk"}) &&
@@ -96,7 +103,17 @@ inline Json single(const string& raw,const string& date,const Network& model,con
     if(words.size()<=9 && !std::any_of(plain.begin(),plain.end(),digit) &&
        !any(plain,{"dun","yarin","sonra","once","saatte","kur","randevu","alarm","gece","gecmis","hatirlat",
                    "yilinda","gelecek","yil","ayinda","film","ucak","tren","turkiye","istanbul","gunes","bilet"})){
-        if(any(plain,{"hangi aydayiz","gunlerden neydi","gunlerden ne","tarihe bak","ayin kacindayiz","hangi tarihteyiz"}))
+        if(any(plain,{"tarihe bak","tarihe bakar","tarihe bakabilir","tarihe baksana","tarihi kontrol"})){
+            // Only a standalone request for the current date. An invoice, reservation,
+            // historical event or a date written in a document needs its own context.
+            static const Set localDate={"bugun","bugunun","bugunku","simdi","su","an","peki","acaba",
+                "bir","bi","bana","hemen","yanki","lutfen","tarihe","tarihi","bak","bakar","bakabilir",
+                "baksana","misin","misiniz","rica","etsem","kontrol","eder","edebilir","et","ya"};
+            if(std::all_of(words.begin(),words.end(),[](const string& w){return localDate.count(w)!=0;}))
+                return facts("tarih");
+            return pass();
+        }
+        if(any(plain,{"hangi aydayiz","gunlerden neydi","gunlerden ne","ayin kacindayiz","hangi tarihteyiz"}))
             return facts("tarih");
         // An informal filler before a clock query must not be read as a timer request.
         if(any(plain,{"saat kac","vakit kac","su an saati"})){

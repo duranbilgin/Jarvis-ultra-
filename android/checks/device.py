@@ -386,6 +386,22 @@ def online_chat():
         wait(lambda ns:'Gönderimi incele' in texts(ns) and 'Önceki yanıt' in texts(ns))
         print('Android live AI Horde HTTPS reply and explicit follow-up OK',flush=True)
         click('Geri')
+        if 'İkinci görüş' in texts(ns):
+            click('İkinci görüş')
+            review=wait(lambda q:'İlk yanıtı paylaşmam' in texts(q) and 'Vazgeç' in texts(q))
+            assert 'Su kac derecede donar' in texts(review) and ' veya ' in texts(review)
+            assert 'Önceki yanıt' not in texts(review)
+            click('Gönder')
+            retry=wait(lambda q:'Devamını sor' in texts(q) or 'Tekrar dene' in texts(q),145)
+            if 'Devamını sor' in texts(retry):
+                assert 'İkinci görüş  ·' in texts(retry) and 'Kaynak: AI Horde' in texts(retry)
+                capture('assistant-second-answer')
+                print('Android verified second model reply and consent OK',flush=True)
+            else:
+                click('Tekrar dene')
+                wait(lambda q:'İlk yanıtı paylaşmam' in texts(q) and 'Vazgeç' in texts(q))
+                click('Vazgeç')
+                print('Second model unavailable, retained second opinion review OK',flush=True)
     else:
         assert 'Bağlantılar' in texts(ns)
         print('No online worker or connection, retry UI OK',flush=True)

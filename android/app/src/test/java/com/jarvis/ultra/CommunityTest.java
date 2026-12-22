@@ -64,16 +64,36 @@ public class CommunityTest {
     @Test public void comparisonKeepsTheFirstAnswerOut() throws Exception {
         assertTrue(Online.canCompare("Qwen4-long"));
         assertFalse(Online.canCompare("unknown"));
-        for(String previous:new String[]{"Gemma-4","Qwen3.8"}){
+        assertFalse(Online.canCompare("Gemma-Qwen"));
+        assertEquals("Gemma veya Llama",Online.alternatives("Qwen3.8-Flash-Next"));
+        for(String previous:new String[]{"Gemma-4","Qwen3.8","Llama-3.2"}){
             JSONObject data=Online.payload(Online.community().put("avoid",previous).put("answer","PRIVATE"),"aynı soru");
             assertFalse(data.toString().contains("PRIVATE"));
             assertEquals("aynı soru",data.getJSONArray("messages").getJSONObject(1).getString("content"));
             JSONArray models=data.getJSONArray("models");
-            assertEquals(2,models.length());
-            assertFalse(models.toString().toLowerCase(java.util.Locale.ROOT).contains(previous.startsWith("G")?"gemma":"qwen"));
+            assertEquals(previous.startsWith("Llama")?4:3,models.length());
+            String family=previous.startsWith("G")?"gemma":previous.startsWith("Q")?"qwen":"llama";
+            assertFalse(models.toString().toLowerCase(java.util.Locale.ROOT).contains(family));
         }
         assertEquals("Konu\n• Deneme",Online.readable("## Konu\n- **Deneme**"));
         assertEquals("`**abc**`",Online.readable("`**abc**`"));
+    }
+
+    @Test public void secondAnswerMustIdentifyAnEligibleModel() throws Exception{
+        JSONObject settings=Online.community().put("avoid","Qwen4-35B-A3B");
+        for(String model:new String[]{"unknown","Qwen3.8-Flash-Next",""}){
+            Connection conn=new Connection();
+            conn.reply=SAMPLE.replace("koboldcpp/gemma-4-12B-it",model);
+            Online online=new Online(url->conn);
+            assertEquals(Online.UNVERIFIED,online.stream(settings,"soru",s->fail("Unverified answer")));
+        }
+        Connection conn=new Connection();
+        conn.reply=SAMPLE.replace("gemma-4-12B-it","Llama-3.2-3B-Instruct");
+        Online online=new Online(url->conn);
+        StringBuilder result=new StringBuilder();
+        assertEquals("",online.stream(settings,"soru",result::append));
+        assertEquals("Güneş ışığı",result.toString());
+        assertEquals("Llama-3.2-3B-Instruct",online.servedBy());
     }
 
     @Test public void cloudPrefixDoesNotChangeWebOrDeviceCommands(){

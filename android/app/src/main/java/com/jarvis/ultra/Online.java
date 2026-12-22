@@ -27,9 +27,40 @@ final class Online {
     Online(){this(url->(HttpsURLConnection)url.openConnection());}
     Online(Connector connector){this.connector=connector;}
 
-    static boolean canCompare(String servedBy) {
-        String name=servedBy.toLowerCase(java.util.Locale.ROOT);
-        return name.contains("gemma")!=name.contains("qwen");
+    private static final String[] MODELS={"koboldcpp/gemma-4-12B-it","koboldcpp/gemma-4-E4B-it",
+        "Qwen/Qwen4-35B-A3B","Qwen/Qwen3.8-Flash-Next"};
+    private static final String SECONDARY="koboldcpp/Llama-3.2-3B-Instruct";
+    static final String UNVERIFIED="Farklı bir modelden yanıt geldiği doğrulanamadı.";
+    private static String shortName(String name){return name.substring(name.lastIndexOf('/')+1);}
+    private static String family(String model){
+        String label=shortName(model).toLowerCase(java.util.Locale.ROOT);
+        String selected="";
+        for(String name:new String[]{"Gemma","Qwen","Llama"}){
+            String prefix=name.toLowerCase(java.util.Locale.ROOT);
+            if(!label.contains(prefix))continue;
+            if(!selected.isEmpty()||!label.startsWith(prefix))return "";
+            selected=name;
+        }
+        return selected;
+    }
+    static boolean canCompare(String servedBy){return !family(servedBy).isEmpty();}
+    private static JSONArray choicesFor(String avoid)throws JSONException{
+        String previous=family(avoid);
+        if(!avoid.isEmpty()&&previous.isEmpty())throw new JSONException("model");
+        JSONArray models=new JSONArray();
+        for(String name:MODELS)if(!family(name).equals(previous))models.put(name);
+        if(!avoid.isEmpty()&&!family(SECONDARY).equals(previous))models.put(SECONDARY);
+        return models;
+    }
+    static String alternatives(String avoid)throws JSONException{
+        java.util.LinkedHashSet<String> names=new java.util.LinkedHashSet<>();
+        JSONArray choices=choicesFor(avoid);
+        for(int i=0;i<choices.length();i++)names.add(family(choices.getString(i)));
+        return String.join(" veya ",names);
+    }
+    private static boolean allowed(JSONArray choices,String reported)throws JSONException{
+        for(int i=0;i<choices.length();i++)if(shortName(choices.getString(i)).equals(reported))return true;
+        return false;
     }
     static String readable(String answer) {
         if(answer.indexOf('`')>=0)return answer.trim();
@@ -66,12 +97,7 @@ final class Online {
         messages.put(new JSONObject().put("role","user").put("content",prompt));
         JSONObject request=new JSONObject().put("stream",true).put("messages",messages);
         if(group){
-            JSONArray choices=new JSONArray();
-            String avoid=settings.optString("avoid","").toLowerCase(java.util.Locale.ROOT);
-            if(!avoid.isEmpty()&&!canCompare(avoid))throw new JSONException("model");
-            if(!avoid.contains("gemma"))choices.put("koboldcpp/gemma-4-12B-it").put("koboldcpp/gemma-4-E4B-it");
-            if(!avoid.contains("qwen"))choices.put("Qwen/Qwen4-35B-A3B").put("Qwen/Qwen3.8-Flash-Next");
-            if(choices.length()==0)throw new JSONException("model");
+            JSONArray choices=choicesFor(settings.optString("avoid",""));
             request.put("models",choices).put("max_tokens",384).put("temperature",.4).put("reasoning_effort","none")
                 .put("horde",new JSONObject().put("trusted_workers",true).put("validated_backends",true)
                     .put("include_reasoning",false).put("context_fit","reject"));
@@ -110,14 +136,16 @@ final class Online {
             c.setDoOutput(true);
             c.setRequestMethod("POST");
             if(group){
-                c.setRequestProperty("Client-Agent","Yanki:1.1.0:https://github.com/duranbilgin/Jarvis-ultra-");
+                c.setRequestProperty("Client-Agent","Yanki:1.1.1:https://github.com/duranbilgin/Jarvis-ultra-");
             }else if(claude(settings)){
                 c.setRequestProperty("x-api-key",settings.getString("key"));
                 c.setRequestProperty("anthropic-version","2023-06-01");
             }else c.setRequestProperty("Authorization","Bearer "+settings.getString("key"));
             c.setRequestProperty("Content-Type","application/json");
             c.setRequestProperty("Accept","text/event-stream");
-            byte[] body=payload(settings,prompt).toString().getBytes(StandardCharsets.UTF_8);
+            JSONObject content=payload(settings,prompt);
+            JSONArray expected=group&&!settings.optString("avoid").isEmpty()?content.getJSONArray("models"):null;
+            byte[] body=content.toString().getBytes(StandardCharsets.UTF_8);
             c.setFixedLengthStreamingMode(body.length);
             if(stopped)return "Durduruldu.";
             try(OutputStream out=c.getOutputStream()){
@@ -127,7 +155,7 @@ final class Online {
             int status=c.getResponseCode();
             if(status!=200)return error(status,group);
             try(InputStream in=c.getInputStream()){
-                return read(in,claude(settings),group,emit);
+                return read(in,claude(settings),group,expected,emit);
             }
         }catch(SocketTimeoutException e){return TIMEOUT;}
         catch(UnknownHostException|ConnectException e){return "İnternete bağlanılamadı. Ağını kontrol et.";}
@@ -135,7 +163,7 @@ final class Online {
         finally{if(connection!=null)connection.disconnect();connection=null;}
     }
 
-    String read(InputStream in,boolean claude,boolean group,Consumer<String> emit)throws Exception{
+    String read(InputStream in,boolean claude,boolean group,JSONArray expected,Consumer<String> emit)throws Exception{
         BufferedReader reader=new BufferedReader(new InputStreamReader(in,StandardCharsets.UTF_8));
         long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(120);
         int length=0,total=0;
@@ -163,9 +191,13 @@ final class Online {
                 if(!type.equals("content_block_delta"))continue;
                 part=item.getJSONObject("delta").optString("text","");
             }else{
-                if(group&&servedBy.isEmpty()){
+                if(group){
                     String name=item.optString("model","");
-                    if(name.matches("[A-Za-z0-9._/-]{1,96}"))servedBy=name.substring(name.lastIndexOf('/')+1);
+                    if(name.matches("[A-Za-z0-9._/-]{1,96}")){
+                        String reported=shortName(name);
+                        if(expected!=null&&!servedBy.isEmpty()&&!servedBy.equals(reported))return UNVERIFIED;
+                        if(servedBy.isEmpty())servedBy=reported;
+                    }
                 }
                 JSONArray choices=item.getJSONArray("choices");
                 if(choices.length()==0)continue;
@@ -174,6 +206,7 @@ final class Online {
                 JSONObject delta=choice.optJSONObject("delta");
                 if(delta==null||!(delta.opt("content") instanceof String))continue;
                 part=delta.getString("content");
+                if(expected!=null&&!part.isEmpty()&&!allowed(expected,servedBy))return UNVERIFIED;
             }
             length+=part.length();
             if(length>32000)return "Yanıt sınırı aşıldı.";

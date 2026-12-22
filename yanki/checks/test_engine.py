@@ -105,6 +105,17 @@ class LocalReasoning(unittest.TestCase):
             dt=datetime.date(2026,12,20)+datetime.timedelta(days=i)
             self.assertEqual(int(think(f'{i} gün sonra hangi gün')['answer'].split()[0]),dt.day)
 
+    def test_polite_date_query_does_not_capture_contextual_dates(self):
+        for text in ("Tarihe bakar mısın rica etsem", "Tarihe bakabilir misiniz?",
+                     "Bugünkü tarihi kontrol eder misin?", "Tarihe baksana", "Tarihe bak"):
+            self.assertEqual(think(text).get('target'), 'tarih', text)
+        for text in ("Faturadaki tarihe bak", "Başvuru tarihine bakar mısın?", "Teslim tarihi",
+                     "Son ödeme tarihi ne", "Vize tarihini söyle", "Belgedeki tarihi kontrol et",
+                     "Son kullanma tarihi hangi gün"):
+            self.assertEqual(think(text).get('tool'), 'arsiv', text)
+        for text in ("Geçmiş tarihe bak", "Randevu için tarihe bak", "2010 tarihine bak"):
+            self.assertNotEqual(think(text).get('target'), 'tarih', text)
+
     def test_actions_need_review(self):
         r=think('Önce pilimi göster sonra saati söyle ardından WhatsApp aç')
         self.assertEqual(r['kind'],'plan')

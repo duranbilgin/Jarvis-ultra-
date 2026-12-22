@@ -90,7 +90,7 @@ def download(url):
     site=urlsplit(url)
     allowed={'tr.wikipedia.org','api.frankfurter.dev','geocoding-api.open-meteo.com','api.open-meteo.com',*_NEWS}
     if site.scheme!='https' or site.netloc not in allowed:raise ValueError('domain')
-    req=Request(url,headers={'User-Agent':'Yanki/1.1.0 (https://github.com/duranbilgin/Jarvis-ultra-)'})
+    req=Request(url,headers={'User-Agent':'Yanki/1.1.1 (https://github.com/duranbilgin/Jarvis-ultra-)'})
     with build_opener(NoRedirect()).open(req,timeout=9) as response:
         data=response.read(262145)
         if response.status!=200 or len(data)>262144:raise ValueError('response')

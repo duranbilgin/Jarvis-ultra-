@@ -25,16 +25,28 @@ ANSWER = b': waiting\r\n\r\n'+event(dict(choices=[dict(delta={'reasoning_content
 
 class CloudTests(TestCase):
     def test_comparison_is_separate(self):
-        for model in cloud.MODELS:
+        for model in cloud.MODELS + cloud.SECONDARY:
             data=json.loads(cloud.request('aynı soru',model).data)
-            self.assertEqual(len(data['models']),2)
+            choices={cloud.family(m) for m in data['models']}
+            self.assertEqual(choices, set(cloud.FAMILIES) - {cloud.family(model)})
             self.assertNotIn(model,data['models'])
-            self.assertTrue(all(('gemma' in m.lower()) != ('gemma' in model.lower()) for m in data['models']))
+            self.assertTrue(all(m in cloud.MODELS+cloud.SECONDARY for m in data['models']))
             self.assertEqual(data['messages'][1:], [dict(role='user',content='aynı soru')])
         with self.assertRaises(cloud.ChatError):cloud.request('test','unknown')
         self.assertEqual(cloud.readable('## Başlık\n- **Liste**'),'Başlık\n• Liste')
         self.assertEqual(cloud.readable('`**abc**`'),'`**abc**`')
         self.assertIn('kabul etmiyor',cloud.error_for(403))
+
+    def test_second_opinion_verifies_returned_model_before_display(self):
+        self.assertFalse(cloud.can_compare('Gemma-Qwen'))
+        self.assertEqual(cloud.alternatives('Qwen4-35B-A3B'),'Gemma veya Llama')
+        self.assertEqual(tuple(json.loads(cloud.request('soru').data)['models']),cloud.MODELS)
+        for name in ('Qwen3.8-Flash-Next', 'not-known', '', None):
+            body = event(dict(model=name,choices=[dict(delta=dict(content='Gösterme'))]))+DONE
+            with self.assertRaisesRegex(cloud.ChatError,cloud.UNVERIFIED):
+                cloud.Turn('Qwen4-35B-A3B').read(Response(body), self.fail, time.monotonic()+3)
+        valid = event(dict(model=cloud.SECONDARY[0],choices=[dict(delta=dict(content='Yanıt'))]))+DONE
+        self.assertEqual(cloud.Turn('Qwen4-35B-A3B').read(Response(valid),lambda _:True,time.monotonic()+3),'Yanıt')
 
     def test_no_account_history_or_tools(self):
         req=cloud.request('Merhaba')

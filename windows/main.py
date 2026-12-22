@@ -37,7 +37,7 @@ if sys.argv[1:] == ['--self-test']:
     sys.exit(0)
 
 root=tk.Tk()
-root.title('Yankı  ·  1.1.0')
+root.title('Yankı  ·  1.1.1')
 if getattr(sys, 'frozen', False) and sys.platform=='win32':
     root.iconbitmap(default=os.path.join(sys._MEIPASS,'yanki.ico'))
 root.geometry(f'{min(1150,root.winfo_screenwidth()-40)}x{min(820,root.winfo_screenheight()-72)}')
@@ -54,6 +54,19 @@ style.map('Send.TButton',background=[('pressed','#40c6e7'),('active','#83edff')]
 style.configure('Stop.TButton',background='#49232d',foreground='#ffc4c7',bordercolor='#924958')
 style.configure('TEntry',fieldbackground='#0d1a2b',foreground='white',insertcolor='white',padding=7)
 style.map('TEntry',fieldbackground=[('readonly','#0d1a2b')])
+# The clam theme otherwise uses a pale read-only field with pale text.
+style.configure('TCombobox', padding=7, fieldbackground='#0d1a2b', foreground='#e8efff',
+                background='#203a55', bordercolor='#385673', lightcolor='#203a55',
+                darkcolor='#203a55', arrowcolor='#68f3d7', arrowsize=16)
+style.map('TCombobox', fieldbackground=[('readonly','#0d1a2b')],
+          foreground=[('readonly','#e8efff')], selectforeground=[('readonly','#ffffff')],
+          selectbackground=[('readonly','#185467')], background=[('active','#14546a')])
+style.configure('TMenubutton', background='#102035', foreground='#e8efff', arrowcolor='#68f3d7',
+                bordercolor='#385673', lightcolor='#102035', darkcolor='#102035', padding=6)
+style.map('TMenubutton', background=[('active','#14546a')], foreground=[('active','#ffffff')])
+for key, value in [('background','#102035'),('foreground','#e8efff'),
+                   ('selectBackground','#185467'),('selectForeground','#ffffff')]:
+    root.option_add('*TCombobox*Listbox.'+key, value)
 style.configure('Nav.TButton',anchor='w',padding=(13,3),font=('Segoe UI',10,'bold'),background='#102035',foreground='#e8efff')
 style.map('Nav.TButton',background=[('active','#1b3850'),('pressed','#175560')],foreground=[('active','#68f3d7')])
 style.map('TCheckbutton',background=[('active','#133448')])
@@ -720,6 +733,12 @@ if sys.argv[1:] == ['--ui-test']:
         yanki.dictionary()
         root.update()
         if not yanki.teach_button.winfo_ismapped() or yanki.phrase.winfo_width()<120:sys.exit(1)
+        yanki.metric.current(2)
+        root.update()
+        if yanki.metric.get()!='Pil' or yanki.metric.winfo_height()<24:sys.exit(1)
+        for state in [('readonly',), ('readonly', 'focus')]:
+            if style.lookup('TCombobox','fieldbackground',state) != '#0d1a2b':sys.exit(1)
+            if style.lookup('TCombobox','foreground',state) != '#e8efff':sys.exit(1)
         yanki.close()
         choose('2400 TL’ye %20 indirim yap, sonra sonuca %10 KDV ekle ve kalanı üç kişiye böl')
         submit()

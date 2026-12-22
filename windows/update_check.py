@@ -4,13 +4,13 @@ import re
 import urllib.request
 import webbrowser
 
-CURRENT_VERSION = (1, 1, 0)
+CURRENT_VERSION = (1, 1, 1)
 RELEASES = 'https://github.com/duranbilgin/Jarvis-ultra-/releases'
 API = 'https://api.github.com/repos/duranbilgin/Jarvis-ultra-/releases?per_page=50'
 
 
 def check():
-    req = urllib.request.Request(API, headers={'Accept':'application/vnd.github+json','User-Agent':'Yanki/1.1.0'})
+    req = urllib.request.Request(API, headers={'Accept':'application/vnd.github+json','User-Agent':'Yanki/1.1.1'})
     try:
         with urllib.request.urlopen(req,timeout=10) as response:
             releases = json.loads(response.read(2**20))
