@@ -493,9 +493,11 @@ apk=Path(release) if release else next(Path('android/app/build/outputs/apk/debug
 try:
     adb('shell','svc','power','stayon','true')
     adb('shell','settings','put','system','screen_off_timeout','1800000')
+    adb('shell','cmd','connectivity','airplane-mode','enable')
     adb('shell','svc','wifi','disable')
     adb('shell','svc','data','disable')
-    print('Wi-Fi and mobile data disabled on emulator',flush=True)
+    assert adb('shell','settings','get','global','airplane_mode_on') == '1'
+    print('Airplane mode enabled, Wi-Fi and mobile data disabled on emulator',flush=True)
     adb('shell','wm','size','720x1520')
     adb('shell','wm','density','320')
     adb('shell','settings','put','secure','show_ime_with_hard_keyboard','1')
@@ -563,8 +565,21 @@ try:
     click('Gönder')
     wait(lambda ns:'Vazgeç' in texts(ns))
     click('Gönder')
-    wait(lambda ns:'Tekrar dene' in texts(ns),75)
-    print('Online review, cancellation, retained draft and offline recovery OK',flush=True)
+    # Some virtual devices have a wired default network even in airplane mode.
+    # After explicit confirmation, require either a real sourced response or recovery UI.
+    state=adb('shell','dumpsys','connectivity')
+    status=re.search(r'Active default network:\s*([^\n]+)',state)
+    print('Default network after radio shutdown:',status.group(1)[:30] if status else 'unknown',flush=True)
+    result=wait(lambda q:'Tekrar dene' in texts(q) or 'Devamını sor' in texts(q),145)
+    if 'Tekrar dene' in texts(result):
+        assert 'Bağlantılar' in texts(result)
+        assert 'Kaynak: AI Horde' not in texts(result)
+        print('Reviewed request failed and recovery actions are available OK',flush=True)
+    else:
+        assert 'Çevrimiçi  ·' in texts(result) and 'Kaynak: AI Horde' in texts(result)
+        assert 'Sesli oku' in texts(result)
+        print('Emulator still connected, explicitly approved reply with source OK',flush=True)
+    print('Online review, cancellation and retained draft OK',flush=True)
     send('arastir bana uzayi anlat')
     ns=wait(lambda ns:'Sorguyu düzenle' in texts(ns))
     assert any(n['text']=='uzay' for n in ns)
@@ -572,6 +587,7 @@ try:
     wait(lambda ns:any(n['class']=='android.widget.EditText' and n['text']=='bana uzayi anlat' for n in ns))
     print('Reviewed Turkish web query and editing OK',flush=True)
     adb('shell','am','force-stop',package)
+    adb('shell','cmd','connectivity','airplane-mode','disable')
     adb('shell','svc','wifi','enable')
     adb('shell','svc','data','enable')
     adb('shell','am','start','-W','-n',package+'/com.jarvis.ultra.MainActivity')

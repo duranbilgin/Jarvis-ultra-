@@ -111,6 +111,19 @@ public class CommunityTest {
         assertEquals("Durduruldu.",client.stream(Online.community(),"soru",s->fail()));
     }
 
+    @Test public void lostConnectionDoesNotSendTwiceOrLeakTheQuestion()throws Exception{
+        for(IOException failure:new IOException[]{new java.net.UnknownHostException("private"),
+                new java.net.ConnectException("private"),new java.net.SocketTimeoutException("private")}){
+            int[] calls={0};
+            Online online=new Online(url->{calls[0]++;throw failure;});
+            String answer=online.stream(Online.community(),"private",s->fail("Unexpected token"));
+            assertEquals(1,calls[0]);
+            assertFalse(answer.contains("private"));
+            assertTrue(answer.equals(Online.TIMEOUT)||answer.contains("bağlanılamadı"));
+            assertTrue(online.servedBy().isEmpty());
+        }
+    }
+
     @Test public void noSilentRetryOnUpstreamErrorOrIncompleteStream()throws Exception{
         for(String reply:new String[]{SAMPLE.replace("stop","length"),SAMPLE.split("data: \\[DONE")[0],
              "data: {\"error\":{\"message\":\"untrusted\"}}\n\ndata: [DONE]\n",
