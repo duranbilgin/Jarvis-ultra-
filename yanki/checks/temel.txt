@@ -1,0 +1,6 @@
+# Cihazdan saat, takvim günü, pil doluluğu, RAM veya disk alanı istekleri. İlk dört biçim temel örnekler.
+saat|saat kaç|saati söyle|saat kaç oldu|Hey Jarvis saat kaç|vakit kaç|Şu an saat kaç|saati söylesene|saatin kaçı gösteriyor|saat kac acaba|şimdiki saat ne
+tarih|bugünün tarihi|tarih ne|bugün ayın kaçı|bugün günlerden ne|tarihi oku|Bugün ayın kaçındayız|hangi gündeyiz|bugunun tarihi nedir|Şu an günlerden ne|bana tarihi söyle
+pil|pil durumunu söyle|şarjım kaç|pil ne kadar|batarya yüzde kaç|Şarjım ne kadar kaldı|şarjım kaçta|Pilimi göster|sarj durumum nasil|bataryaya bak|pil seviyesini söyler misin
+bellek|ram durumunu söyle|ram ne kadar|bellek durumu|telefonun ram durumu|RAM kullanımı|kalan belleği göster|Boş RAM var mı|bellek kullanimina bak|ne kadar ram var|şu anki bellek bilgisi
+disk|depolama alanını söyle|depolama alanını söyle.|Hey Jarvis depolama alanını söyle|Depolama alanını söyle!|diskte ne kadar yer kaldı|boş alanı göster|hafızam dolu mu|disk durumu|depolamayı kontrol et|kalan alanim kac gb

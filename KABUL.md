@@ -1,5 +1,13 @@
 # Kabul izleme • nihai kabul beklemede
 
+## Yankı 1.1.1 kapsamı
+
+Bu sayfa JARVIS Ultra şartnamesindeki 57 telefon ve 60 bilgisayar bölümünün izleme kaydıdır. Yankı, bu çalışmayı ayrı uygulama kimlikleriyle sürdürür. Türkçe komut modeli, adımlı hesaplar, kişisel sözlük, şifreli metin kaynakları, satır karşılaştırması ve onaylı ikinci görüş için [sürüm raporuna](releases/yanki-1.1.1/README.md) ve [ölçümlere](docs/yanki/ARASTIRMA.md) bakın. Eski sürüm gözlemleri aşağıda kendi sürüm numaralarıyla korunmuştur.
+
+Telefonun gerçek rehberi, WhatsApp kurulumu, mikrofon ve uyandırma hizmeti, HyperOS arka plan kısıtları ve iki fiziksel cihaz arasındaki akış hızı henüz doğrulanmadı. Ekran görüntüsü PC’den telefona gider. Telefonun canlı ekranını Windows’a aktarma, uzaktan ses, tam çift yönlü eşitleme ve otomatik geri alma kapsam dışındadır. Yapay zekâ cevabı kullanıcı adına işlem başlatmaz.
+
+## Şartname tablosunu okuma
+
 Kısmi işareti ilgili kaynak kodunun bulunduğunu gösterir. Açık maddeler uygulanmamış veya doğrulanmamıştır. Hiçbir bölüm gerçek cihaz kabulünden geçmedi.
 
 [0.7.0 doğrulama raporu](releases/0.7.0/README.md) imzalı Android güncellemesini, temiz kurulumu, Windows kurulumunu ve çevrimiçi sohbeti kapsar. İki platformda AI Horde üzerinden Türkçe yanıt alındı. Onay, iptal ve bağlantı kesilmesi kontrolleri yapıldı. Kişisel sağlayıcı hesaplarıyla ücretli deneme yapılmadı.

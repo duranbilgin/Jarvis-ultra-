@@ -2,7 +2,7 @@
 
 Sohbet için hesap gerektirmeyen [AI Horde](https://aihorde.net/) bağlantısı eklendi. Telefon komutları, çeviri ve görsellerden yazı okuma cihazda çalışır. 1,11 GB boyutundaki Qwen3 sohbet modeli kurulumlara eklenmedi. Yeni kurulumda ilk sohbet için model indirilmez.
 
-[Resimli kullanım kılavuzu](Jarvis-0.7.0-Kilavuz.pdf) · [Kurulum ve veri taşıma](../../YAYIN.md) · [Dosya özetleri](SHA256SUMS.txt)
+[Resimli kullanım kılavuzu](Jarvis-0.7.0-Kilavuz.pdf) · [Kurulum ve veri taşıma](../../JARVIS-YAYIN-0.7.md) · [Dosya özetleri](SHA256SUMS.txt)
 
 | Hedef | Dosya | Bayt | 0.6.2’ye göre küçülme |
 |---|---|---:|---:|

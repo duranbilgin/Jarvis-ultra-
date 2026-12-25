@@ -10,7 +10,7 @@ Paketler 15 Aralık 2026’da üretildi. GitHub’dan indirilen dosyalar 18 Aral
 | Windows 10/11 x64 | Jarvis-Ultra-0.6.2.msi | 1.219.260.416 | Kullanıcı hesabına kurulum |
 | Windows 10/11 x64 | Jarvis-Ultra-0.6.2-Portable.zip | 1.217.729.741 | İçeriğin tamamını aynı klasöre çıkartıp JarvisUltra.exe dosyasını açın |
 
-Windows için iki seçenekten biri yeterlidir. Windows dosyalarında Authenticode yayıncı imzası yoktur. SHA-256 karşılaştırması dosyanın bütünlüğünü gösterir. Ayrıntılı [kurulum ve güncelleme bilgilerini](../../YAYIN.md) okuyabilirsiniz.
+Windows için iki seçenekten biri yeterlidir. Windows dosyalarında Authenticode yayıncı imzası yoktur. SHA-256 karşılaştırması dosyanın bütünlüğünü gösterir. Ayrıntılı [kurulum ve güncelleme bilgilerini](../../JARVIS-YAYIN-0.7.md) okuyabilirsiniz.
 
 ## Android
 
@@ -39,11 +39,11 @@ Qwen3 1.7B Q4_K_M, iki yönlü Türkçe–İngilizce çeviri ve yerel yazı tan�
 
 İnternet sekmesi onaylanan sorgular için Türkçe Vikipedi, Open-Meteo, Frankfurter, TRT Haber ve NTV kullanır. Bu kaynaklar hesap gerektirmez. Üçüncü taraf üretken yapay zekâ hizmetleri için kendi hesabınız ve erişim anahtarınız gerekir. Ücretli sağlayıcıların gerçek hesapları denenmedi.
 
-[Komutlar ve izinler](../../README.md) · [Aktarım protokolü](../../PROTOKOL.md) · [Model ve servis kaynakları](../../android/app/src/main/assets/NOTICE.txt) · [Çeviri lisansları](../../android/app/src/main/assets/translation/SOURCES.txt)
+[Komutlar ve izinler](../../JARVIS-0.7.md) · [Aktarım protokolü](../../PROTOKOL.md) · [Model ve servis kaynakları](../../android/app/src/main/assets/NOTICE.txt) · [Çeviri lisansları](../../android/app/src/main/assets/translation/SOURCES.txt)
 
 ## Dosya doğrulama
 
-Windows PowerShell’de indirilen MSI dosyasının bulunduğu klasörde `Get-FileHash .\Jarvis-Ultra-0.6.2.msi -Algorithm SHA256` komutuyla hesaplanan değeri [listede](SHA256SUMS.txt) aynı dosya adına karşılık gelen değerle karşılaştırabilirsiniz. Farklılık varsa dosyayı çalıştırmayın. İmzalı Android uygulamasının sertifika parmak izi [kurulum belgesinde](../../YAYIN.md) bulunur.
+Windows PowerShell’de indirilen MSI dosyasının bulunduğu klasörde `Get-FileHash .\Jarvis-Ultra-0.6.2.msi -Algorithm SHA256` komutuyla hesaplanan değeri [listede](SHA256SUMS.txt) aynı dosya adına karşılık gelen değerle karşılaştırabilirsiniz. Farklılık varsa dosyayı çalıştırmayın. İmzalı Android uygulamasının sertifika parmak izi [kurulum belgesinde](../../JARVIS-YAYIN-0.7.md) bulunur.
 
 ## Kullanılan bileşenler
 

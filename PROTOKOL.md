@@ -1,5 +1,7 @@
 # J1 yerel oturumu
 
+Yankı 1.1.1 aynı J1 oturum protokolünü kullanır. İlk kurulum ve ekran paylaşımı için [eşleştirme adımları](README.md#telefon-ile-bilgisayarı-bağlayın) geçerlidir. **Kaynaklarım** arşivi ve kişisel sözlük cihaz bazında kalır. Kaynak okuma izni Windows görev merkezindeki ayrı kayıtlı kaynaklar içindir. PC modeline soru iletimi, bilgisayardaki yerel konuşma servisini kullanır. AI Horde uç noktasına köprü üzerinden istek gönderilmez.
+
 PC tek özel IPv4 adresinde TCP 47821 dinler. Kod IP, eğik çizgi ve standart Base64 ile kodlanmış 32 rastgele bayttır. Kodun sahibi oturum açabilir. Gizli bir kanalda elle aktarın. Kalıcı cihaz kimliği veya sertifika doğrulaması yoktur.
 
 Her isteğin yanıtı alınmadan sonraki istek gönderilmez. Ekran akışında bağlantı yeniden kullanılır. LF sonlandırmalı Base64 satırında 12 bayt rastgele nonce, AES-256-GCM ile şifrelenmiş UTF-8 JSON ve 16 bayt etiket yer alır. Ek doğrulama verisi istekte J1/request ve yanıtta J1/response. Sunucu 65536 bayt satır kabul eder. Yanıt aynı UUID id değerini taşımalıdır.

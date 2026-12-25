@@ -1,0 +1,21 @@
+set,group,n,JARVIS_0.7,Yanki_1.0,Yanki_1.1,Yanki_1.1.1
+examples,saat,10,4,10,10,10
+examples,tarih,10,4,10,10,10
+examples,pil,10,4,9,10,10
+examples,bellek,10,4,10,10,10
+examples,disk,10,2,9,10,10
+examples,all,50,18,48,50,50
+separate set,saat,6,0,5,6,6
+separate set,tarih,6,0,3,5,6
+separate set,pil,6,0,6,6,6
+separate set,bellek,6,0,6,6,6
+separate set,disk,6,0,5,6,6
+separate set,all,30,0,25,29,30
+unrelated,false positives,36,0,2,0,0
+everyday,saat,10,0,9,8,8
+everyday,tarih,10,0,8,8,8
+everyday,pil,10,0,8,9,9
+everyday,bellek,10,0,8,8,8
+everyday,disk,10,0,9,10,10
+everyday,all,50,0,42,43,43
+near misses,false positives,50,0,14,13,12
