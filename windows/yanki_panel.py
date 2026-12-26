@@ -83,7 +83,7 @@ class YankiDesk:
         self.visible = True
         self.frame.place(x=0, y=0, relwidth=1, relheight=1)
         self.frame.lift()
-        nav = row(self.frame)
+        self.nav = nav = row(self.frame)
         label(nav, 'Y A N K I', MINT, 14, True).pack(side='left', padx=(0, 17))
         label(nav, title, TEXT, 17, True).pack(side='left')
         action(nav, 'Ana ekran', self.close, side='right')
@@ -180,6 +180,7 @@ class YankiDesk:
     def examples(self):
         panel = self.page('Örnekler', 'Birini seç, metni düzenle ve Gönder’e bas. Hesaplar bu bilgisayarda yapılır.')
         bottom = row(panel, side='bottom')
+        action(self.nav, 'Dünya saati', self.clock, side='right')
         action(bottom, 'Bana öğret', self.dictionary, True)
         action(bottom, 'Kaynaklarım', self.library)
         action(bottom, 'Metni incele', self.edit_new)
@@ -195,6 +196,10 @@ class YankiDesk:
             line = label(inner, sample, TEXT, 10)
             line.pack(fill='x')
             line.bind('<Configure>', lambda e: e.widget.configure(wraplength=max(120, e.width-8)))
+
+    def clock(self):
+        from world_panel import show
+        show(self, self.animator, query('cities')['zones'])
 
     def plan(self, plan):
         steps = plan['steps']

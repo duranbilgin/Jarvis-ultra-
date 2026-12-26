@@ -22,6 +22,7 @@ Json run(const Json& req,const Network& model) {
     string op=req.at("op");
     string raw=req.value("text","");
     if(raw.size()>60000) throw std::invalid_argument("too long");
+    if(op=="cities")return world::catalog();
     if(op=="lessons") return lessons::validate(req);
     if(op=="intent") return model.classify(fold(raw)).describe();
     if(op=="think") return think(req,raw,model);

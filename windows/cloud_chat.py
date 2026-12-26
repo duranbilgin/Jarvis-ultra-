@@ -75,7 +75,7 @@ def request(prompt, avoid=''):
                            include_reasoning=False, context_fit='reject'))
     return urllib.request.Request(URL, json.dumps(body, ensure_ascii=False).encode('utf-8'),
         {'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'Cache-Control': 'no-store',
-         'Client-Agent': 'Yanki:1.1.1:https://github.com/duranbilgin/Jarvis-ultra-'})
+         'Client-Agent': 'Yanki:1.2.0:https://github.com/duranbilgin/Jarvis-ultra-'})
 
 
 def error_for(code):

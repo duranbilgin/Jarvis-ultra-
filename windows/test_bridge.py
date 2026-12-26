@@ -58,6 +58,54 @@ class Exchange(TestCase):
             self.assertIn('error', self.send(self.packet('frame')))
             grab.assert_called_once()
 
+    def test_binary_frame_and_unchanged_consent(self):
+        import json
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        self.pair()
+
+        def media(**options):
+            raw = base64.b64decode(self.session.process(self.packet('frame',media='jpeg-v2',**options)))
+            body = AESGCM(self.key).decrypt(raw[:12],raw[12:],b'J1/response')
+            header, metadata, jpeg = body.split(b'\n',2)
+            self.assertEqual(header,b'YF2')
+            meta = json.loads(metadata)
+            self.assertEqual(meta['id'], self.task)
+            return meta,jpeg
+
+        frame = b'\xff\xd8test\n\n\n\xff\xd9'
+        with patch('sharing.frame',return_value=frame) as grab,patch('desktop.dispatch') as control:
+            self.assertIn('error',self.send(self.packet('frame',media='jpeg-v2')))
+            grab.assert_not_called()
+            self.session.grant('frame',True)
+            first,jpeg=media()
+            self.assertEqual(jpeg,frame)
+            self.assertFalse(first['unchanged'])
+            same,jpeg=media(previous=first['tag'],text='unauthorized input')
+            self.assertTrue(same['unchanged'])
+            self.assertEqual(jpeg,b'')
+            self.assertFalse(same['control'])
+            self.assertIn('warning',same)
+            control.assert_not_called()
+            grab.return_value=frame+b'1'
+            different,jpeg=media(previous=same['tag'])
+            self.assertFalse(different['unchanged'])
+            self.assertNotEqual(different['tag'],same['tag'])
+            self.assertEqual(jpeg,frame+b'1')
+            self.session.grant('frame',False)
+            self.assertIn('error',self.send(self.packet('frame',media='jpeg-v2',previous=different['tag'])))
+            self.assertEqual(grab.call_count,3)
+
+    def test_revoke_while_capturing(self):
+        from unittest.mock import patch
+        self.pair()
+        self.session.grant('frame',True)
+        def revoke(*args):
+            self.session.grant('frame',False)
+            return b'no frame must leave'
+        with patch('sharing.frame',side_effect=revoke),self.assertRaises(ValueError):
+            self.session.process(self.packet('frame',media='jpeg-v2'))
+
     def test_revoke_during_inference(self):
         from unittest.mock import patch
         self.pair()

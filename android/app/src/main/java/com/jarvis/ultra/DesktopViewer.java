@@ -14,6 +14,9 @@ final class DesktopViewer extends Dialog {
     private boolean multi, cinema,pad;
     private float pointerX=.5f,pointerY=.5f;
     private TextView cursor;
+    private LinearLayout inputTools;
+    private EditText input;
+    private TextView padToggle;
     private boolean scan,busyScan;
     private long lastScan;
     private com.google.mlkit.vision.text.TextRecognizer ocr;
@@ -31,6 +34,9 @@ final class DesktopViewer extends Dialog {
     private boolean firstFrame=true;
     private long started;
     private int frames;
+    private long downloaded;
+    private int kib;
+    private boolean needsScan;
 
     DesktopViewer(Activity activity,Bridge channel,Consumer<String> finish){
         super(activity,android.R.style.Theme_Material_NoActionBar);
@@ -39,14 +45,23 @@ final class DesktopViewer extends Dialog {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         LinearLayout root=new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(4,15,27));
-        status=new TextView(activity);
-        status.setTextColor(Color.CYAN);
+        Hud h=new Hud(activity);
+        root.setBackgroundColor(Hud.INK);
+        root.setOnApplyWindowInsetsListener((v,in)->{
+            int bottom=in.getSystemWindowInsetBottom();
+            if(android.os.Build.VERSION.SDK_INT>=30)
+                bottom=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime()).bottom;
+            v.setPadding(in.getSystemWindowInsetLeft(),in.getSystemWindowInsetTop(),in.getSystemWindowInsetRight(),bottom);
+            return in;
+        });
+        status=h.text("PC   ·   Bağlanıyor…",12,Hud.CYAN,true);
         status.setGravity(Gravity.CENTER);
-        status.setText("PC • Bağlanıyor…");
-        root.addView(status);
+        status.setPadding(h.dp(10),h.dp(12),h.dp(10),h.dp(12));
+        root.addView(status,new LinearLayout.LayoutParams(-1,-2));
         screen=new ImageView(activity);
         screen.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        screen.setContentDescription("Bilgisayar ekranı");
+        screen.setBackgroundColor(0xff040a11);
         FrameLayout viewport=new FrameLayout(activity);
         viewport.addView(screen,new FrameLayout.LayoutParams(-1,-1));
         cursor=new TextView(activity);
@@ -98,44 +113,59 @@ final class DesktopViewer extends Dialog {
             if(!multi)tap.onTouchEvent(e);
             return true;
         });
-        LinearLayout row=new LinearLayout(activity);
-        EditText input=new EditText(activity);
-        input.setSingleLine();
-        input.setHint("PC’ye yaz");
-        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
-        row.addView(input,new LinearLayout.LayoutParams(0,-2,1));
-        add(row,"Yaz",()->{
-            if(input.length()>0 && queue("text",input.getText().toString(),0,0))input.setText("");
+        caption=h.text("",15,Hud.WHITE,false);
+        caption.setTextIsSelectable(true);
+        caption.setMaxLines(3);caption.setVisibility(View.GONE);
+        caption.setPadding(h.dp(12),h.dp(8),h.dp(12),h.dp(8));
+        root.addView(caption,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout bar=h.stack();
+        bar.setPadding(h.dp(10),0,h.dp(10),h.dp(10));
+        ScrollView panel=new ScrollView(activity){
+            @Override protected void onMeasure(int width,int height){
+                int max=Math.max(h.dp(66),View.MeasureSpec.getSize(height)*2/3);
+                super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(max,View.MeasureSpec.AT_MOST));
+            }
+        };
+        panel.addView(bar);
+        root.addView(panel,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout extra=h.stack();
+        extra.setVisibility(View.GONE);
+        bar.addView(extra);
+        LinearLayout sizes=h.stack();
+        sizes.setVisibility(View.GONE);
+        bar.addView(sizes);
+        String[] choices={"Otomatik","480p","720p","1080p","1440p","2160p"};
+        TextView resolution=h.action(choices[0],false,()->{
+            extra.setVisibility(View.GONE);
+            sizes.setVisibility(sizes.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
         });
-        add(row,"Bitir",this::dismiss);
-        root.addView(row);
-        HorizontalScrollView bar=new HorizontalScrollView(activity);
-        LinearLayout keys=new LinearLayout(activity);
-        Button speed=new Button(activity);
-        speed.setText("Hedef 60 FPS");
+        for(int start=0;start<choices.length;start+=3){
+            LinearLayout line=h.row();
+            TextView[] options=new TextView[3];
+            for(int i=0;i<3;i++){
+                int index=start+i;
+                options[i]=h.action(choices[index],false,()->{
+                    quality.select(index-1);resolution.setText(choices[index]);
+                    sizes.setVisibility(View.GONE);
+                });
+            }
+            h.split(line,options);sizes.addView(line,h.space(7));
+        }
+        TextView speed=h.action("60 FPS",false,()->{});
+        speed.setContentDescription("Hedef 60 FPS");
         speed.setOnClickListener(v->{
             target=target==60?90:target==90?120:target==120?30:60;
-            speed.setText("Hedef "+target+" FPS");
+            speed.setText(target+" FPS");speed.setContentDescription("Hedef "+target+" FPS");
+            Toast.makeText(activity,"Hedef "+target+" FPS",Toast.LENGTH_SHORT).show();
         });
-        keys.addView(speed);
-        Button resolution=new Button(activity);
-        resolution.setText("Otomatik");
-        resolution.setOnClickListener(v->{
-            String[] options={"Otomatik","480p","720p","1080p","1440p","2160p"};
-            new AlertDialog.Builder(activity).setTitle("Görüntü üst sınırı").setItems(options,(d,i)->{
-                quality.select(i-1);resolution.setText(options[i]);
-            }).show();
+        TextView wide=h.action("Tam ekran",false,()->{
+            cinema=true;
+            status.setVisibility(View.GONE);
+            panel.setVisibility(View.GONE);
+            caption.setVisibility(View.GONE);
+            getWindow().getDecorView().setSystemUiVisibility(5894);
         });
-        keys.addView(resolution);
-        add(keys,"1×",()->{zoom=1;screen.setScaleX(1);screen.setScaleY(1);});
-        add(keys,"Tam ekran",()->{
-            cinema=!cinema;
-            status.setVisibility(cinema?View.GONE:View.VISIBLE);
-            row.setVisibility(cinema?View.GONE:View.VISIBLE);
-            bar.setVisibility(cinema?View.GONE:View.VISIBLE);
-            getWindow().getDecorView().setSystemUiVisibility(cinema?5894:0);
-        });
-        add(keys,"Ekranı yorumla",()->{
+        TextView analyze=h.action("Kareyi incele",false,()->{
             if(!(screen.getDrawable() instanceof android.graphics.drawable.BitmapDrawable))return;
             Bitmap snapshot=((android.graphics.drawable.BitmapDrawable)screen.getDrawable()).getBitmap();
             new AlertDialog.Builder(activity).setTitle("Tek kareyi incele")
@@ -152,35 +182,60 @@ final class DesktopViewer extends Dialog {
                     }).start();
                 }).setNegativeButton("İptal",null).show();
         });
-        Button padToggle=new Button(activity);
-        padToggle.setText("Dokunmatik yüzey");
+        TextView reset=h.action("Yakınlığı sıfırla",false,()->{zoom=1;screen.setScaleX(1);screen.setScaleY(1);});
+        LinearLayout tools=h.row();
+        h.split(tools,reset,analyze);
+        extra.addView(tools,h.space(7));
+        inputTools=h.stack();inputTools.setVisibility(View.GONE);
+        extra.addView(inputTools);
+        LinearLayout keyRow=h.row();
+        padToggle=h.action("Dokunmatik yüzey",false,()->{});
         padToggle.setOnClickListener(v->{
             pad=!pad;zoom=1;screen.setScaleX(1);screen.setScaleY(1);
             cursor.setVisibility(pad?View.VISIBLE:View.GONE);
             padToggle.setText(pad?"Doğrudan dokun":"Dokunmatik yüzey");
             cursor.post(this::positionCursor);
         });
-        keys.addView(padToggle);
-        caption=new TextView(activity);
-        caption.setTextColor(Color.WHITE);caption.setMaxLines(3);caption.setVisibility(View.GONE);
-        root.addView(caption);
-        Button reading=new Button(activity);
-        reading.setText("Canlı metin");
+        inputTools.addView(padToggle,h.space(7));
+        h.split(keyRow,h.action("Enter",false,()->queue("enter","",0,0)),h.action("Sil",false,()->queue("backspace","",0,0)),
+                  h.action("↑",false,()->queue("up","",0,0)),h.action("↓",false,()->queue("down","",0,0)));
+        inputTools.addView(keyRow,h.space(7));
+        LinearLayout edit=h.row();
+        input=new EditText(activity);
+        input.setSingleLine();input.setTextColor(Hud.WHITE);input.setHintTextColor(Hud.SOFT);
+        input.setBackground(h.shape(Hud.PANEL,Hud.EDGE,12));
+        input.setPadding(h.dp(12),h.dp(8),h.dp(12),h.dp(8));
+        input.setMinHeight(h.dp(48));
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        input.setHint("PC’ye yaz");
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
+        edit.addView(input,new LinearLayout.LayoutParams(0,-2,2));
+        TextView send=h.action("Yaz",true,()->{
+            if(input.length()>0 && queue("text",input.getText().toString(),0,0))input.setText("");
+        });
+        LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(0,-2,1);
+        sendParams.leftMargin=h.dp(7);
+        edit.addView(send,sendParams);
+        inputTools.addView(edit,h.space(7));
+        TextView reading=h.action("Canlı metin",false,()->{});
         reading.setOnClickListener(v->{
-            scan=!scan;
+            scan=!scan;needsScan=scan;
             reading.setText(scan?"Okumayı durdur":"Canlı metin");
+            reading.setTextColor(scan?Hud.CYAN:Hud.WHITE);
             caption.setVisibility(scan?View.VISIBLE:View.GONE);
             caption.setText(scan?"Yerel metin tanıma…":"");
             if(scan&&ocr==null)ocr=com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
         });
-        keys.addView(reading);
-
-        add(keys,"Enter",()->queue("enter","",0,0));
-        add(keys,"Sil",()->queue("backspace","",0,0));
-        add(keys,"↑",()->queue("up","",0,0));
-        add(keys,"↓",()->queue("down","",0,0));
-        bar.addView(keys);
-        root.addView(bar);
+        TextView toggle=h.action("Araçlar",false,()->{
+            sizes.setVisibility(View.GONE);
+            extra.setVisibility(extra.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+        });
+        TextView finishView=h.action("Bitir",false,this::dismiss);
+        finishView.setTextColor(Hud.RED);
+        finishView.setBackground(h.tap(0xff341d2b,0xff734052,13));
+        LinearLayout displayRow=h.row(),actions=h.row();
+        h.split(displayRow,speed,resolution,wide);bar.addView(displayRow,h.space(7));
+        h.split(actions,reading,toggle,finishView);bar.addView(actions,h.space(7));
         setContentView(root);
         setOnDismissListener(d->{
             running=false;
@@ -191,13 +246,6 @@ final class DesktopViewer extends Dialog {
             finish.accept(failure);
         });
         setOnShowListener(d->new Thread(()->stream(activity),"PC-view").start());
-    }
-
-    private void add(LinearLayout row,String title,Runnable task){
-        Button button=new Button(getContext());
-        button.setText(title);
-        button.setOnClickListener(v->task.run());
-        row.addView(button);
     }
 
     private TextView caption;
@@ -227,21 +275,28 @@ final class DesktopViewer extends Dialog {
             return false;
         }
         try{
-            return events.offer(new JSONObject().put("action",action).put("value",value)
-                    .put("x",x).put("y",y).toString());
+            synchronized(events){
+                boolean offered=events.offer(new JSONObject().put("action",action).put("value",value)
+                        .put("x",x).put("y",y).toString());
+                events.notifyAll();
+                return offered;
+            }
         }catch(Exception e){return false;}
     }
 
     private void stream(Activity activity){
         started=SystemClock.elapsedRealtime();
         long deadline=System.nanoTime();
+        Bitmap lastImage=null;
+        int repeated=0;
         try{
             while(running){
                 String action=events.poll();
                 long begin=SystemClock.elapsedRealtime();
-                JSONObject result=link.frame(action==null?"":action,quality.height());
+                int requested=quality.height();
+                Picture picture=link.picture(action==null?"":action,requested);
+                JSONObject result=picture.info;
                 long latency=SystemClock.elapsedRealtime()-begin;
-                quality.sample(latency,target);
                 if(result.optBoolean("restored")){
                     events.clear();
                     result.put("warning","Yeniden bağlandı. Bekleyen girdiler iptal edildi.");
@@ -250,40 +305,74 @@ final class DesktopViewer extends Dialog {
                     failure=result.getString("error");
                     break;
                 }
-                byte[] data=android.util.Base64.decode(result.getString("jpeg"),2);
-                Bitmap image=BitmapFactory.decodeByteArray(data,0,data.length);
-                if(image==null)throw new java.io.IOException();
+                if(!picture.unchanged){
+                    BitmapFactory.Options bounds=new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds=true;
+                    BitmapFactory.decodeByteArray(picture.data,picture.offset,picture.length,bounds);
+                    if(bounds.outWidth<1||bounds.outWidth>3840||bounds.outHeight<1||bounds.outHeight>requested)
+                        throw new java.io.IOException("Görüntü boyutu geçersiz.");
+                    lastImage=BitmapFactory.decodeByteArray(picture.data,picture.offset,picture.length);
+                    quality.sample(SystemClock.elapsedRealtime()-begin,target);
+                    repeated=0;
+                }else repeated++;
+                if(lastImage==null)throw new java.io.IOException();
+                Bitmap image=lastImage;
                 while(rendering&&running)Thread.sleep(3);
                 rendering=true;
                 activity.runOnUiThread(()->{
                     if(!running)return;
-                    screen.setImageBitmap(image);
-                    if(pad)positionCursor();
-                    if(scan&&!busyScan&&SystemClock.elapsedRealtime()-lastScan>1500){
-                        busyScan=true;lastScan=SystemClock.elapsedRealtime();
+                    if(!picture.unchanged){
+                        screen.setImageBitmap(image);
+                        if(pad)positionCursor();
+                        if(scan)needsScan=true;
+                    }
+                    if(scan&&needsScan&&!busyScan&&SystemClock.elapsedRealtime()-lastScan>1500){
+                        busyScan=true;needsScan=false;lastScan=SystemClock.elapsedRealtime();
                         ocr.process(com.google.mlkit.vision.common.InputImage.fromBitmap(image,0))
                             .addOnSuccessListener(t->{if(running&&scan)caption.setText(t.getText().isEmpty()?"Metin bulunamadı.":t.getText());})
                             .addOnCompleteListener(t->busyScan=false);
                     }
                     boolean changed=enabled!=result.optBoolean("control");
                     enabled=result.optBoolean("control");
+                    if(changed){
+                        inputTools.setVisibility(enabled?View.VISIBLE:View.GONE);
+                        status.setTextColor(enabled?Hud.VIOLET:Hud.CYAN);
+                        if(!enabled){
+                            input.setText("");pad=false;cursor.setVisibility(View.GONE);
+                            padToggle.setText("Dokunmatik yüzey");
+                        }
+                    }
                     if(!enabled)events.clear();
                     if(result.has("warning"))Toast.makeText(activity,result.optString("warning"),Toast.LENGTH_SHORT).show();
-                    frames++;
+                    if(!picture.unchanged)frames++;
+                    downloaded+=picture.received;
                     long elapsed=SystemClock.elapsedRealtime()-started;
                     if(elapsed>=1000){
                         fps=Math.round(frames*1000f/elapsed);
+                        kib=Math.round(downloaded*1000f/(1024*elapsed));
+                        downloaded=0;
                         frames=0;
                         started=SystemClock.elapsedRealtime();
                     }
-                    if(firstFrame||changed||elapsed>=1000)status.setText((enabled?"KONTROL • Dokun / basılı tut":"YALNIZ İZLEME")+"  •  "+(fps<0?"…":fps)+" FPS • "+latency+" ms • "+image.getHeight()+"p");
+                    if(firstFrame||changed||elapsed>=1000){
+                        String pace=fps<0?"Bağlandı":fps==0?"Sabit görüntü":fps+" FPS";
+                        status.setText((enabled?"KONTROL":"YALNIZ İZLEME")+"   ·   "+image.getHeight()+"p   ·   "+pace+
+                                "   ·   "+latency+" ms"+(fps<0?"":"   ·   "+kib+" KiB/sn"));
+                    }
                     firstFrame=false;
                     rendering=false;
                 });
                 long now=System.nanoTime();
-                deadline=Math.max(now,deadline+1_000_000_000L/quality.rate(target));
+                // Poll static screens less often. New input wakes the sender below.
+                int rate=repeated>=15?Math.min(12,target):quality.rate(target);
+                long period=1_000_000_000L/rate;
+                deadline=Math.min(now+period,Math.max(now,deadline+period));
                 long delay=deadline-now;
-                if(delay>0)Thread.sleep(delay/1000000,(int)(delay%1000000));
+                if(delay>0){
+                    synchronized(events){
+                        if(events.isEmpty()&&running)events.wait(delay/1000000,(int)(delay%1000000));
+                    }
+                }
             }
         }catch(Exception e){
             if(running)failure="Görüntü kesildi. PC’de paylaşım iznini ve ağı kontrol edin.";

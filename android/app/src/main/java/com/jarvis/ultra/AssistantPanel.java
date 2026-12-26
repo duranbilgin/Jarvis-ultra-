@@ -269,6 +269,13 @@ final class AssistantPanel {
             int index=i;
             tile(menuGlyph(items[i]),CYAN,items[i],"",()->{home();choose.accept(index);});
         }
+        filterTiles(filter,first,items);
+    }
+    void globe(){
+        orb.preview(true);
+        body.addView(orb,new LinearLayout.LayoutParams(-1,dp(112)));
+    }
+    void filterTiles(EditText filter,int first,String[] items){
         if(filter==null)return;
         TextView empty=note("Sonuç bulunamadı. Daha kısa bir kelime dene.");
         empty.setVisibility(View.GONE);
@@ -278,7 +285,7 @@ final class AssistantPanel {
             public void beforeTextChanged(CharSequence s,int a,int n,int k){}
             public void onTextChanged(CharSequence s,int a,int b,int k){}
             public void afterTextChanged(android.text.Editable value){
-                if(screen!=MENU||filter.getParent()!=body)return;
+                if((screen!=MENU&&screen!=YANKI)||filter.getParent()!=body)return;
                 String term=searchable(value.toString().trim());
                 boolean any=false;
                 for(int i=0;i<items.length;i++){

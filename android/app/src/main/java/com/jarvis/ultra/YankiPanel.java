@@ -193,6 +193,7 @@ final class YankiPanel {
     void examples(){
         ui.page("Örnekler",false,ui::home);
         ui.tile(16,VIOLET,"Bana öğret","Kendi ifadelerini cihazına kaydet",()->dictionary(this::examples));
+        ui.tile(12,CYAN,"Dünya saati","Şehir seç, saati ve gün farkını gör",()->new ClockPanel(app,ui,this::examples).start());
         ui.note("Bir örnek seç. Metni göndermeden önce değiştirebilirsin.");
         if(lastPlan!=null)ui.tile(3,VIOLET,"Son adımlara dön","Bu oturumda",()->plan(lastPlan));
         ui.section("CİHAZDA HESAPLA");

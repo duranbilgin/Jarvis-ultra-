@@ -3,6 +3,8 @@
 #include "network.h"
 #include "privacy.h"
 #include "lessons.h"
+#include "readings.h"
+#include "world.h"
 namespace yanki {
 // Only data comes out of this component. The host owns all permissions and actions.
 inline Json pass() {return {{"kind","pass"}};}
@@ -71,6 +73,8 @@ inline Json single(const string& raw,const string& date,const Network& model,con
              "gelir","gider","gorev ata","nobet","vardiya","malzeme","stok","lamba","ses","ekran kaydi",
              "insan","bana hatirlat","sifre","parola","sifrem","yeni not","not ekle"})
         if(key(p)) return pass();
+    if(auto localTime=world::parse(raw,plain);!localTime.is_null())return localTime;
+    if(auto target=readings::direct(plain,words);!target.empty()) return facts(target);
     if(any(plain,{"sil","kapat","paylas","gonder","baslat","yukle","iptal","ara","kaldir","silinsin",
                   "gonderme","yaz","oynat","durdur","alma","yasakla","ekleme","calistir","sakin","degil","kulaklik","baglanma","eslestirme","soyleme","gosterme","gonderme","istemiyorum","istemem","yazma","degistirme","acma","kaydetme",
                   "kaydir","dokun","tikla","sifirla","fener","feneri","uyandir","ayarlari","ayarlarini","alarm kur"})) return pass();
@@ -94,6 +98,16 @@ inline Json single(const string& raw,const string& date,const Network& model,con
                        "bilet","kargo","kayit","verg","taksit","servis","bakim","muayene","yenileme","planim"}) ||
         any(plain,{"tarihine","tarihimi","tarihim","tarihindeki","tarihleri","tarihlerim"}))){
         return card("arsiv","Kaynaklarım","Bu kaydın tarihini bilmiyorum. Belgeyi eklediysen kaynaklarında arayabilirsin.");
+    }
+    // General questions must not be answered with unrelated sensor readings.
+    if(readings::aboutSomethingElse(plain,words)) {
+        auto calendarResult=calendar::answer(raw,date);
+        if(!calendarResult.is_null())return calendarResult;
+        if(std::any_of(plain.begin(),plain.end(),digit) && any(plain,{"volt","amper","watt","kwh","kw"})){
+            auto energy=numbers::solve(raw,previous,chained);
+            if(!energy.is_null())return energy;
+        }
+        return pass();
     }
     if(words.size()<=6 && hasStem(words,{"sarj","sarz","pil","batarya"}) && any(plain,{"kacta","kactaydi","kaclarda"}) &&
        !any(plain,{"saat","biter","bitecek","dolar","dolacak","neden","durur","olur","tak","takayim"}))return facts("pil");
@@ -237,6 +251,15 @@ inline Json think(const Json& req,const string& input,const Network& model) {
         auto custom=lessons::match(raw,req.at("lessons"));
         if(!custom.is_null())return custom;
     }
+    // City pairs and "gün ve ay" refer to a single result, even if joined by "ve".
+    if(raw.size()<=240 && contains(fold(raw),"ve")){
+        if(auto localTime=world::parse(raw,fold(raw));!localTime.is_null())return localTime;
+    }
+    if(raw.size()<=180){
+        const auto normalized=fold(raw);
+        if(contains(normalized,"gun ve ay") && readings::direct(normalized,split(normalized))=="tarih")
+            return facts("tarih");
+    }
     bool strong=false;
     auto parts=segments(raw,strong);
     if(parts.size()<2) return single(raw,date,model,previous,false);
@@ -253,7 +276,7 @@ inline Json think(const Json& req,const string& input,const Network& model) {
             kind="clarify";
         }
         if(kind=="number") {previous=result;dependentFailed=false;}
-        if(kind=="facts" || kind=="number" || kind=="reply") {++resolved;}
+        if(kind=="facts" || kind=="number" || kind=="reply" || kind=="world") {++resolved;}
         else {
             previous=nullptr;
             dependentFailed=true;

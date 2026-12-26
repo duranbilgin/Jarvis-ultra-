@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       check_upgrade:
-        description: Check an upgrade from Android 1.0.0 or Windows 1.1.0
+        description: Check an upgrade from Yankı 1.1.1 on the selected platform
         type: boolean
         default: false
       source_run:
@@ -160,6 +160,9 @@ jobs:
       - run: python -X utf8 yanki/checks/test_engine.py
       - run: python -X utf8 yanki/checks/test_desktop.py
       - run: python -X utf8 yanki/checks/test_personal.py
+      - run: python -X utf8 yanki/checks/test_readings.py
+      - run: python -X utf8 yanki/checks/test_world.py
+      - run: python -X utf8 yanki/checks/test_scenarios.py
       - run: python -X utf8 yanki/checks/measure.py
       - run: python -X utf8 yanki/checks/measure.py --exam
       - run: pip install "pyinstaller>=6.15"
@@ -193,7 +196,7 @@ jobs:
         if: inputs.check_upgrade
         with:
           name: Yanki-Installer
-          run-id: '50790897243'
+          run-id: '51200955895'
           github-token: ${{ github.token }}
           path: previous
       - name: Install, test and remove MSI on ephemeral Windows runner
@@ -205,7 +208,7 @@ jobs:
           if (Test-Path $exe) { throw "Runner already contains an installation" }
           if (Test-Path previous/Yanki.msi) {
             $old = (Resolve-Path "previous/Yanki.msi").Path
-            if ((Get-FileHash $old).Hash -ne '0db46bdc0d687ac5dbfba33533c1d825d40eb550b4db534f4d853f14564f68f1') { throw "Previous installer digest mismatch" }
+            if ((Get-FileHash $old).Hash -ne '39ba6d6034f05fac71741867c96074c68ff0793404bb99fc23787d00e8d64cce') { throw "Previous installer digest mismatch" }
             $initial = Start-Process msiexec.exe -ArgumentList "/i `"$old`" /qn /norestart" -Wait -PassThru
             if ($initial.ExitCode -ne 0 -or !(Test-Path $exe)) { throw "Previous MSI failed" }
             python -X utf8 -c "import sys;sys.path.insert(0,'windows');import yanki_library as lib;lib.replace([],None,dict(title='Transfer',text='Service 901'));lib.save_lessons([],[dict(phrase='Yola hazir miyim',target='pil')])"
@@ -221,7 +224,7 @@ jobs:
             if (Test-Path previous/Yanki.msi) {
               python -X utf8 -c "import sys;sys.path.insert(0,'windows');import yanki_library as lib;assert lib.read()==[dict(title='Transfer',text='Service 901')];assert lib.lessons()==[dict(phrase='Yola hazir miyim',target='pil')]"
               if ($LASTEXITCODE -ne 0) { throw "Data not retained" }
-              Write-Output "Upgrade from 1.1.0 preserved the encrypted source and custom phrase OK"
+              Write-Output "Upgrade from 1.1.1 preserved the encrypted source and custom phrase OK"
             }
             $app = Start-Process $exe -ArgumentList "--self-test" -Wait -PassThru
             if ($app.ExitCode -ne 0) { Get-Content "$env:TEMP/jarvis-selftest.log" -ErrorAction SilentlyContinue; throw "Installed EXE failed" }
@@ -260,12 +263,12 @@ jobs:
           test -s portable/Yanki.exe
           test ! -e portable/qwen.gguf
           test "$(stat -c %s portable/Yanki.exe)" -lt 188743680
-          mv Yanki.msi Yanki-1.1.1.msi
-          (cd portable && zip -0 -qr ../Yanki-1.1.1-Portable.zip .)
-          sha256sum Yanki-1.1.1.msi Yanki-1.1.1-Portable.zip | tee SHA256SUMS.txt
-          gh release create v1.1.1-yanki-windows --draft --target "$GITHUB_SHA" --title 'Yankı • Windows 1.1.1' \
-            --notes 'Windows 10/11 x64 • JARVIS sürümünden bağımsız kurulur. Okunabilir seçim kutuları, tarih sorguları, kaynak karşılaştırması ve onaylı ikinci görüş. Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
-            Yanki-1.1.1.msi Yanki-1.1.1-Portable.zip SHA256SUMS.txt
+          mv Yanki.msi Yanki-1.2.0.msi
+          (cd portable && zip -0 -qr ../Yanki-1.2.0-Portable.zip .)
+          sha256sum Yanki-1.2.0.msi Yanki-1.2.0-Portable.zip | tee SHA256SUMS.txt
+          gh release create v1.2.0-yanki-windows --draft --target "$GITHUB_SHA" --title 'Yankı • Windows 1.2.0' \
+            --notes 'Windows 10/11 x64 • JARVIS sürümünden bağımsız kurulur. Gelişmiş Türkçe yönlendirme, çevrimdışı dünya saatleri, daha az veri kullanan ekran paylaşımı ve onaylı ikinci görüş. Kurulum için MSI dosyasını kullanın. Taşınabilir ZIP seçeneğinde tüm dosyaları aynı klasöre çıkartın. AI Horde ile onaylı çevrimiçi sohbet, çevrimdışı Türkçe ↔ İngilizce çeviri ve yazı tanıma dahildir. Authenticode imzası yoktur.' \
+            Yanki-1.2.0.msi Yanki-1.2.0-Portable.zip SHA256SUMS.txt
 
   signed-android:
     if: github.event_name == 'workflow_dispatch' && inputs.source_run != ''
@@ -279,7 +282,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install cryptography Pillow "qrcode>=8,<9" "python-docx>=1.1"
+      - run: pip install -r windows/requirements.txt
       - uses: actions/download-artifact@v4
         with:
           name: Android-signing-input
@@ -289,25 +292,25 @@ jobs:
         if: inputs.check_upgrade
         with:
           name: Yanki-Android-Release
-          run-id: '50740064617'
+          run-id: '51635070215'
           github-token: ${{ github.token }}
           path: previous
       - name: Verify previous signed release
         if: inputs.check_upgrade
-        run: echo "c0acaf74372892c83e33370fe4eee68a719bdf394c59ca91f4dc4e3e254665a8  previous/Yanki-1.0.0.apk" | sha256sum -c -
+        run: echo "ba561992df38b8dc98c1713e736c3a9fd7347df32832af87f2fa9f37310ad814  previous/Yanki-1.1.1.apk" | sha256sum -c -
       - name: Verify release certificate, package and build flags
         env:
           SIGNATURE: ${{ inputs.signature }}
         run: |
-          python tools/release_apk.py assemble app-release-unsigned.apk Yanki-1.1.1.apk "$SIGNATURE"
+          python tools/release_apk.py assemble app-release-unsigned.apk Yanki-1.2.0.apk "$SIGNATURE"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose --print-certs Yanki-1.1.1.apk | tee verify.txt
+          "$tools/apksigner" verify --verbose --print-certs Yanki-1.2.0.apk | tee verify.txt
           grep -Fi "certificate SHA-256 digest: bccf354dc597e385bcc57163ecf17cec1d3e928390ee0258017d783b9b9a2576" verify.txt
-          "$tools/zipalign" -c 4 Yanki-1.1.1.apk
-          "$tools/aapt" dump badging Yanki-1.1.1.apk > package.txt
-          grep "package: name='com.duranbilgin.yanki'.*versionCode='3'.*versionName='1.1.1'" package.txt
+          "$tools/zipalign" -c 4 Yanki-1.2.0.apk
+          "$tools/aapt" dump badging Yanki-1.2.0.apk > package.txt
+          grep "package: name='com.duranbilgin.yanki'.*versionCode='4'.*versionName='1.2.0'" package.txt
           if grep -q application-debuggable package.txt; then exit 1; fi
-          sha256sum Yanki-1.1.1.apk
+          sha256sum Yanki-1.2.0.apk
       - name: Permit CI emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -323,12 +326,12 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           disable-animations: false
-          script: JARVIS_RELEASE_APK=Yanki-1.1.1.apk python android/checks/device.py
+          script: JARVIS_RELEASE_APK=Yanki-1.2.0.apk python android/checks/device.py
       - uses: actions/upload-artifact@v4
         with:
           name: Yanki-Android-Release
           compression-level: 0
-          path: Yanki-1.1.1.apk
+          path: Yanki-1.2.0.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -368,12 +371,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq '.conclusion')" = success
           revision=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)
           test "$revision" = "$GITHUB_SHA"
-          packages=(Yanki-1.1.1.apk)
+          packages=(Yanki-1.2.0.apk)
           if [[ "$PHONE_ONLY" != true ]]; then
-            mv Yanki.msi Yanki-1.1.1.msi
-            packages+=(Yanki-1.1.1.msi)
+            mv Yanki.msi Yanki-1.2.0.msi
+            packages+=(Yanki-1.2.0.msi)
           fi
           sha256sum "${packages[@]}" > SHA256SUMS.txt
-          gh release create v1.1.1-yanki-android --draft --target "$revision" --title 'Yankı • Android 1.1.1' \
-            --notes 'Android 8+ • JARVIS sürümünden bağımsız kurulur. Kişisel sözlük, kaynak karşılaştırması, tarih sorguları ve üç model ailesiyle ikinci görüş. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
+          gh release create v1.2.0-yanki-android --draft --target "$revision" --title 'Yankı • Android 1.2.0' \
+            --notes 'Android 8+ • JARVIS sürümünden bağımsız kurulur. Gelişmiş Türkçe yönlendirme, çevrimdışı dünya saatleri, canlı metinli PC görüntüsü, kişisel sözlük ve onaylı ikinci görüş. AI Horde ile onaylı çevrimiçi sohbet. Türkçe ↔ İngilizce çeviri ve görsel tanıma cihazda çalışır. İnternet araçları istek onayıyla çalışır. Ekranlar Android 15 emülatöründendir.' \
             "${packages[@]}" SHA256SUMS.txt screens/dashboard.png screens/yanki-*.png

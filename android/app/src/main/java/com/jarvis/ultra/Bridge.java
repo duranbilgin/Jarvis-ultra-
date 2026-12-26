@@ -15,6 +15,7 @@ final class Bridge {
     private byte[] key;
     private volatile Socket active;
     private volatile boolean closed;
+    private String lastFrame;
 
     Bridge(String code) throws Exception {
         String[] parts = code.trim().split("/", 2);
@@ -58,11 +59,11 @@ final class Bridge {
     }
 
     JSONObject request(String op, String text) throws Exception {
-        return exchange(op,text,false,720);
+        return exchange(op,text,false,720,null);
     }
 
     JSONObject item(JSONObject data) throws Exception {
-        return exchange("item",data.toString(),true,720);
+        return exchange("item",data.toString(),true,720,null);
     }
 
     JSONObject frame(String event) throws Exception {
@@ -70,12 +71,24 @@ final class Bridge {
     }
 
     JSONObject frame(String event,int height) throws Exception {
+        return receive(event,height,null);
+    }
+
+    Picture picture(String event,int height) throws Exception {
+        Picture picture=new Picture();
+        picture.info=receive(event,height,picture);
+        lastFrame=picture.info.optString("tag",null);
+        return picture;
+    }
+
+    private JSONObject receive(String event,int height,Picture picture) throws Exception {
         for(int attempt=0;;attempt++){
             try{
-                JSONObject reply=exchange("frame",attempt==0?event:"",true,height);
+                JSONObject reply=exchange("frame",attempt==0?event:"",true,height,picture);
                 if(attempt>0)reply.put("restored",true);
                 return reply;
             }catch(IOException e){
+                lastFrame=null;
                 if(closed||attempt>=2)throw e;
                 Socket old=active;
                 active=null;
@@ -86,10 +99,14 @@ final class Bridge {
         }
     }
 
-    private JSONObject exchange(String op,String text,boolean keep,int height) throws Exception {
+    private JSONObject exchange(String op,String text,boolean keep,int height,Picture picture) throws Exception {
         String id = UUID.randomUUID().toString();
         JSONObject req = new JSONObject().put("op", op).put("id", id).put("text", text);
         if(keep)req.put("height",height);
+        if(picture!=null){
+            req.put("media","jpeg-v2");
+            if(lastFrame!=null)req.put("previous",lastFrame);
+        }
         byte[] nonce = new byte[12];
         random.nextBytes(nonce);
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
@@ -120,7 +137,12 @@ final class Bridge {
             byte[] reply = Base64.getDecoder().decode(packet.toByteArray());
             byte[] plain = cipher(Cipher.DECRYPT_MODE, reply, "response")
                     .doFinal(reply, 12, reply.length - 12);
-            JSONObject result = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+            JSONObject result;
+            if(picture==null)result=new JSONObject(new String(plain, StandardCharsets.UTF_8));
+            else {
+                picture.received=packet.size()+1;
+                result=picture.decode(plain,lastFrame,height);
+            }
             if (closed || !id.equals(result.getString("id"))) throw new IOException();
             if ("pair".equals(op)) key = Base64.getDecoder().decode(result.getString("key"));
             return result;

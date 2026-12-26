@@ -25,7 +25,9 @@ def frame(height=720,monitor=None):
         if extra_monitors().get(name)!=bounds:
             raise ValueError("Display changed")
         image=ImageGrab.grab(all_screens=True,bbox=bounds)
-    image.thumbnail((width, height), Image.Resampling.BILINEAR)
+    # Area-average whole pixel blocks before the final fractional resize. This
+    # avoids an extra high-resolution filtering pass for 4K -> 1080p and 720p.
+    image.thumbnail((width, height), Image.Resampling.BILINEAR, reducing_gap=1.0)
     if image.mode != "RGB":
         image = image.convert("RGB")
     limit=270000 if height<=720 else 2050000

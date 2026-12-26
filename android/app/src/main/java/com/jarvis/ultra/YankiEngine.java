@@ -45,7 +45,12 @@ final class YankiEngine {
         JSONObject response=request(context,"think",args);
         JSONObject last=response;
         JSONArray steps=response.optJSONArray("steps");
-        if(steps!=null && steps.length()>0)last=steps.getJSONObject(steps.length()-1);
+        java.time.Instant instant=java.time.Instant.now();
+        WorldClock.fill(response,instant);
+        if(steps!=null && steps.length()>0){
+            for(int i=0;i<steps.length();i++)WorldClock.fill(steps.getJSONObject(i),instant);
+            last=steps.getJSONObject(steps.length()-1);
+        }
         forget();
         if("number".equals(last.optString("kind"))){
             previous=new JSONObject().put("value",last.getDouble("value")).put("unit",last.optString("unit"));

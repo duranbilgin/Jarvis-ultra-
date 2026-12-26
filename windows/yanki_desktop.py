@@ -7,6 +7,7 @@ import time
 import psutil
 
 from yanki_engine import query
+import world_clock
 
 _WEEK = ('Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar')
 _PRIV = re.compile(r'^(?:bunu hat[ıi]rla|hat[ıi]rla|akl[ıi]nda tut|haf[ıi]za|ar[şs]iv|yeni kaynak|kayna[kğ]|belgele?r?ime|belgem[e]|notlar[ıi]ma)', re.I)
@@ -58,7 +59,10 @@ class Dialogue:
         if r['kind'] in ('forget', 'stop'):
             self.forget()
         steps = r.get('steps', [r])
+        instant = dt.datetime.now(dt.timezone.utc)
         for part in steps:
+            if part['kind'] == 'world':
+                part.update(answer=world_clock.resolve(part, instant), kind='reply', title='Dünya saati')
             if part['kind'] == 'facts':
                 try:
                     part['answer'] = as_fact(part['target'])

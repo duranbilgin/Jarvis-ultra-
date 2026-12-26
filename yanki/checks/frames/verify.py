@@ -39,16 +39,27 @@ def run(jar):
     base = sample()
     with tempfile.TemporaryDirectory() as directory:
         subprocess.run(['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main', '-encoding', 'UTF-8',
-                        '-cp', str(jar), '-d', directory, str(JAVA/'Bridge.java'),
+                        '-cp', str(jar), '-d', directory, str(JAVA/'Bridge.java'), str(JAVA/'Picture.java'),
                         str(JAVA/'StreamQuality.java'), str(HERE/'FrameCheck.java')], check=True)
         session = bridge.Session(Path(directory))
         frame_number = 0
+        lengths = []
+        process = session.process
+
+        def record(line):
+            response = process(line)
+            lengths.append(len(response)+1)
+            return response
+
+        session.process = record
 
         def synthetic(*args, **kwargs):
             nonlocal frame_number
             frame_number += 1
             result = base.copy()
-            shade = 225 if frame_number % 2 == 0 else 35
+            # One legacy response, identical first changed response, 32 alternations, 12 still frames.
+            step = max(0, min(32, (frame_number - 1) % 46 - 1))
+            shade = 225 if step % 2 == 0 else 35
             ImageDraw.Draw(result).rectangle((1760, 920, 2080, 1240), fill=(shade, 155, 132))
             return result
 
@@ -69,15 +80,20 @@ def run(jar):
                 send('ready')
                 rows = [proc.stdout.readline().strip() for _ in sharing.SIZES]
                 assert proc.stdout.readline().strip() == 'READY_TO_REVOKE'
-                assert frame_number == 33 * len(sharing.SIZES)
+                assert frame_number == 46 * len(sharing.SIZES)
                 if not session.grant('frame', False):
                     raise RuntimeError('Cannot revoke')
                 send('revoked')
                 assert proc.stdout.readline().strip() == 'NO_FRAME_AFTER_REVOCATION'
-                assert frame_number == 33 * len(sharing.SIZES)
+                assert frame_number == 46 * len(sharing.SIZES)
                 assert proc.wait(timeout=10) == 0
-                print('height,frames,mean_jpeg_bytes,median_loopback_ms,p95_loopback_ms')
-                print(*rows, sep='\n')
+                # First two replies pair and reject. Compare payloads for identical images.
+                print('height,frames,mean_jpeg_bytes,mean_response_bytes,still_response_bytes,median_loopback_ms,p95_loopback_ms,legacy_bytes,same_image_v2_bytes')
+                for i,row in enumerate(rows):
+                    start = 2 + 46 * i
+                    old, new = lengths[start:start+2]
+                    assert new < old * .8
+                    print(row,old,new,sep=',')
             finally:
                 session.close()
                 if proc.poll() is None:

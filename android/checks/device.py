@@ -108,7 +108,7 @@ def start_with_draft(text):
 
 
 def upgrade(apk):
-    previous=Path('previous/Yanki-1.0.0.apk')
+    previous=Path('previous/Yanki-1.1.1.apk')
     if not release or not previous.is_file():
         return
     assert 'Success' in adb('install',str(previous))
@@ -122,7 +122,7 @@ def upgrade(apk):
     click('Kaynaklarım')
     click('Aktarim')
     wait(lambda ns:'Kayit 901.' in texts(ns))
-    print('Upgrade from Yankı 1.0.0 preserves the private source and Keystore key OK',flush=True)
+    print('Upgrade from Yankı 1.1.1 preserves the private source and Keystore key OK',flush=True)
     # The entry point below rejects non-emulator devices.
     assert 'Success' in adb('uninstall',package)
 
@@ -161,10 +161,102 @@ def enter_field(index,value):
     adb('shell','input','keyevent','KEYCODE_BACK')
 
 
+def clock_check():
+    click('Dünya saati')
+    ns=wait(lambda ns:'Saat seç' in texts(ns) and 'UTC+03:00' in texts(ns))
+    assert 'İstanbul' in texts(ns) and 'Londra' in texts(ns)
+    capture('yanki-clock')
+    click('Yer değiştir')
+    ns=wait(lambda ns:'Londra' in texts(ns) and 'UTC+03:00' in texts(ns))
+    assert texts(ns).index('Londra')<texts(ns).index('İstanbul')
+    click('Londra')
+    wait(lambda ns:'İlk şehir' in texts(ns))
+    enter_field(0,'dubai')
+    click('Dubai')
+    wait(lambda ns:'UTC+04:00' in texts(ns) and 'UTC+03:00' in texts(ns))
+    click('Geri')
+    wait(lambda ns:'İndirim ve vergi' in texts(ns))
+    print('Offline city search, time conversion and swap OK',flush=True)
+
+
+def viewer_check():
+    """Only a generated test picture on the disposable emulator. Never read the host screen."""
+    import qrcode
+    import sys
+    from unittest.mock import patch
+    from tempfile import TemporaryDirectory
+    sys.path.insert(0,str(Path('windows').resolve()))
+    import bridge
+    import sharing
+    assert adb('shell','getprop','ro.kernel.qemu')=='1'
+    display=Image.new('RGB',(1280,720),'#080f1e')
+    draw=ImageDraw.Draw(display)
+    draw.text((180,200),'YANKI 7062',font=ImageFont.truetype('DejaVuSans.ttf',104),fill='white')
+    still=[0]
+    def sample(*args,**kwargs):
+        return display.copy()
+    # Pair with the real Python bridge over adb reverse on loopback. No input grant.
+    with TemporaryDirectory() as temp,patch.object(sharing.ImageGrab,'grab',side_effect=sample) as capture_mock:
+        session=bridge.Session(Path(temp))
+        handler=session.process
+        def count(line):
+            packet=bridge.unpack(session.key,line,b'J1/request')
+            if packet['op']=='frame':
+                assert not packet.get('text') and packet.get('media')=='jpeg-v2'
+                if packet.get('previous'):
+                    still[0]+=1
+            return handler(line)
+        session.process=count
+        adb('reverse','tcp:47821','tcp:47821')
+        try:
+            bridge.listen('127.0.0.1',session,lambda _:None)
+            fixture=Path('YankiScreen.png')
+            qrcode.make('127.0.0.1/'+bridge.encode(session.key)).save(fixture)
+            click('Bilgisayarım')
+            select_file(fixture,'QR görseli seç')
+            wait(lambda ns:'127.0.0.1' in texts(ns) and 'Eşleştir' in texts(ns))
+            click('Eşleştir')
+            wait(lambda ns:'PC eşleşti' in texts(ns))
+            assert capture_mock.call_count==0
+            assert session.grant('frame',True)
+            click('Bilgisayarım')
+            click('PC ekranı ve kontrol')
+            prompt=wait(lambda ns:'Ekran kilidi kurulu değil' in texts(ns))
+            accept=next(n for n in prompt if n['resource-id'].endswith(':id/button1')
+                        and n['text'].casefold().replace('i\u0307','i')=='izle')
+            tap(accept)
+            wait(lambda ns:'YALNIZ İZLEME' in texts(ns) and 'KiB/sn' in texts(ns),65)
+            wait(lambda ns:'Sabit görüntü' in texts(ns) and 'Bitir' in texts(ns),40)
+            assert still[0]>0 and 'control' not in session.permissions
+            # Let ML Kit read the synthetic picture on the Android client.
+            # This verifies that a full image was actually decoded, even if subsequent frames match.
+            for _ in range(5):
+                nodes=ui()
+                if 'Canlı metin' in texts(nodes):
+                    click('Canlı metin')
+                    break
+                adb('shell','input','swipe','626','1380','72','1380','360')
+            else:
+                raise AssertionError('Live text control is missing')
+            wait(lambda ns:'7062' in texts(ns),65)
+            sent=capture_mock.call_count
+            assert session.grant('frame',False)
+            wait(lambda ns:'PC üzerinden bu işlem için izin verin.' in texts(ns),50)
+            assert sent<=capture_mock.call_count<=sent+1
+            click('Bilgisayarım')
+            click('Bağlantıyı kes')
+            wait(lambda ns:'Sistem analizi' in texts(ns))
+            print('Android desktop viewer: authorized synthetic frames, no input, still image, OCR, and revoke OK',flush=True)
+        finally:
+            session.close()
+            adb('reverse','--remove','tcp:47821')
+
+
 def yanki_flow():
     click('Örnekler')
     wait(lambda ns:'İndirim ve vergi' in texts(ns))
     capture('yanki-examples')
+    clock_check()
     click('İndirim ve vergi')
     wait(lambda ns:'2400 TL' in texts(ns))
     click('Gönder')
@@ -516,6 +608,8 @@ try:
         yanki_flow()
         dictionary_flow()
     phone_tools()
+    if not tools_only:
+        viewer_check()
     workspace()
     for kind in ('txt','docx','pdf'):
         attachment_test(kind)

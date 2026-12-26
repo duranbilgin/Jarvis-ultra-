@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import ipaddress
 import json
 import os
@@ -18,9 +19,13 @@ def encode(data):
     return base64.b64encode(data).decode('ascii')
 
 
-def seal(key, obj, direction):
+def seal(key, obj, direction, image=None):
     nonce = os.urandom(12)
-    return encode(nonce + AESGCM(key).encrypt(nonce, json.dumps(obj).encode(), direction))
+    content = json.dumps(obj).encode()
+    if image is not None:
+        # Entire envelope is authenticated. The old wire format remains the default.
+        content = b'YF2\n' + content + b'\n' + image
+    return encode(nonce + AESGCM(key).encrypt(nonce, content, direction))
 
 
 def unpack(key, line, direction):
@@ -128,13 +133,21 @@ class Session:
             self.seen.add(task)
             if op not in ('frame', 'chat', 'records') or 'error' in reply:
                 return seal(key, reply, b'J1/response')
+        media = None
         # Keep the stop button responsive during capture and model inference.
         try:
             if op == 'frame':
                 height=req.get('height',720)
                 if type(height) is not int or height not in sharing.SIZES:
                     raise ValueError('resolution')
-                reply['jpeg'] = encode(sharing.frame(height,monitor))
+                frame = sharing.frame(height, monitor)
+                if req.get('media') == 'jpeg-v2':
+                    tag = hashlib.sha256(frame).hexdigest()
+                    same = req.get('previous') == tag
+                    reply.update(tag=tag, unchanged=same)
+                    media = b'' if same else frame
+                else:
+                    reply['jpeg'] = encode(frame)
             elif op=='records':
                 from center import center
                 query=req['text']
@@ -149,7 +162,9 @@ class Session:
         with self.lock:
             if time.monotonic() >= self.until or self.permissions.get(op) is not permission:
                 raise ValueError('revoked')
-            return seal(key, reply, b'J1/response')
+            if op == 'frame':
+                reply['control'] = 'control' in self.permissions
+            return seal(key, reply, b'J1/response', media)
 
 
 def allowed(address):

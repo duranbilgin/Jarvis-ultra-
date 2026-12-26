@@ -37,7 +37,7 @@ if sys.argv[1:] == ['--self-test']:
     sys.exit(0)
 
 root=tk.Tk()
-root.title('Yankı  ·  1.1.1')
+root.title('Yankı  ·  1.2.0')
 if getattr(sys, 'frozen', False) and sys.platform=='win32':
     root.iconbitmap(default=os.path.join(sys._MEIPASS,'yanki.ico'))
 root.geometry(f'{min(1150,root.winfo_screenwidth()-40)}x{min(820,root.winfo_screenheight()-72)}')
@@ -674,6 +674,7 @@ def listen():
 from ai_workspace import Workspace
 workspace=Workspace(dashboard,entry,append,core,lambda:generation,speech,save_turn,history,log,source_actions)
 yanki=YankiDesk(root,workspace,choose,append,stop)
+yanki.animator=core
 yanki.phone=panel.show
 workspace.reveal_dashboard=focus_chat
 core.covered=lambda:workspace.visible or yanki.visible
@@ -730,6 +731,14 @@ if sys.argv[1:] == ['--ui-test']:
         yanki.examples()
         root.update()
         if not yanki.frame.winfo_ismapped():sys.exit(1)
+        yanki.clock()
+        root.update()
+        if not yanki.clock_entry.winfo_ismapped() or not yanki.clock_status.winfo_ismapped():sys.exit(1)
+        yanki.clock_entry.delete(0, 'end')
+        yanki.clock_entry.insert(0, '14:30')
+        yanki.clock_apply.invoke()
+        root.update()
+        if 'Seçilen saat' not in yanki.clock_status.cget('text'):sys.exit(1)
         yanki.dictionary()
         root.update()
         if not yanki.teach_button.winfo_ismapped() or yanki.phrase.winfo_width()<120:sys.exit(1)
